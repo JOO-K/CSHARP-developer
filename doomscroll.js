@@ -272,6 +272,7 @@
      TTL for EVERY user, not per device. */
   const GC_KEY = 'sd-genre-cache-v1', GC_TTL = 3 * 864e5, GC_MAX = 40;
   const GF_PER = 40, GF_ENOUGH = 15, GF_MAX_FETCH = 4;
+  const DZ_ALL = '__everything';             // cache key: Deezer's overall chart + new releases (11-30)
   const DZ_GENRE_ID = {                      // our main genre → Deezer's genre id (stable; see DZ_GID in app.js)
     'Electronic': 106, 'Rock': 152, 'Alternative': 85, 'Pop': 132, 'Hip-Hop': 116, 'R&B': 165,
     'Jazz': 129, 'Metal': 464, 'Folk': 466, 'Country': 84, 'Classical': 98, 'Soundtrack': 173,
@@ -285,13 +286,23 @@
     try { localStorage.setItem(GC_KEY, JSON.stringify(all)); } catch (e) {}
   }
   const slim = (al, ar) => al && ar && al.title && ar.name && (al.cover_xl || al.cover_big) ? {
-    t: al.title, id: al.id, img: al.cover_xl || al.cover_big, a: ar.name, aid: ar.id,
+    t: al.title, id: al.id, img: al.cover_xl || al.cover_big, a: ar.name, aid: ar.id, gid: al.genre_id || 0,
     y: parseInt(String(al.release_date || '').slice(0, 4), 10) || 0,
   } : null;
   async function fetchGenre(g) {
     if (typeof dz !== 'function') return [];
     let out = [];
     const gid = DZ_GENRE_ID[g];
+    if (g === DZ_ALL) {
+      /* EVERYTHING = DEEZER'S OWN FRONT PAGE (11-30): the overall album chart
+         and the editors' new releases, not just the persona's shelf. */
+      const [ch, ed] = await Promise.all([dz('chart/0/albums?limit=100'), dz('editorial/0/releases?limit=60')]);
+      out = [...((ch && ch.data) || []), ...((ed && ed.data) || [])]
+        .filter(al => typeof dzGoodAlbum !== 'function' || dzGoodAlbum(al))
+        .map(al => slim(al, al.artist));
+      const seen0 = new Set();
+      return out.filter(m => m && !seen0.has(m.a.toLowerCase()) && seen0.add(m.a.toLowerCase())).slice(0, 120);
+    }
     if (gid) {
       const r = await dz('chart/' + gid + '/albums?limit=50');
       out = ((r && r.data) || []).filter(al => typeof dzGoodAlbum !== 'function' || dzGoodAlbum(al))
@@ -324,22 +335,25 @@
   }
   // Slim cache rows → app records in ARCHIVE (skipping anything already there).
   function adoptGenre(g, albums) {
-    if (typeof dzRecord !== 'function') return;
+    if (typeof dzRecord !== 'function') return [];
     const A = window.ARCHIVE || [];
     const k = (ar, al) => String(ar).toLowerCase() + '::' + String(al).toLowerCase();
-    const have = new Set(A.map(a => k(a.artist, a.album)));
-    const fresh = [];
+    const have = new Map(A.map(a => [k(a.artist, a.album), a]));
+    const fresh = [], out = [];
     albums.forEach(m => {
-      if (have.has(k(m.a, m.t))) return;
-      have.add(k(m.a, m.t));
-      const r = dzRecord({ title: m.t, id: m.id, cover_xl: m.img, release_date: m.y ? String(m.y) : '', genre_id: 0 }, { name: m.a, id: m.aid });
-      r.genre = g;
+      const old = have.get(k(m.a, m.t));
+      if (old) { out.push(old); return; }
+      const r = dzRecord({ title: m.t, id: m.id, cover_xl: m.img, release_date: m.y ? String(m.y) : '', genre_id: m.gid || 0 }, { name: m.a, id: m.aid });
+      if (g !== DZ_ALL) r.genre = g;
       r._gfill = true;                     // fetched to fill a genre, not a recommendation (player.js's tags)
-      fresh.push(r);
+      have.set(k(m.a, m.t), r);
+      fresh.push(r); out.push(r);
     });
-    if (!fresh.length) return;
-    window.ARCHIVE = A.concat(fresh);
-    window.SEARCH_INDEX = null;              // search memoises the archive
+    if (fresh.length) {
+      window.ARCHIVE = A.concat(fresh);
+      window.SEARCH_INDEX = null;            // search memoises the archive
+    }
+    return out;                              // every record for this pick, new or already shelved
   }
   // Top the picks up from Deezer when the shelf is thin. Resolves when done.
   function topUpGenres(picks) {
@@ -618,7 +632,7 @@
          the disc's top and each row follows at its natural pitch. The disc
          stays centred and only shrinks if it would reach the column. */
       const SPOTS = [['.ds-fav', 0], ['.ds-listened', 1], ['.ds-later', 2], ['.ds-share', 3], ['.ds-cmt', 4]];
-      const GAP = 18;                               // space between one icon and the next (14 → 18, Eric 11-25)
+      const GAP = 16;                               // space between one icon and the next (14 → 18, Eric 11-25; 18 → 16, 11-30)
       const k = card.getBoundingClientRect();
       let c = cdEl.getBoundingClientRect();
       if (c.height) {
@@ -686,9 +700,52 @@
     if (!DS.root) return;
     DS.root.classList.toggle('ds-left', DS.side === 'left');
     const lbl = DS.root.querySelector('.ds-sidebtn span'); if (lbl) lbl.textContent = DS.side === 'left' ? 'Left' : 'Right';
+    const live = cardAt(DS.active);
+    const was = live ? railSpots(live) : null;     // where the column stood, before it moves
     if (DS.scroller) DS.scroller.querySelectorAll('.ds-card').forEach(c => { if (c._prep) alignRail(c); });
+    if (live && was) flyRail(live, was);
     haptic();
   };
+  /* V-FORMATION CROSSING (csharpdeveloper, Eric 11-30: "slides behind the cd in
+     a staggered v shape kind of like birds"). Only the card on screen animates.
+     Each icon (1) closes up toward Listen later, the middle one, without
+     touching, (2) flies across behind the CD, and (3) spreads back out to its
+     normal spot. Later leaves first, then the two beside it, then the outer
+     two, so the column flies as a V with Later at the point. Done with
+     transforms on top of the new left/top that alignRail already set, so the
+     end state is exactly the normal layout. */
+  const RAIL_ORDER = ['.ds-fav', '.ds-listened', '.ds-later', '.ds-share', '.ds-cmt'];
+  function railSpots(card) {
+    return RAIL_ORDER.map(sel => { const b = card.querySelector('.ds-rail ' + sel);
+      return b ? { l: parseFloat(b.style.left) || 0, t: parseFloat(b.style.top) || 0 } : null; });
+  }
+  function flyRail(card, was) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const now = railSpots(card), mid = now[2];
+    if (!mid) return;
+    /* (11-30 later, Eric: "more fluid and not staggered … like curves not
+       straight lines") One continuous curve per icon instead of three
+       straight legs: across on a smooth ease-in-out, while the pull toward
+       Later swells and fades on a sine arc, so each path bows in and back
+       out. The V is softer: a small overlapping lead, not separate steps. */
+    const SQUEEZE = 0.45, DUR = 820, STAGGER = 45, N = 32;
+    const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    RAIL_ORDER.forEach((sel, n) => {
+      const b = card.querySelector('.ds-rail ' + sel), a = was[n], z = now[n];
+      if (!b || !a || !z) return;
+      const dx = a.l - z.l, dy = a.t - z.t;
+      const cy = (mid.t - z.t) * (1 - SQUEEZE);      // toward Later's row, still apart
+      const frames = [];
+      for (let i = 0; i <= N; i++) {
+        const t = i / N, e = ease(t);
+        const x = dx * (1 - e), y = dy * (1 - e) + cy * Math.sin(Math.PI * t);
+        frames.push({ transform: `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)` });
+      }
+      if (b._fly) b._fly.cancel();
+      b._fly = b.animate(frames, { duration: DUR, delay: Math.abs(n - 2) * STAGGER, fill: 'backwards', easing: 'linear' });
+      b._fly.onfinish = () => { b._fly = null; };
+    });
+  }
 
   function prep(card) {
     if (!card || card._prep) return;
@@ -751,6 +808,7 @@
   }
 
   function appendBatch(count) {
+    if (DS.root && DS.list.length - DS.shown < 12) discover();   // never run dry: related artists (11-30)
     const from = DS.shown, to = Math.min(DS.list.length, from + (count || BATCH));
     if (from >= to) return;
     const tmp = document.createElement('div');
@@ -1313,10 +1371,76 @@
   }
   // Deal the feed for the current mode. A thin shelf asks Deezer (or the cache)
   // first, behind a loader; a newer deal wins over a slow older one.
+  /* THE WHOLE DEEZER CATALOGUE (Eric 11-30: swipe should use the entire
+     deezer catalogue). Every deal now also asks Deezer, not only when the
+     shelf is thin: the picked genres' charts, and for For You / Everything
+     Deezer's overall chart + new releases (DZ_ALL). Cached like before, so a
+     repeat open costs nothing. The feed starts at once and the Deezer albums
+     are mixed into what is still ahead (extendWith). Past that, discover()
+     keeps the feed going forever with albums by artists RELATED to the ones
+     around you (artist/<id>/related, then that artist's most-fanned album). */
+  const akey = a => a.artist + '|' + a.album;
+  function dzPicksFor(picks) {
+    const want = picks.slice(0, GF_MAX_FETCH);
+    if (DS.mode !== 'genres') want.push(DZ_ALL);
+    return want;
+  }
+  function extendWith(recs) {
+    if (!DS.root || !recs || !recs.length) return;
+    const have = new Set(DS.list.map(akey));
+    const add = recs.filter(a => a && a.image && !have.has(akey(a)) && have.add(akey(a)));
+    if (!add.length) return;
+    for (let i = add.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [add[i], add[j]] = [add[j], add[i]]; }
+    // Mixed into the part of the feed not built yet: shelf, Deezer, shelf, Deezer…
+    const tail = DS.list.splice(DS.shown), mixed = [];
+    while (tail.length || add.length) { if (tail.length) mixed.push(tail.shift()); if (add.length) mixed.push(add.shift()); }
+    DS.list.push(...mixed);
+    if (DS.active >= DS.shown - 3) appendBatch();
+  }
+  function pullDeezer(picks, tok) {
+    return Promise.all(dzPicksFor(picks).map(g => genreAlbums(g).then(al => adoptGenre(g, al))))
+      .then(lists => { if (tok === DS.buildTok) extendWith([].concat(...lists)); })
+      .catch(() => {});
+  }
+  async function discover() {
+    if (DS.discovering || !DS.root || typeof dz !== 'function') return;
+    DS.discovering = true;
+    const tok = DS.buildTok;
+    try {
+      const inList = new Set(DS.list.map(a => String(a.artist).toLowerCase()));
+      DS.discSeeds = DS.discSeeds || new Set();
+      const ok = a => a && a.artistId && !DS.discSeeds.has(a.artistId);
+      const near = DS.list.slice(Math.max(0, DS.active - 3), DS.active + 4).filter(ok);
+      const pool = near.length ? near : DS.list.filter(ok);
+      const seeds = pool.sort(() => Math.random() - 0.5).slice(0, 3);
+      if (!seeds.length) return;
+      seeds.forEach(a => DS.discSeeds.add(a.artistId));
+      const rel = (await Promise.all(seeds.map(a => dz('artist/' + a.artistId + '/related?limit=8').catch(() => null))))
+        .flatMap(r => (r && r.data) || [])
+        .filter(r => r && r.name && !inList.has(r.name.toLowerCase()));
+      const picked = [], seenA = new Set();
+      rel.sort(() => Math.random() - 0.5).forEach(r => { if (picked.length < 8 && !seenA.has(r.id)) { seenA.add(r.id); picked.push(r); } });
+      const rows = (await Promise.all(picked.map(r => dz('artist/' + r.id + '/albums?limit=20').then(res => {
+        const good = ((res && res.data) || [])
+          .filter(al => (typeof dzGoodAlbum !== 'function' || dzGoodAlbum(al)) && (al.cover_xl || al.cover_big))
+          .sort((x, y) => (y.fans || 0) - (x.fans || 0)).slice(0, 3);
+        const al = good[Math.floor(Math.random() * good.length)];
+        return al ? { t: al.title, id: al.id, img: al.cover_xl || al.cover_big, a: r.name, aid: r.id, gid: al.genre_id || 0,
+          y: parseInt(String(al.release_date || '').slice(0, 4), 10) || 0 } : null;
+      }).catch(() => null)))).filter(Boolean);
+      const adopted = adoptGenre(DZ_ALL, rows);
+      if (tok === DS.buildTok) extendWith(adopted);
+    } finally { DS.discovering = false; }
+  }
+
   function deal(resume) {
     paintModeBtns();
     const picks = activePicks();
-    if (!picks.length || exactMatches(picks).length >= GF_ENOUGH) { build(resume); return; }
+    if (!picks.length || exactMatches(picks).length >= GF_ENOUGH) {
+      build(resume);
+      if (!resume) pullDeezer(picks, DS.buildTok);   // a resume keeps the order you left
+      return;
+    }
     const tok = ++DS.gfTok;
     DS.gen++;
     if (DS.obs) DS.obs.disconnect();
@@ -1325,6 +1449,7 @@
     Promise.race([topUpGenres(picks), timeout]).then(() => {
       if (tok !== DS.gfTok || !DS.root) return;
       build(resume);
+      if (!resume) pullDeezer(picks, DS.buildTok);
     });
   }
   function applyGenres(list) {
@@ -1467,7 +1592,7 @@
     if (!btn) { if ((tries || 0) < 40) setTimeout(() => resumeDoom(st, (tries || 0) + 1), 60); else DS.resuming = false; return; }
     DS.resuming = false;
     DS.genres = st.genres; DS.mode = st.mode || 'foryou';
-    activePicks().forEach(g => { const h = gcRead()[g.toLowerCase()]; if (h) adoptGenre(g, h.albums); });
+    activePicks().concat(DZ_ALL).forEach(g => { const h = gcRead()[g.toLowerCase()]; if (h) adoptGenre(g, h.albums); });
     window.sdDoomOpen(btn, st);
   }
   const _goBack = window.goBack;

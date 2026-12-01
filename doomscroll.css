@@ -557,3 +557,9 @@ html.sd-bigphone .ds-rbtn.ds-orbit { font-size: 8.5px; }
 html.sd-bigphone .ds-rbtn.ds-orbit svg { width: 29.5px; height: 29.5px; }
 @container (min-width: 420px) { .ds-rbtn.ds-orbit svg { width: 29.5px; height: 29.5px; } }
 .ds-sidebtn span { min-width: 3.2em; text-align: left; }
+
+/* csharpdeveloper (Eric 11-30): icons 2px larger (32.5 → 34.5, big phones
+   29.5 → 31.5) and 2px closer together (GAP 18 → 16 in alignRail). */
+.ds-rbtn.ds-orbit svg { width: 34.5px; height: 34.5px; }
+html.sd-bigphone .ds-rbtn.ds-orbit svg { width: 31.5px; height: 31.5px; }
+@container (min-width: 420px) { .ds-rbtn.ds-orbit svg { width: 31.5px; height: 31.5px; } }

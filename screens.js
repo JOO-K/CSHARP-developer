@@ -442,6 +442,9 @@ function bentoHtml() {
                  data-k so toggleRevAction / syncQuickLog treat it as the same
                  favourite toggle the album page's quick-log square is. -->
             <button class="v3-search-pill v3-artist-fav v3-rev-q" data-k="fav" title="Favorite" onclick="toggleRevAction(this, event)">${SD_ICONS.heart}</button>
+            <!-- SHARE ARTIST (csharpdeveloper, Eric 11-30): beside the heart; opens
+                 the share sheet (sdShareArtist, share.js) with Send to friends. -->
+            <button class="v3-search-pill v3-artist-share" title="Share artist" aria-label="Share artist" onclick="event.stopPropagation(); sdShareArtist(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11"/><path d="m7.5 8 4.5-4.5L16.5 8"/><path d="M5 13.5v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></button>
 
           </div>`;
 }
@@ -527,12 +530,11 @@ function homeShellHtml(light, coversUp, cls) {
               <button class="v3-bubble v3-bubble--settings" title="Settings" aria-label="Settings" onclick="sdOpenFromHeader('settings')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
               </button>
-              <!-- FEEDBACK (0.13, Eric 2026-10-03): the gear lives on your profile
-                   only; every other screen shows this bubble in its place — a
-                   speech bubble with three dots that opens the feedback popup
-                   (sdFeedbackOpen, app.js). Which one shows is app.css's call. -->
-              <button class="v3-bubble v3-bubble--feedback" title="Send feedback" aria-label="Send feedback" onclick="event.stopPropagation(); sdFeedbackOpen(this)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><circle cx="8" cy="10" r=".6" fill="currentColor"/><circle cx="12" cy="10" r=".6" fill="currentColor"/><circle cx="16" cy="10" r=".6" fill="currentColor"/></svg>
+              <!-- MESSAGES (csharpdeveloper, Eric 2026-11-30): the feedback bubble's
+                   place now holds the DM inbox (paper plane, sdDmOpen in dms.js;
+                   red count = unread chats). sdFeedbackOpen is kept, unused. -->
+              <button class="v3-bubble v3-bubble--dm" title="Messages" aria-label="Messages" onclick="event.stopPropagation(); sdDmOpen(this)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 3 10.2 13.8"/><path d="M21.5 3 14.8 21l-4.6-7.2L3 9.3z"/></svg>
               </button>
             </div>
           </div>
@@ -945,12 +947,11 @@ function appHeader(subtitle) {
               <button class="v3-bubble v3-bubble--settings" title="Settings" aria-label="Settings" onclick="sdOpenFromHeader('settings')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
               </button>
-              <!-- FEEDBACK (0.13, Eric 2026-10-03): the gear lives on your profile
-                   only; every other screen shows this bubble in its place — a
-                   speech bubble with three dots that opens the feedback popup
-                   (sdFeedbackOpen, app.js). Which one shows is app.css's call. -->
-              <button class="v3-bubble v3-bubble--feedback" title="Send feedback" aria-label="Send feedback" onclick="event.stopPropagation(); sdFeedbackOpen(this)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><circle cx="8" cy="10" r=".6" fill="currentColor"/><circle cx="12" cy="10" r=".6" fill="currentColor"/><circle cx="16" cy="10" r=".6" fill="currentColor"/></svg>
+              <!-- MESSAGES (csharpdeveloper, Eric 2026-11-30): the feedback bubble's
+                   place now holds the DM inbox (paper plane, sdDmOpen in dms.js;
+                   red count = unread chats). sdFeedbackOpen is kept, unused. -->
+              <button class="v3-bubble v3-bubble--dm" title="Messages" aria-label="Messages" onclick="event.stopPropagation(); sdDmOpen(this)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 3 10.2 13.8"/><path d="M21.5 3 14.8 21l-4.6-7.2L3 9.3z"/></svg>
               </button>
             </div>
             ${userEl}

@@ -44,6 +44,43 @@
 > by `pageY`; the Figma specimen in this view is laid out page → component →
 > part. Sweep also opens the album page and the artist page.
 
+> **MESSAGES / DMs (2026-11-30)** — `dms.js` + `dms.css` (self-contained, load
+> after app.js / doomscroll). The header's feedback bubble is now a paper plane
+> (`.v3-bubble--dm`, both headers in screens.js) → `sdDmOpen`: Instagram-style
+> inbox (search, friends' faces row, chats newest first, unread dot) → thread
+> (bubbles, album cards that open the album page, composer) and a New message
+> picker. Friends = FRIEND_ACTIVITY users; threads are MOCK seeded per friend,
+> what you send is kept in `sd-dms-v1` and the friend answers once (typing dots).
+> Unread count on the bubble = `--sd-dm-n` on <html>. `sdFeedbackOpen` (and its
+> "Use as an app" row) is kept but no longer reachable from the header.
+> **SHARE → DMs (11-30)**: the share sheet opens with a "Send to" row of friends
+> (`shareDmRow`, share.js; pick several, optional message, Send → `sdDmSend` in
+> dms.js). Every job carries a `dm` payload: albums carry YOUR rating (if any),
+> your words when it's your review, or the passed-on review (`review.by`);
+> artists `{ name, image }`. New `artist` share kind + `buildArtistCard`, opened
+> by `.v3-artist-share` left of the artist page's heart (`sdShareArtist`). DM
+> bubbles show the rating as gold discs; an artist card opens the artist page.
+> **SWIPE = THE WHOLE DEEZER CATALOGUE (11-30)** — every deal also asks Deezer
+> (`pullDeezer`): picked genres' charts, and for For You / Everything Deezer's
+> overall chart + editorial new releases (`DZ_ALL` = `__everything` in the genre
+> cache). They're mixed into the feed ahead of you (`extendWith`); near the end
+> `discover()` adds albums by RELATED artists (artist/<id>/related → most-fanned
+> album), so the feed never runs dry. All of it joins ARCHIVE, so album pages,
+> search and DMs find them. DM cards carry Deezer ids and open any album / artist
+> (`openAlbumAny` / `openArtistAny`, dms.js). Search already queried Deezer.
+> **TRENDING ROWS FROM DEEZER (11-30)** — `wbDzLoad` (above `wallBrowseSections`):
+> New Releases = Deezer editorial releases, a new **Top Albums** row = Deezer's
+> album chart, Genres tiles use Deezer's genre pictures (`WB_DZ_GID`). Cached 6h
+> in `sd-wb-dz-v1`, records join ARCHIVE; shelf fallback until it lands.
+> Decades tiles and Events are still placeholders / MOCK.
+> **WHERE ALBUMS COME FROM**: `ARCHIVE` at startup = the active persona's shelf
+> (Deezer albums baked into personas.js by tools/build_personas.py); data.js's
+> 146 hand-made albums are only the no-persona fallback. Deezer recs, Swipe's
+> genre / chart / related pulls and search's Deezer hits are added at runtime.
+> **SWIPE RAIL (11-30)**: icons 34.5px (big phones 31.5), GAP 16; the one-hand
+> switch flies the column across behind the CD on curved paths, Later leading
+> (`flyRail` / `railSpots` in doomscroll.js).
+
 > **BIG-PHONE TEXT TEST + SIZES (2026-11-20)** — `fontbump.js`: on `html.sd-fontbump`
 > every px font-size in app/doomscroll/quotes/player.css (+ `#devbox-live`) is
 > rewritten in place: +3px for 15px+ or a title/album/artist/name/heading

@@ -511,6 +511,18 @@ function shareJob(kind, arg, btn) {
     if (!R.mine) job.title = 'Share ' + R.name + "'s review";
     return job;
   }
+  if (kind === 'artist') {
+    const name = arg;
+    if (!name) return null;
+    const rec = (window.ARCHIVE || []).find(a => a.artist === name) || {};
+    const image = (window.ARTIST_IMG && ARTIST_IMG[name]) || rec.image || '';
+    return {
+      dm: { artist: { name, image, artistId: rec.artistId || 0 } },
+      title: 'Share artist', sub: name,
+      build: () => buildArtistCard(name, image, rec.genre || ''),
+      text: name + ' on Spindeck', url: shareLink('artist', name), file: 'spindeck-artist-' + shareSlug(name) + '.png',
+    };
+  }
   if (kind === 'playlist') {
     const pl = (typeof plLists === 'function' ? plLists() : []).find(l => l.name === arg || l.key === arg);
     if (!pl) return null;
@@ -540,7 +552,17 @@ function shareJobReview(album, review) {
   const who = review.by || P.handle || 'you';                 // whose review this is
   const r = review.rating ? review.rating.toFixed(1).replace(/\.0$/, '') + '/5 ' + shareStars(review.rating) : '';
   const quote = (review.text || '').trim() ? '“' + review.text.trim() + '” — ' : '';
+  /* SEND TO A FRIEND (csharpdeveloper, Eric 11-30): what a DM carries — the
+     album card, YOUR rating if you've rated it, your words if this is your
+     review, or the other person's review when you're passing theirs on. */
+  const mineD = (window.albumDraft && albumDraft(album)) || {};
+  const dm = { album: { title: album.album, artist: album.artist, image: album.image,
+    deezerId: album.deezerId || 0, artistId: album.artistId || 0,
+    mine: review.by ? (mineD.rating || 0) : (review.rating || mineD.rating || 0),
+    text: review.by ? '' : (review.text || '').trim().slice(0, 280),
+    review: review.by ? { by: review.by, rating: review.rating || 0, text: (review.text || '').trim().slice(0, 280) } : null } };
   return {
+    dm,
     title: 'Share your review', sub: album.album + ' · ' + album.artist,
     build: () => buildShareCard(album, review),
     text: quote + (r ? r + ' for ' : 'On ') + album.album + ' by ' + album.artist + ' · @' + who + ' on Spindeck',
@@ -704,6 +726,35 @@ async function buildFavsCard(P, favs) {
   shFooter(g, MAIN, MONO, gold);
   return cv;
 }
+/* Artist (csharpdeveloper, 11-30): the photo as a big circle on its own
+   wallpaper, the name under it, ARTIST · genre, the usual footer. */
+async function buildArtistCard(name, image, genre) {
+  const MAIN = "'DM Sans', system-ui, sans-serif", MONO = "'SUSE Mono', 'Courier New', monospace";
+  const { cv, g, img, gold } = await shBase(image);
+  const R = 300, CX = SHARE_W / 2, CY = 150 + R;
+  g.save(); g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 60; g.shadowOffsetY = 24;
+  g.beginPath(); g.arc(CX, CY, R, 0, Math.PI * 2); g.fillStyle = '#222'; g.fill(); g.restore();
+  if (img) { g.save(); g.beginPath(); g.arc(CX, CY, R, 0, Math.PI * 2); g.clip(); shCover(g, img, CX - R, CY - R, R * 2, R * 2); g.restore(); }
+  let y = CY + R + 110;
+  g.textAlign = 'center';
+  g.font = '800 72px ' + MAIN; g.fillStyle = 'rgba(232,226,214,0.95)';
+  const nm = shWrap(g, name, 900, 2);
+  nm.forEach((ln, i) => g.fillText(ln, CX, y + i * 80));
+  y += nm.length * 80 + 6;
+  g.font = '400 26px ' + MONO; g.fillStyle = 'rgba(232,226,214,0.5)';
+  g.fillText(('ARTIST' + (genre ? '  ·  ' + genre : '')).toUpperCase(), CX, y);
+  g.textAlign = 'left';
+  shFooter(g, MAIN, MONO, gold);
+  return cv;
+}
+window.sdShareArtist = function (btn) {
+  const scr = btn && btn.closest('.s-home-v3');
+  const a = (scr && scr._album) || window.activeAlbum;
+  if (!a || !a.artist) return;
+  const job = shareJob('artist', a.artist, btn);
+  if (job) openShareSheet(btn, job);
+};
+
 /* ── the sheet ──────────────────────────────────────────────── */
 function ensureShareSheet() {
   let ov = document.getElementById('sd-share');
@@ -721,6 +772,7 @@ function ensureShareSheet() {
     <div class="sd-log-sheet sd-share-sheet" role="dialog" aria-modal="true">
       <div class="sd-log-grab"></div>
       <button class="sd-log-x sd-share-x" aria-label="Close">✕</button>
+      <div class="sd-share-dm"></div>
       <div class="sd-share-preview"><canvas></canvas><div class="sd-share-note"></div></div>
       <div class="sd-share-apps">${apps}</div>
       <button class="sd-share-app sd-share-app--save" type="button" data-app="save">${SHARE_APPS.save.svg}<span>Save image</span></button>
@@ -747,6 +799,7 @@ window.openShareSheet = async function (triggerEl, job, review) {
   const ov = ensureShareSheet();
   host.appendChild(ov);
   ov._job = job; ov._file = null;
+  shareDmRow(ov, job);
   shareNote(ov, 'Building your card…', true);
   const shown = ov.querySelector('.sd-share-preview canvas');
   shown.getContext('2d').clearRect(0, 0, shown.width, shown.height);
@@ -768,6 +821,46 @@ window.openShareSheet = async function (triggerEl, job, review) {
   if (!ov._file) shareNote(ov, "Couldn't build the image — the cover blocked the canvas read. Text and links still work.", true);
   else shareNote(ov, '', false);
 };
+
+/* SEND TO FRIENDS (csharpdeveloper, Eric 11-30: "share internally on the app
+   to your friends thru the dm system"). A row of friends' faces at the top of
+   the sheet (dms.js's list); tap to pick one or more, an optional message box
+   and Send appear, and each pick gets the job's `dm` card in their thread. */
+function shareDmRow(ov, job) {
+  const box = ov.querySelector('.sd-share-dm');
+  const fs = (job && job.dm && typeof sdDmFriends === 'function') ? sdDmFriends() : [];
+  box.hidden = !fs.length;
+  if (!fs.length) { box.innerHTML = ''; return; }
+  const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  box.innerHTML = `
+    <div class="sd-share-dm-hd">Send to</div>
+    <div class="sd-share-dm-faces">${fs.map(f => `
+      <button class="sd-share-dm-face" type="button" data-u="${esc(f.user)}"><span class="sd-share-dm-av" style="background-image:url('${esc(f.face)}')"><i>✓</i></span><span>${esc(f.user)}</span></button>`).join('')}
+    </div>
+    <form class="sd-share-dm-go" hidden>
+      <input class="sd-share-dm-msg" type="text" placeholder="Add a message…" autocomplete="off" enterkeyhint="send">
+      <button class="sd-share-dm-send" type="submit">Send</button>
+    </form>`;
+  const form = box.querySelector('.sd-share-dm-go'), sendBtn = box.querySelector('.sd-share-dm-send');
+  const picked = () => [...box.querySelectorAll('.sd-share-dm-face.on')].map(b => b.dataset.u);
+  box.querySelectorAll('.sd-share-dm-face').forEach(b => b.addEventListener('click', () => {
+    b.classList.toggle('on');
+    const n = picked().length;
+    form.hidden = !n;
+    sendBtn.textContent = n > 1 ? 'Send separately (' + n + ')' : 'Send';
+    if (typeof sdHaptic === 'function') try { sdHaptic(); } catch (e) {}
+  }));
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const who = picked(); if (!who.length) return;
+    const note = box.querySelector('.sd-share-dm-msg').value.trim();
+    who.forEach(u => window.sdDmSend(u, job.dm, note));
+    box.querySelectorAll('.sd-share-dm-face.on').forEach(b => b.classList.remove('on'));
+    box.querySelector('.sd-share-dm-msg').value = '';
+    form.hidden = true;
+    shareNote(ov, 'Sent to ' + (who.length > 1 ? who.length + ' friends' : who[0]) + '.');
+  });
+}
 
 /* A toast over the card. `sticky` keeps it up (building, or a failure that
    the buttons need explaining); otherwise it shows for a beat and goes. */

@@ -5273,7 +5273,65 @@ window.wallAllReviews = function (el) {
 window.WALL_VIEW = 'browse';
 const WALL_BROWSE_N = 12;
 function wallDecadeLabel(d) { return d < 2000 ? String(d).slice(2) + 's' : d + 's'; }
+/* TRENDING ROWS FROM DEEZER (csharpdeveloper, Eric 2026-11-30: the whole
+   app on Deezer's catalogue, "everything"). New Releases = Deezer's editorial
+   new releases; Top Albums (new row) = Deezer's album chart; the Genres tiles
+   wear Deezer's own genre pictures where the genre has a Deezer id. One fetch
+   of three calls, kept 6h in `sd-wb-dz-v1`; the records join ARCHIVE so the
+   album page, search and DMs know them. Until it lands (or if Deezer fails)
+   the rows fall back to the shelf as before. */
+const WB_DZ_KEY = 'sd-wb-dz-v1', WB_DZ_TTL = 6 * 36e5;
+const WB_DZ_GID = { 'Electronic': 106, 'Rock': 152, 'Alternative': 85, 'Pop': 132, 'Hip-Hop': 116, 'R&B': 165,
+  'Jazz': 129, 'Metal': 464, 'Folk': 466, 'Country': 84, 'Classical': 98, 'Soundtrack': 173 };
+let WB_DZ = null, WB_DZ_P = null;
+function wbDzSlim(al) {
+  const ar = al && al.artist;
+  return al && ar && al.title && ar.name && (al.cover_xl || al.cover_big) && dzGoodAlbum(al) ? {
+    t: al.title, id: al.id, img: al.cover_xl || al.cover_big, a: ar.name, aid: ar.id, gid: al.genre_id || 0,
+    d: al.release_date || '' } : null;
+}
+function wbDzAdopt(rows) {
+  const A = window.ARCHIVE || [];
+  const have = new Map(A.map(a => [dzKey(a.artist, a.album), a]));
+  const fresh = [], out = [];
+  rows.forEach(m => {
+    if (!m) return;
+    const k = dzKey(m.a, m.t);
+    if (have.has(k)) { out.push(have.get(k)); return; }
+    const r = dzRecord({ title: m.t, id: m.id, cover_xl: m.img, release_date: m.d, genre_id: m.gid }, { name: m.a, id: m.aid });
+    r._gfill = true; r._rec = false;              // a Deezer pick, not a persona recommendation
+    have.set(k, r); fresh.push(r); out.push(r);
+  });
+  if (fresh.length) { window.ARCHIVE = A.concat(fresh); window.SEARCH_INDEX = null; }
+  return out;
+}
+function wbDzApply(raw) {
+  WB_DZ = { rel: wbDzAdopt(raw.rel || []), top: wbDzAdopt(raw.top || []), pics: raw.pics || {} };
+  document.querySelectorAll('.s-wall2').forEach(s => { try { wallPaintBrowse(s); } catch (e) {} });
+  document.querySelectorAll('.sds-browse').forEach(b => { try { wallFillBrowse(b); } catch (e) {} });
+}
+function wbDzLoad() {
+  if (WB_DZ_P) return WB_DZ_P;
+  let hit = null;
+  try { hit = JSON.parse(localStorage.getItem(WB_DZ_KEY) || 'null'); } catch (e) {}
+  if (hit && Date.now() - hit.at < WB_DZ_TTL) { WB_DZ_P = Promise.resolve(); setTimeout(() => wbDzApply(hit), 0); return WB_DZ_P; }
+  if (typeof dz !== 'function') return (WB_DZ_P = Promise.resolve());
+  WB_DZ_P = Promise.all([dz('editorial/0/releases?limit=40'), dz('chart/0/albums?limit=40'), dz('genre')]).then(([ed, ch, ge]) => {
+    const uniq = list => { const seen = new Set(); return list.filter(m => m && !seen.has(m.a.toLowerCase()) && seen.add(m.a.toLowerCase())); };
+    const rel = uniq(((ed && ed.data) || []).map(wbDzSlim))
+      .sort((x, y) => String(y.d).localeCompare(String(x.d))).slice(0, 24);
+    const top = uniq(((ch && ch.data) || []).map(wbDzSlim)).slice(0, 24);
+    const byId = {}; ((ge && ge.data) || []).forEach(g => { if (g.picture_xl || g.picture_big) byId[g.id] = g.picture_xl || g.picture_big; });
+    const pics = {}; Object.keys(WB_DZ_GID).forEach(n => { if (byId[WB_DZ_GID[n]]) pics[n] = byId[WB_DZ_GID[n]]; });
+    const raw = { at: Date.now(), rel, top, pics };
+    if (rel.length || top.length) { try { localStorage.setItem(WB_DZ_KEY, JSON.stringify(raw)); } catch (e) {} }
+    else WB_DZ_P = null;                        // nothing came back: ask again next paint, don't pin "empty"
+    wbDzApply(raw);
+  }).catch(() => { WB_DZ_P = null; });
+  return WB_DZ_P;
+}
 function wallBrowseSections() {
+  wbDzLoad();
   const A = (window.ARCHIVE || []).filter(a => a && a.image);
   const yr = a => +a.year || 0, rc = a => a.reviewCount || 0, rt = a => +a.rating || 0;
   const top = list => list.slice(0, WALL_BROWSE_N);
@@ -5281,10 +5339,13 @@ function wallBrowseSections() {
   const dec = new Map();
   A.forEach(a => { if (yr(a)) { const d = Math.floor(yr(a) / 10) * 10; dec.set(d, (dec.get(d) || 0) + rc(a)); } });
   const decades = [...dec.entries()].sort((x, y) => y[1] - x[1]).map(([d]) => ({ label: wallDecadeLabel(d), decade: d }));
-  const genres = wallTabGenres().map(g => ({ label: g, genre: g }));
+  const pics = (WB_DZ && WB_DZ.pics) || {};
+  const genres = wallTabGenres().map(g => ({ label: g, genre: g, pic: pics[g] || '' }));
+  const dzRel = WB_DZ && WB_DZ.rel.length ? WB_DZ.rel : null, dzTop = WB_DZ && WB_DZ.top.length ? WB_DZ.top : null;
   return [
-    { title: 'New Releases',   sub: 'Popular releases', kind: 'album', items: top(A.slice().sort((a, b) => (yr(b) - yr(a)) || (rc(b) - rc(a)))) },
+    { title: 'New Releases',   sub: dzRel ? 'Out now on Deezer' : 'Popular releases', kind: 'album', items: dzRel ? top(dzRel) : top(A.slice().sort((a, b) => (yr(b) - yr(a)) || (rc(b) - rc(a)))) },
     { title: 'Start Listening', sub: 'Curated for you', kind: 'album', items: shuffled(A, 'wb::start') },
+    ...(dzTop ? [{ title: 'Top Albums', sub: 'Most played on Deezer', kind: 'album', items: top(dzTop) }] : []),
     { title: 'Genres',         kind: 'tile',  items: genres },
     { title: 'Decades',        kind: 'tile',  items: decades },
     { title: 'Events', kind: 'promo', items: WALL_EVENTS.slice(0, 4) },
@@ -5345,7 +5406,7 @@ function wallFillBrowse(box) {
                     ${chev}
                   </div>` : sec.kind === 'tile' ? `
                   <div class="wb-card wb-card--tile" data-s="${s}" data-i="${i}">
-                    <div class="wb-art wb-tile" style="background-image:linear-gradient(180deg, transparent 40%, rgba(0,0,0,.6)), url('${wallPh((a.decade ? 'dec-' : 'gen-') + a.label, 400, 400)}'), ${wallTileBg(a.label)}"><span class="wb-tile-name">${_sdsEsc(a.label)}</span></div>
+                    <div class="wb-art wb-tile" style="background-image:linear-gradient(180deg, transparent 40%, rgba(0,0,0,.6)), url('${a.pic || wallPh((a.decade ? 'dec-' : 'gen-') + a.label, 400, 400)}'), ${wallTileBg(a.label)}"><span class="wb-tile-name">${_sdsEsc(a.label)}</span></div>
                   </div>` : `
                   <div class="wb-card" data-s="${s}" data-i="${i}" onclick="event.stopPropagation(); wallBrowseOpen(this)">
                     <div class="wb-art" style="background-image:url('${a.image}')"></div>
