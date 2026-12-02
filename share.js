@@ -829,6 +829,7 @@ window.openShareSheet = async function (triggerEl, job, review) {
   if (ov._job !== job) return;                    // another share opened meanwhile
   shown.width = cv.width; shown.height = cv.height;
   shown.getContext('2d').drawImage(cv, 0, 0);
+  shareFit(ov);
   /* The blob is made HERE, not on the tap. Safari drops the user gesture that
      navigator.share needs if you await anything first, so the tap has to find
      the file already waiting. */
@@ -840,6 +841,21 @@ window.openShareSheet = async function (triggerEl, job, review) {
   if (!ov._file) shareNote(ov, "Couldn't build the image — the cover blocked the canvas read. Text and links still work.", true);
   else shareNote(ov, '', false);
 };
+
+/* THE CARD'S SIZE, IN CODE (12-01): as large as the box between the Send to
+   row and the buttons allows, at the card's own ratio. CSS max-height on an
+   absolutely placed canvas inside a flex item resolved to nothing on the phone
+   (Eric: "way too small … doesn't show anything"), so it's measured. */
+function shareFit(ov) {
+  const box = ov && ov.querySelector('.sd-share-preview'), c = box && box.querySelector('canvas');
+  if (!box || !c || !c.width) return;
+  const W = box.clientWidth, H = box.clientHeight;
+  if (!W || !H) { requestAnimationFrame(() => shareFit(ov)); return; }
+  const k = Math.min(W / c.width, H / c.height);
+  c.style.width = Math.floor(c.width * k) + 'px';
+  c.style.height = Math.floor(c.height * k) + 'px';
+  if (!ov._fitRO && window.ResizeObserver) { ov._fitRO = new ResizeObserver(() => shareFit(ov)); ov._fitRO.observe(box); }
+}
 
 /* SEND TO FRIENDS (csharpdeveloper, Eric 11-30: "share internally on the app
    to your friends thru the dm system"). A row of friends' faces at the top of

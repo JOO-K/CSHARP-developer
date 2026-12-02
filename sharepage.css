@@ -68,3 +68,7 @@
 .sd-sp-app { width: 64px; gap: 5px; font-size: 11px; }
 .sd-sp-appic { width: 42px; height: 42px; }
 .sd-sp-appic svg { width: 19px; height: 19px; }
+/* round 3: the card is sized in code (share.js shareFit); the margins are the
+   original ones again — the 30px sides made it far too small */
+.sd-sp .sd-share-preview { margin: 4px 16px 12px; }
+.sd-sp .sd-share-preview canvas { max-width: none; max-height: none; }
