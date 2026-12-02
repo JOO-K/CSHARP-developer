@@ -1254,6 +1254,10 @@
   function build(resume) {
     if (DS.obs) DS.obs.disconnect();
     DS.list = listFor();
+    if (DS.lead) {                                  // sdDoomOpenWith: this album first (a DM card's CD)
+      const L = DS.lead; DS.lead = null;
+      DS.list = [L].concat(DS.list.filter(a => a !== L && !(a.artist === L.artist && a.album === L.album)));
+    }
     DS.buildTok = (DS.buildTok || 0) + 1;
     DS.landing = null;
     DS.shown = 0; DS.active = -1; DS.gen++;
@@ -1724,6 +1728,30 @@
     if (!scr) { if ((tries || 0) < 40) setTimeout(() => trendingOpen((tries || 0) + 1), 60); return; }
     window.sdDoomOpen(scr);
   }
+  /* OPEN WITH AN ALBUM (csharpdeveloper, Eric 12-01: "in the dms … if u press
+     the cd it takes you to the trending swipe page and opens the album up with
+     the previews"). sdDoomUnlock() runs INSIDE the tap (iOS only lets audio
+     start from a gesture, and the album may need fetching first); then
+     sdDoomOpenWith(album) goes to Trending and deals the feed with that album
+     at the top, its preview playing. Trending's own auto-open stands down
+     (DS.resuming) so the feed isn't dealt twice. */
+  window.sdDoomUnlock = function () {
+    try { const el = audio(); wakeVolume(); if (typeof silentClipUrl === 'function') { el.src = silentClipUrl(); el.play().catch(() => {}); } } catch (e) {}
+  };
+  window.sdDoomOpenWith = function (album) {
+    if (!album) return;
+    DS.lead = album;
+    DS.resuming = true;
+    const visible = () => [...document.querySelectorAll('.s-wall2')].find(e => e.offsetParent !== null);
+    if (!visible() && typeof sdNavTab === 'function') sdNavTab('wall');
+    const go = tries => {
+      const scr = visible();
+      if (!scr) { if (tries < 40) { setTimeout(() => go(tries + 1), 60); return; } DS.resuming = false; DS.lead = null; return; }
+      DS.resuming = false;
+      window.sdDoomOpen(scr);
+    };
+    go(0);
+  };
   /* The beta views from the Genres sheet; their X comes back to Swipe (sdBetaBack). */
   window.sdDoomBeta = function (kind) {
     const scr = DS.root && DS.root.closest('.app-screen');

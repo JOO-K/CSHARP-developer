@@ -26,7 +26,7 @@ html.sd-dm-has .v3-bubble--dm::after { display: block; }
 
 .sd-dm-view {
   position: absolute; inset: 0; display: flex; flex-direction: column;
-  background: #0f0f11; padding-top: max(env(safe-area-inset-top), 44px);
+  background: #0f0f11; padding-top: env(safe-area-inset-top, 0px);   /* was max(…, 44px): a forced 44px gap no other screen has (Eric 12-01) */
 }
 .sd-dm-new, .sd-dm-thread {
   transform: translateX(100%); transition: transform .3s cubic-bezier(.22, 1, .36, 1);
@@ -207,3 +207,112 @@ html.sd-dm-has .v3-bubble--dm::after { display: block; }
 .s-home-v3--light.s-home-v3--review.s-home-v3--album.s-home-v3--artist .v3-artist-share { color: rgba(26,18,8,0.6); }
 .s-home-v3--review.s-home-v3--album.s-home-v3--artist .v3-artist-share svg { width: 23px; height: 23px; }
 .s-home-v3--review.s-home-v3--album.s-home-v3--artist .v3-artist-share:active { transform: scale(.9); }
+
+/* ── THE BENTO CARD (Eric 12-01) — a shared album / artist as home's compact
+   bento (dms.js bentoHtml): stepped shell in the cover's colour (--dm-b, set by
+   tintBentos), cover, CD in the notch, pill arrow, info strip under the cover,
+   the sender's rating down the right column. The old cover card is replaced. */
+.sd-dm-alb { width: 236px; padding: 0 !important; background: none !important; border: 0 !important; border-radius: 0; gap: 0; }
+.sd-dm-art { align-items: stretch; text-align: left !important; }
+.sd-dm-bento { position: relative; display: block; width: 100%; aspect-ratio: 689 / 638; margin-bottom: 26px; --dm-b: #2a2520; }   /* the CD hangs ~5% below the shell, plus air (Eric 12-01) */
+.sd-dm-bento svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 4px 10px rgba(0,0,0,.45)); }
+.sd-dm-bento .sh { fill: var(--dm-b); transition: fill .3s; }
+.sd-dm-bento .for { fill: rgba(0,0,0,.22); stroke: rgba(255,255,255,.07); stroke-width: 2; }
+.sd-dm-bento .pil { fill: rgba(232,226,214,.92); }
+.sd-dm-bento .hole { fill: #0f0f11; }
+.sd-dm-bento .sc { fill: #e8a83c; font: 800 72px 'DM Sans', sans-serif; text-anchor: middle; letter-spacing: -2px; }
+.sd-dm-bento .lb { fill: rgba(232,226,214,.55); font: 700 19px 'DM Sans', sans-serif; letter-spacing: 2px; text-anchor: middle; }
+.sd-dm-bento .pl { fill: rgba(232,226,214,.85); font: 800 38px 'DM Sans', sans-serif; text-anchor: middle; }
+.sd-dm-bento .ring { fill: none; stroke: rgba(255,255,255,.45); stroke-width: 3; }   /* soft ring (round 3: solid white was too strong) */
+.sd-dm-bento .sd { fill: rgba(232,226,214,.55); font: 700 40px 'DM Sans', sans-serif; letter-spacing: 4px; text-anchor: middle; dominant-baseline: middle; text-transform: uppercase; }
+.sd-dm-bento circle.f, .sd-dm-bento path.f { fill: #e8a83c; }
+.sd-dm-bento circle.e { fill: none; stroke: rgba(232,168,60,.55); stroke-width: 4; }
+.sd-dm-bento .cdi { transform-box: fill-box; transform-origin: center; animation: sd-dm-spin 12s linear infinite; }
+@keyframes sd-dm-spin { to { transform: rotate(360deg); } }
+/* the strip: SVG y 534.5–637.5 under the cover, x 0–538 */
+.sd-dm-bento-strip {
+  position: absolute; left: 0; top: 83.8%; width: 78%; height: 16.2%;
+  display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 0 9px; box-sizing: border-box; min-width: 0;
+}
+.sd-dm-bento-strip b, .sd-dm-bento-strip i {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 !important; line-height: 1.15;
+}
+.sd-dm-bento-strip b { font-size: 12px; font-weight: 700; color: rgba(232,226,214,.92); }
+.sd-dm-bento-strip i { font-style: normal; font-size: 10.5px; color: rgba(232,226,214,.6); }
+.sd-dm-alb > .sd-dm-rate, .sd-dm-alb > .sd-dm-quote, .sd-dm-alb > .sd-dm-rev { margin-left: 4px; margin-right: 4px; }
+.sd-dm-alb > .sd-dm-rate { margin-top: 8px; }
+@media (prefers-reduced-motion: reduce) { .sd-dm-bento .cdi { animation: none; } }
+html.sd-reduce-motion .sd-dm-bento .cdi { animation: none; }
+
+/* round 2 (Eric 12-01): the square corner button over the SVG's top-right
+   square (x 556.5–688.5, y 0.5–132.5 of 689 × 676) and a roomier strip */
+.sd-dm-corner {
+  position: absolute; left: 80.8%; top: 0; width: 19.2%; height: 19.6%;
+  display: grid; place-items: center; color: rgba(232,226,214,.88); border-radius: 8px;
+}
+.sd-dm-corner svg { width: 46%; height: 46%; }
+.sd-dm-corner:active { background: rgba(255,255,255,.08); }
+.sd-dm-corner.on { color: #e8a83c; }
+.sd-dm-corner[data-flag="fav"].on { color: #ff5c8a; }
+.sd-dm-bento-strip { gap: 3px; padding: 0 12px; }
+.sd-dm-bento-strip b { font-size: 13.5px; }
+.sd-dm-bento-strip i { font-size: 11.5px; }
+
+/* round 3 (Eric 12-01): bare corner icon 8px larger, year on the strip's right,
+   air above a card */
+.sd-dm-corner { border-radius: 0; }
+.sd-dm-corner svg { width: 29px; height: 29px; }
+.sd-dm-corner:active { background: none; opacity: .6; }
+.sd-dm-bento-strip i { display: flex; justify-content: space-between; gap: 8px; }
+.sd-dm-bento-strip i span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-dm-bento-strip i span + span { flex-shrink: 0; }
+.sd-dm-msg:has(.sd-dm-bento) { margin-top: 14px; }
+
+/* round 4 (Eric 12-01): the card is larger (288px, was 236) with text and
+   icons at the same px — the SVG's type is in viewBox units, so its sizes
+   below are the old ones × 236/288. Score is WHITE and is the OVERALL average;
+   the sender's rating (.ss) is the gold one. */
+.sd-dm-msg:has(.sd-dm-bento) { max-width: 86%; }
+.sd-dm-alb { width: min(288px, 100%); }
+.sd-dm-bento .sc { fill: #f2efe9; font-size: 59px; }
+.sd-dm-bento .lb { fill: rgba(232,226,214,.55); font: 700 20px 'DM Sans', sans-serif; letter-spacing: 2px; text-anchor: middle; }
+.sd-dm-bento .ss { fill: #e8a83c; font: 800 40px 'DM Sans', sans-serif; }
+.sd-dm-bento .sc.fr { fill: #e8a83c; }   /* the sender's score: OVERALL's shape, gold */
+.sd-dm-bento .pl { font-size: 31px; }
+.sd-dm-bento .sd { font-size: 33px; }
+
+/* round 6 (Eric 12-01): the shell is the cover blurred HEAVILY (SVG
+   feGaussianBlur, clipped to the shell; --dm-b stays under it while it loads),
+   darkened so the strip and scores read; the corner notch is the old
+   pill-height one (y 0–67.5 of 676), so the corner icon sits in that band. */
+.sd-dm-bento .bgi { opacity: .95; }
+.sd-dm-bento .bgt { fill: rgba(10,9,8,.42); }
+.sd-dm-corner { height: 10%; }
+
+/* round 7 (Eric 12-01): the corner holds Listen later + the like heart side by
+   side (an artist: the heart alone), icons 3px smaller (26px) */
+.sd-dm-corners {
+  position: absolute; left: 80.8%; top: 0; width: 19.2%; height: 10%;
+  display: flex; align-items: center; justify-content: center; gap: 4px; z-index: 1;
+}
+.sd-dm-corners .sd-dm-corner { position: static; width: auto; height: 100%; padding: 0 2px; }
+.sd-dm-corners .sd-dm-corner svg { width: 26px; height: 26px; }
+/* round 7b: the pair was too big for the 55px band (2×26 + gap + padding ran
+   edge to edge) — 21px icons, evenly spread across the band, no padding */
+.sd-dm-corners { justify-content: space-evenly; gap: 0; }
+.sd-dm-corners .sd-dm-corner { padding: 0; flex: 0 0 auto; }
+.sd-dm-corners .sd-dm-corner svg { width: 21px; height: 21px; display: block; }
+
+/* the inbox faces row: overflow-x: auto clips the Y axis too, and the gold
+   ring (box-shadow 3.5px outside the photo) sat in 2px of top padding, so its
+   top was cut off. 6px of room keeps the whole ring. */
+.sd-dm-faces { padding-top: 6px; }
+
+/* round 8 (Eric 12-01): the strip's album / artist names larger */
+.sd-dm-bento-strip { gap: 2px; }
+.sd-dm-bento-strip b { font-size: 15.5px; }
+.sd-dm-bento-strip i { font-size: 13px; }
+
+/* the CD on a DM card opens Swipe with that album (12-01): an invisible hit disc */
+.sd-dm-bento .cdhit { fill: transparent; pointer-events: all; cursor: pointer; }
+.sd-dm-bento .cdhit:active { fill: rgba(255,255,255,.08); }

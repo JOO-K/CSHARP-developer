@@ -70,7 +70,7 @@
     let t = base + len * 6;
     if (act && r() < 0.75) {
       msgs.push({ me: false, ago: t + 4, text: pick(OPENERS) });
-      msgs.push({ me: false, ago: t + 3, album: { title: act.album, artist: act.artist, image: act.image } });
+      msgs.push({ me: false, ago: t + 3, album: { title: act.album, artist: act.artist, image: act.image, year: act.year || 0 } });
     }
     for (let i = 0; i < len; i++) {
       t -= 6;
@@ -149,9 +149,9 @@
           <button class="sd-dm-ic" data-act="new" aria-label="New message">${I.pen}</button>
         </header>
         <label class="sd-dm-search">${I.search}<input type="search" placeholder="Search friends" autocomplete="off"></label>
-        <div class="sd-dm-faces">${fs.map(f => `
+        ${window.sdStoryRowHtml ? window.sdStoryRowHtml() : `<div class="sd-dm-faces">${fs.map(f => `
           <button class="sd-dm-face" data-u="${esc(f.user)}"><span class="sd-dm-av" style="background-image:url('${esc(face(f.user))}')"></span><span>${esc(f.user)}</span></button>`).join('')}
-        </div>
+        </div>`}
         <div class="sd-dm-lbl">Messages</div>
         <div class="sd-dm-list"></div>
       </section>
@@ -168,6 +168,154 @@
       </section>
       <section class="sd-dm-view sd-dm-thread" aria-hidden="true"></section>`;
   }
+
+  /* THE BENTO CARD (Eric 12-01: "use the old bento design … with the cd and the
+     description in the box"). The compact home bento as one SVG, the same
+     geometry share.js draws on its canvas (BENTO_* there, 689×638 units): the
+     stepped shell filled with the cover's colour (computeAlbumColors →
+     box1color, painted after render by `tintBentos`), the cover top-left, the
+     CD in the bottom-right notch, the pill's arrow top-right, and the info
+     strip under the cover. The tall right column carries the sender's rating
+     (score over vertical discs), or the year / "Artist". */
+  /* FRIENDS ON IT (Eric 12-01: "in that extra album spot … the users reviews
+     from friends, the large number score at the bottom and the other friends'
+     bubbles stacked vertically with the + number at the top"). Friends'
+     ratings for this album (or, for an artist, any of their albums) from
+     FRIEND_ACTIVITY; when none of them reviewed it, seeded from the album's
+     own listeners (wallFriendsFor) with seeded ratings — stable, never rolled. */
+  function friendsOn(o) {
+    const src = window.FRIEND_ACTIVITY || [];
+    const hit = o.artistOnly ? f => f.artist === o.artist : f => f.album === o.title && f.artist === o.artist;
+    const rated = new Map();
+    src.forEach(f => { if (f && f.user && +f.rating > 0 && hit(f) && !rated.has(f.user)) rated.set(f.user, +f.rating); });
+    const rnd = rng('dmf::' + o.title + '::' + o.artist);
+    // the faces: who rated it first, then the friends who listened (seeded)
+    let more = [];
+    try { if (!o.artistOnly && typeof wallFriendsFor === 'function') more = wallFriendsFor({ album: o.title, artist: o.artist }).listened; } catch (e) {}
+    if (more.length < 3) more = more.concat(friends().map(f => f.user).sort(() => rnd() - .5).slice(0, 3 + Math.floor(rnd() * 5)));
+    const users = [...new Set([...rated.keys(), ...more])];
+    let vals = [...rated.values()];
+    if (!vals.length) vals = users.slice(0, 4).map(() => Math.round((3 + rnd() * 2) * 2) / 2);
+    const avg = vals.length ? vals.reduce((x, y) => x + y, 0) / vals.length : 0;
+    return { users, avg };
+  }
+  const fmt1 = r => (+r).toFixed(1);
+  /* the album's overall average (ARCHIVE's rating; an artist = the mean of
+     their albums on the shelf); 0 → the column falls back to friends' mean */
+  function overallOf(title, artist, isArtist) {
+    const arc = window.ARCHIVE || [];
+    if (isArtist) {
+      const rs = arc.filter(a => a.artist === title && +a.rating > 0).map(a => +a.rating);
+      return rs.length ? rs.reduce((x, y) => x + y, 0) / rs.length : 0;
+    }
+    const a = arc.find(x => x.album === title && x.artist === artist);
+    return a && +a.rating > 0 ? +a.rating : 0;
+  }
+  /* whoever sent the card and their rating: you (your face, your rating if
+     any) or the friend — their own rating if the card carries one, else
+     seeded from friend + album (MOCK, stable) */
+  function senderOf(m, user, key) {
+    if (m.me) {
+      let pic = '';
+      try { pic = (typeof P !== 'undefined' && P.pic) || ''; } catch (e) {}
+      const r = m.album ? +m.album.mine || 0 : 0;
+      return r ? { face: pic || face('you'), rating: r } : null;
+    }
+    const own = m.album && +m.album.mine;
+    if (own) return { face: face(user), rating: own };
+    const rnd = rng('dms::' + user + '::' + key);
+    return { face: face(user), rating: Math.round((3 + rnd() * 2) * 2) / 2 };
+  }
+  let BENTO_N = 0;
+  /* Geometry (12-01 round 2, Eric): the shell is redrawn for DMs — the pill
+     corner is now a SQUARE button (Listen later; a heart for an artist), the
+     right column starts under it, is the shell's own colour (no inset panel),
+     and the strip under the cover is taller (BH grows the card, the CD notch
+     follows the bottom). Units are the bento's 689-wide viewBox. */
+  const BW = 689, BH = 676, COL_T = 87.5;   // round 6: the corner notch is the old pill-height one again (was 152, a square)
+  const BENTO_SHELL = `M518.5 0.5H20.5C9.4543 0.5 0.5 9.4543 0.5 20.5V${BH - 20.5}C0.5 ${BH - 9.45} 9.4543 ${BH - 0.5} 20.5 ${BH - 0.5}H518.5C529.546 ${BH - 0.5} 538.5 ${BH - 9.45} 538.5 ${BH - 20.5}V${BH - 29}C538.5 ${BH - 67.66} 569.84 ${BH - 99} 608.5 ${BH - 99}H668.5C679.546 ${BH - 99} 688.5 ${BH - 107.95} 688.5 ${BH - 119}V${COL_T + 20}C688.5 ${COL_T + 8.95} 679.546 ${COL_T} 668.5 ${COL_T}H558.5C547.454 ${COL_T} 538.5 ${COL_T - 8.95} 538.5 ${COL_T - 20}V20.5C538.5 9.45431 529.546 0.5 518.5 0.5Z`;
+  const CD_Y = BH - 24;
+  function bentoHtml(o) {   // o: { img, title, sub, year, side, friends, corner }
+    const id = 'sddmb' + (++BENTO_N), img = esc(o.img || '');
+    /* the column, top → bottom: +N, friends' faces stacked (white rings, like
+       Trending's friends row), their average score big at the bottom */
+    let col = '', clips = '';
+    const F = o.friends, cx = 613.5;
+    /* round 4 (Eric 12-01), bottom → top: the OVERALL score in white, its
+       baseline on the cover's bottom edge, "OVERALL" over it; above that the
+       rating of whoever sent it (their face + gold score); then the friends'
+       faces, stacked tighter and smaller, with +N on top. */
+    /* round 5 (Eric 12-01): each score is a big number with its word UNDER it,
+       ~4px apart on screen (GAP ≈ 4px at the card's usual width) — OVERALL at
+       the bottom (label baseline on the cover's bottom edge), the sender's
+       score above it the same way over "FRIEND". */
+    if (F && F.users.length) {
+      const LB_CAP = 14, SC_CAP = 42, GAP = 17.5, BLOCK_GAP = 24;   // GAP: ~4px on screen, +3px (round 6)
+      const block = (base, val, word, cls) =>     // base = the word's baseline; returns the number's top
+        `<text x="${cx}" y="${base}" class="lb">${word}</text><text x="${cx}" y="${base - LB_CAP - GAP}" class="${cls}">${val}</text>`;
+      let base = 534.5;
+      let ceil = base - LB_CAP - GAP - SC_CAP - 26; // everything above stacks up from here
+      if (o.sender && o.sender.rating) {
+        base = base - LB_CAP - GAP - SC_CAP - BLOCK_GAP;
+        col += block(base, fmt1(o.sender.rating), 'FRIEND', 'sc fr');
+        ceil = base - LB_CAP - GAP - SC_CAP - 26;
+      }
+      const shown = F.users.slice(0, 4), more = F.users.length - shown.length;
+      const R = 33, ring = R + 3, step = 34;
+      const lastCy = ceil - ring, firstCy = lastCy - (shown.length - 1) * step;
+      if (more > 0) col += `<text x="${cx}" y="${firstCy - ring - 10}" class="pl">+${more}</text>`;
+      shown.forEach((u, i) => {
+        const cy = firstCy + i * step;
+        clips += `<clipPath id="${id}f${i}"><circle cx="${cx}" cy="${cy}" r="${R}"/></clipPath>`;
+        col += `<circle cx="${cx}" cy="${cy}" r="${ring}" class="sh"/><image href="${esc(face(u))}" x="${cx - R}" y="${cy - R}" width="${R * 2}" height="${R * 2}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id}f${i})"/><circle cx="${cx}" cy="${cy}" r="${R + 0.5}" class="ring"/>`;
+      });
+      const ov = +o.overall || F.avg;
+      col += block(534.5, ov.toFixed(1), 'OVERALL', 'sc');
+    } else if (o.side) {
+      const my = (COL_T + BH - 119) / 2;
+      col = `<text x="${cx}" y="${my}" class="sd" transform="rotate(-90 ${cx} ${my})">${esc(o.side)}</text>`;
+    }
+    return `<span class="sd-dm-bento" style="aspect-ratio:${BW} / ${BH}">
+      <svg viewBox="0 0 ${BW} ${BH}" aria-hidden="true">
+        <defs>
+          <clipPath id="${id}a"><path d="M20.5 0.5H518.5C529.5 0.5 538 9.5 538 20.5V514.5C538 525.5 529.5 534.5 518.5 534.5H0.5V20.5C0.5 9.5 9.5 0.5 20.5 0.5Z"/></clipPath>
+          <clipPath id="${id}c"><circle cx="615.5" cy="${CD_Y}" r="55"/></clipPath>${clips}
+          <clipPath id="${id}k"><path d="${BENTO_SHELL}"/></clipPath>
+          <filter id="${id}b" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="70"/></filter>
+        </defs>
+        <path d="${BENTO_SHELL}" class="sh"/>
+        <g clip-path="url(#${id}k)"><image href="${img}" x="-120" y="-120" width="${BW + 240}" height="${BH + 240}" preserveAspectRatio="xMidYMid slice" filter="url(#${id}b)" class="bgi"/><rect width="${BW}" height="${BH}" class="bgt"/></g>
+        <image href="${img}" x="0.5" y="0.5" width="538" height="534" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id}a)"/>
+        ${col}
+        <circle cx="615.5" cy="${CD_Y}" r="55" class="sh cd"/>
+        <image href="${img}" x="560.5" y="${CD_Y - 55}" width="110" height="110" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id}c)" class="cdi"/>
+        <circle cx="615.5" cy="${CD_Y}" r="9.5" class="hole"/>
+        <circle cx="615.5" cy="${CD_Y}" r="60" class="cdhit"/>
+      </svg>
+      ${o.corner || ''}
+      <span class="sd-dm-bento-strip" style="top:${534.5 / BH * 100}%;height:${(BH - 534.5) / BH * 100}%"><b>${esc(o.title)}</b><i><span>${esc(o.sub)}</span>${o.year ? `<span>${esc(o.year)}</span>` : ''}</i></span>
+    </span>`;
+  }
+  /* the corner button: Listen later for an album, Favorite for an artist —
+     the same drafts the album page and review sheet use (writeDraftFlag) */
+  const ICO = k => { try { return (SD_ICONS && SD_ICONS[k]) || ''; } catch (e) { return ''; } };
+  function cornerHtml(kind, title, artist) {
+    /* round 7 (Eric 12-01): an album carries Listen later AND the like heart
+       side by side; an artist just the heart */
+    let d = {};
+    try { d = logDrafts()[logKey(kind === 'artist' ? { title, isArtist: true } : { title, subtitle: artist })] || {}; } catch (e) {}
+    const btn = k => `<span class="sd-dm-corner${d[k] ? ' on' : ''}" role="button" tabindex="0" data-flag="${k}" data-kind="${kind}" aria-label="${k === 'later' ? 'Listen later' : 'Like'}">${ICO(k === 'later' ? 'clock' : 'heart')}</span>`;
+    return `<span class="sd-dm-corners">${kind === 'artist' ? '' : btn('later')}${btn('fav')}</span>`;
+  }
+  /* paint each new bento's shell in its cover's colour (same as home's bento) */
+  function tintBentos(root) {
+    if (!root || typeof computeAlbumColors !== 'function') return;
+    root.querySelectorAll('.sd-dm-bento:not([data-tint])').forEach(b => {
+      b.dataset.tint = '1';
+      const im = b.querySelector('image'); if (!im) return;
+      computeAlbumColors(im.getAttribute('href')).then(c => { if (c && c.box1color) b.style.setProperty('--dm-b', c.box1color); }).catch(() => {});
+    });
+  }
   function bubbleHtml(m, i, t) {
     const next = t[i + 1], prev = t[i - 1];
     const tail = !next || next.me !== m.me || next.at - m.at > 600000;
@@ -177,17 +325,15 @@
       /* A shared album (11-30): the cover, then the sender's rating if they've
          rated it, their words, or the review they passed on (with its author). */
       const A = m.album, who = m.me ? 'You' : 'They';
-      const rate = A.mine ? `<span class="sd-dm-rate"><em>${who} rated</em><b>${fmt(A.mine)}</b>${discs(A.mine)}</span>` : '';
+      const rate = A.mine ? `<span class="sd-dm-rate"><em>${who} rated it ${fmt(A.mine)}</em></span>` : '';
       const words = A.text ? `<q class="sd-dm-quote">${esc(A.text)}</q>` : '';
       const rev = A.review ? `<span class="sd-dm-rev"><em>@${esc(A.review.by)}'s review${A.review.rating ? ` · <b>${fmt(A.review.rating)}</b>` : ''}</em>${A.review.text ? `<q class="sd-dm-quote">${esc(A.review.text)}</q>` : ''}</span>` : '';
       return `${gap}<div class="${cls}"><button class="sd-dm-alb" data-alb="${esc(A.title)}" data-art="${esc(A.artist)}" data-dz="${+A.deezerId || ''}">
-        <span class="sd-dm-cover" style="background-image:url('${esc(A.image)}')"></span>
-        <b>${esc(A.title)}</b><i>${esc(A.artist)}</i>${rate}${words}${rev}</button></div>`;
+        ${bentoHtml({ img: A.image, title: A.title, sub: A.artist, year: A.year, side: A.year ? String(A.year) : 'Album', friends: friendsOn({ title: A.title, artist: A.artist }), overall: overallOf(A.title, A.artist), sender: senderOf(m, CUR, A.title + '::' + A.artist), corner: cornerHtml('album', A.title, A.artist) })}${rate}${words}${rev}</button></div>`;
     }
     if (m.artist) {
       return `${gap}<div class="${cls}"><button class="sd-dm-alb sd-dm-art" data-artist="${esc(m.artist.name)}" data-dz="${+m.artist.artistId || ''}">
-        <span class="sd-dm-cover round" style="background-image:url('${esc(m.artist.image)}')"></span>
-        <b>${esc(m.artist.name)}</b><i>Artist</i></button></div>`;
+        ${bentoHtml({ img: m.artist.image, title: m.artist.name, sub: 'Artist', side: 'Artist', friends: friendsOn({ title: m.artist.name, artist: m.artist.name, artistOnly: true }), overall: overallOf(m.artist.name, '', true), sender: senderOf(m, CUR, m.artist.name), corner: cornerHtml('artist', m.artist.name) })}</button></div>`;
     }
     return `${gap}<div class="${cls}"><span class="sd-dm-bub">${esc(m.text)}</span></div>`;
   }
@@ -233,6 +379,7 @@
     const th = OV.querySelector('.sd-dm-thread');
     th.innerHTML = threadHtml(user);
     show('thread');
+    tintBentos(th);
     markRead(user);
     paintInbox();
     requestAnimationFrame(() => scrollEnd(false));
@@ -256,6 +403,7 @@
     // re-render the messages so the bubble tails regroup
     box.innerHTML = box.querySelector('.sd-dm-intro').outerHTML + t.map((x, i) => bubbleHtml(x, i, t)).join('');
     const last = box.lastElementChild; if (last) last.classList.add('is-new');
+    tintBentos(box);
     scrollEnd(true);
     paintInbox();
   }
@@ -293,7 +441,61 @@
     const add = recs.filter(r => r && r.album && r.image && !have.has((r.artist + '|' + r.album).toLowerCase()));
     if (add.length) { window.ARCHIVE = A.concat(add); window.SEARCH_INDEX = null; }
   }
+  /* BACK INTO THE DMS (Eric 12-01: "the back button on clicking on an album in
+     the dms isnt taking u back to dms"). Swipe's pattern (doomscroll.js
+     sdDoomOpenAlbum): note backStack's depth and the open thread before the
+     album / artist page opens; when Back unwinds the stack to that depth, the
+     DMs come back on that thread. A nav-tab tap drops it. */
+  let RESUME = null;
+  function remember() {
+    RESUME = { user: CUR, depth: typeof backStack !== 'undefined' ? backStack.length : 0 };
+    const f = window.sdNavTab;
+    if (typeof f === 'function' && !f._dm) {
+      const w = function () { RESUME = null; return f.apply(this, arguments); };
+      w._dm = true; window.sdNavTab = w;
+    }
+  }
+  function reopen(st, tries) {
+    // the screen Back restored (it may still be rendering): the visible phone screen
+    const host = [...document.querySelectorAll('.app-screen')].find(e => e.offsetParent !== null && e.getBoundingClientRect().width);
+    if (!host) { if (tries < 30) setTimeout(() => reopen(st, tries + 1), 60); return; }
+    window.sdDmOpen(host.querySelector('.v3-bubble--dm') || host);
+    if (st.user) openThread(st.user);
+  }
+  const _goBack = window.goBack;
+  if (typeof _goBack === 'function') {
+    window.goBack = function () {
+      const out = _goBack.apply(this, arguments);
+      const st = RESUME;
+      if (st && typeof backStack !== 'undefined' && backStack.length <= st.depth) {
+        RESUME = null;
+        setTimeout(() => reopen(st, 0), 0);
+      }
+      return out;
+    };
+  }
+  function swipeAlbum(o) {
+    const go = rec => { if (!rec) return; close(); window.sdDoomOpenWith(rec); };
+    if (o.artistOnly) {
+      const best = (window.ARCHIVE || []).filter(a => a.artist === o.artistOnly).sort((a, b) => (b.reviewCount || 0) - (a.reviewCount || 0))[0];
+      if (best) go(best); else openArtistAny(o.artistOnly, 0);
+      return;
+    }
+    const have = typeof albumByTitle === 'function' ? albumByTitle(o.title, o.artist) : null;
+    if (have) { go(have); return; }
+    if (typeof dz !== 'function' || typeof dzRecord !== 'function') return;
+    const find = o.dz ? dz('album/' + o.dz)
+      : dz('search/album?limit=10&q=' + encodeURIComponent('artist:"' + o.artist + '" album:"' + o.title + '"'))
+          .then(r => ((r && r.data) || []).find(x => String(x.title).toLowerCase() === String(o.title).toLowerCase()) || ((r && r.data) || [])[0]);
+    find.then(al => {
+      if (!al || al.error) return;
+      const rec = dzRecord(al, al.artist);
+      adopt([rec]);
+      go(albumByTitle(rec.album, rec.artist) || rec);
+    }).catch(() => {});
+  }
   function openAlbumAny(title, artist, dzId) {
+    remember();
     const have = typeof albumByTitle === 'function' ? albumByTitle(title, artist) : null;
     if (have) { close(); window.openAlbumPage(have); return; }
     if (typeof dz !== 'function' || typeof dzRecord !== 'function') return;
@@ -309,6 +511,7 @@
     }).catch(() => {});
   }
   function openArtistAny(name, dzId) {
+    remember();
     if ((window.ARCHIVE || []).some(a => a.artist === name)) { close(); openArtistPageFor(name); return; }
     if (typeof dz !== 'function' || typeof dzRecord !== 'function') return;
     const idP = dzId ? Promise.resolve(dzId)
@@ -334,6 +537,30 @@
     OV.querySelector('.sd-dm-search input').addEventListener('input', paintInbox);
     OV.addEventListener('click', e => {
       const a = e.target.closest('[data-act]'), u = e.target.closest('[data-u]'), alb = e.target.closest('.sd-dm-alb');
+      const cn = e.target.closest('.sd-dm-corner');
+      if (cn && alb) {
+        /* the corner: Listen later (album) / Favorite (artist), no navigation */
+        const on = !cn.classList.contains('on'), artist = cn.dataset.kind === 'artist';
+        const im = alb.querySelector('image'), img = im ? im.getAttribute('href') : '';
+        try {
+          writeDraftFlag(artist ? { title: alb.dataset.artist, isArtist: true, image: img }
+                                : { title: alb.dataset.alb, subtitle: alb.dataset.art, image: img }, cn.dataset.flag, on);
+        } catch (err) {}
+        OV.querySelectorAll('.sd-dm-alb').forEach(x => {   // every copy of this card follows
+          if (artist ? x.dataset.artist === alb.dataset.artist : (x.dataset.alb === alb.dataset.alb && x.dataset.art === alb.dataset.art))
+            x.querySelectorAll(`.sd-dm-corner[data-flag="${cn.dataset.flag}"]`).forEach(c => c.classList.toggle('on', on));
+        });
+        buzz();
+        return;
+      }
+      /* THE CD → Swipe on Trending, this album first, its preview playing
+         (12-01). An artist card plays their most-reviewed album. */
+      if (alb && e.target.closest('.cdhit') && typeof window.sdDoomOpenWith === 'function') {
+        if (window.sdDoomUnlock) window.sdDoomUnlock();             // inside the tap, for iOS
+        buzz();
+        swipeAlbum(alb.dataset.artist ? { artistOnly: alb.dataset.artist } : { title: alb.dataset.alb, artist: alb.dataset.art, dz: +alb.dataset.dz || 0 });
+        return;
+      }
       if (alb && alb.dataset.artist) { openArtistAny(alb.dataset.artist, +alb.dataset.dz || 0); return; }
       if (alb) { openAlbumAny(alb.dataset.alb, alb.dataset.art, +alb.dataset.dz || 0); return; }
       if (a) {
@@ -344,6 +571,10 @@
         else if (act === 'profile' && CUR) { const who = CUR; close(); if (window.openFriendProfile) openFriendProfile(who); }
         return;
       }
+      /* STORIES (12-01, stories.js): a face in the row opens that friend's
+         story (or yours / the add picker); no story → the thread, as before */
+      const sf = e.target.closest('[data-st]');
+      if (sf) { if (!(window.sdStoryTap && window.sdStoryTap(sf, OV, e))) openThread(sf.dataset.st); return; }
       if (u) openThread(u.dataset.u);
     });
     OV.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
@@ -352,6 +583,8 @@
 
   /* For the share sheet (share.js): the friends to send to, and the send.
      `card` is the job's dm payload — { album: {…} } or { artist: {…} }. */
+  window.sdDmOpenAlbumAny = openAlbumAny;     // stories.js: a story's title opens the album / artist
+  window.sdDmOpenArtistAny = openArtistAny;
   window.sdDmFriends = () => friends().map(f => ({ user: f.user, face: face(f.user) }));
   window.sdDmSend = function (user, card, text) {
     if (!user || !(card || text)) return;

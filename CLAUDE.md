@@ -60,6 +60,65 @@
 > artists `{ name, image }`. New `artist` share kind + `buildArtistCard`, opened
 > by `.v3-artist-share` left of the artist page's heart (`sdShareArtist`). DM
 > bubbles show the rating as gold discs; an artist card opens the artist page.
+> **DM CARDS = THE OLD BENTO (12-01)**: a shared album / artist renders as home's
+> compact bento in one SVG (`bentoHtml` in dms.js, share.js's BENTO_* geometry):
+> stepped shell in the cover's colour (`tintBentos` → computeAlbumColors
+> box1color → `--dm-b`), cover, spinning CD in the notch, pill arrow, title ·
+> artist · year in the strip; the right column is FRIENDS ON IT (`friendsOn`):
+> +N at the top, up to 3 friends' faces stacked, their average score big at the
+> bottom over "FRIENDS" — real FRIEND_ACTIVITY ratings (any album, for an
+> artist), else seeded from wallFriendsFor's listeners; year / "ARTIST" only if
+> nobody. 26px under the card for the CD.
+> Round 2 (12-01): the shell is REDRAWN in dms.js (`BENTO_SHELL` template, BW
+> 689 × BH 676, column top `COL_T` 152): the pill is gone, the top-right corner
+> is a 132² square button (`.sd-dm-corner`, `cornerHtml`: Listen later clock
+> for albums, Favorite heart for artists, `writeDraftFlag` — the album page's
+> drafts — no navigation); the column is the shell colour (no inset panel), no
+> "FRIENDS" word, up to 4 faces (r 47, white rings) + "+N"; the strip is taller.
+> Round 3: the score's baseline = the cover's bottom edge (y 534.5); faces stack
+> UP from 8px above it (r 43, soft 45% white stroke over a shell-colour disc);
+> the corner icon is bare (no square behind it), 29px; the year sits on the
+> strip's right, opposite the artist; 14px above a card's message.
+> Round 5: each score is a big number with its word UNDER it, ~4px apart
+> (`block()` in bentoHtml): OVERALL at the bottom (its baseline on the cover's
+> bottom edge), the sender's score above in the same shape over "FRIEND"
+> (gold, `.sc.fr`; the sender face is gone from the column).
+> Round 6: word ↔ number gap +3px (`GAP` 17.5 units); the corner notch is the
+> old pill-height one again (`COL_T` 87.5, the corner icon in that band); the
+> shell is the cover blurred heavily (SVG feGaussianBlur 70 clipped to the
+> shell, `.bgi` + a dark `.bgt` wash), `--dm-b` only shows while it loads.
+> Round 7: the cover's bottom-right corner is rounded (r 20); the corner is
+> `.sd-dm-corners` — Listen later + the like heart (album `fav` flag) side by
+> side for an album, the heart alone for an artist, 26px icons. DM album payloads now carry `year`.
+> The DM layer's top is `env(safe-area-inset-top)` (the forced 44px gap is gone).
+> **STORIES (12-01)** — `stories.js` + `stories.css` (load after dms.js). The
+> inbox's faces row is story highlights (`sdStoryRowHtml`, used by dms.js;
+> taps go through `sdStoryTap`): Your story first (+ = add picker), unseen rings
+> gold→pink, seen grey, no story = no ring (tap → thread). Yours live in
+> `sd-stories-v1`.mine for 24h; added from the picker (your reviews · albums ·
+> artists), the share sheet's "Your story" bubble (`sdStoryAdd(job.dm)` in
+> share.js `shareDmRow`; someone else's review → a REPOST with `by`), or
+> Repost in a friend's story. Friends' stories are MOCK, seeded per friend per
+> day from FRIEND_ACTIVITY (own reviews, reposts, album posts); their song
+> ratings are seeded off Swipe's Deezer tracklist (`sdDzTracks`). Viewer =
+> Swipe's page with a 150px CD: score + discs, title (tap → album/artist via
+> `sdDmOpenAlbumAny` / `sdDmOpenArtistAny`), SONG REVIEWS, the review; the
+> top-rated song's preview plays; 8s a segment; tap right next / left third
+> back, hold pause, double-tap like, swipe ←/→ person, swipe down close; a
+> friend's footer = reply (→ DM) · like · repost, yours = seen-by · add · delete.
+> Review first, song reviews under it; a clamped review shows **Read full
+> review** → the app's review sheet (`openReviewSheet`, REV_INDEX key
+> `pin::<album>::<user>` / `mine::<album>`), z-raised over the DM layer, the
+> story paused until it closes. ⚠ dms.css's `.sd-dm button` reset outranks
+> one-class rules — story button styles are restated under `.sd-dm`.
+> **BACK INTO THE DMS (12-01)**: `openAlbumAny` / `openArtistAny` (dms.js) note
+> backStack's depth + the open thread (`remember`); a goBack wrapper reopens the
+> DMs on that thread once Back unwinds to it (Swipe's pattern); a nav tab drops it.
+> **THE CD → SWIPE (12-01)**: a DM card's CD (`.cdhit`, an invisible r60 disc
+> over it) → `swipeAlbum` (dms.js): `sdDoomUnlock()` inside the tap (iOS audio),
+> then `sdDoomOpenWith(rec)` (doomscroll.js) goes to Trending and deals the
+> feed with that album FIRST (`DS.lead`, consumed in `build`), preview playing.
+> An artist card plays their most-reviewed shelf album.
 > **SWIPE = THE WHOLE DEEZER CATALOGUE (11-30)** — every deal also asks Deezer
 > (`pullDeezer`): picked genres' charts, and for For You / Everything Deezer's
 > overall chart + editorial new releases (`DZ_ALL` = `__everything` in the genre

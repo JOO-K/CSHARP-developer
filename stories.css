@@ -1,0 +1,280 @@
+/* ══ STORIES (csharpdeveloper, Eric 2026-12-01) — stories.js. The DM inbox's
+   faces row as story highlights, the add-to-story picker, and the viewer
+   (Swipe's page with a smaller CD, song reviews and the review). */
+
+/* ── the row: rings ── */
+.sd-dm-faces { padding-top: 6px; }
+.sd-st-face { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+.sd-st-ring { position: relative; display: block; width: 66px; height: 66px; padding: 3px; border-radius: 50%; box-sizing: border-box; }
+.sd-st-face .sd-dm-av { display: block; width: 60px !important; height: 60px !important; box-shadow: none !important; border: 0; }
+.sd-st-face.has-st .sd-st-ring { background: linear-gradient(45deg, #e8a83c, #ff5c8a 70%, #c13584); }
+.sd-st-face.seen-st .sd-st-ring { background: rgba(255,255,255,.22); }
+.sd-st-face.has-st .sd-dm-av, .sd-st-face.seen-st .sd-dm-av { box-shadow: 0 0 0 2.5px #0f0f11 !important; }
+.sd-st-face { width: 68px !important; }
+.sd-st-face > span:last-child { max-width: 68px; }
+.sd-st-plus {
+  position: absolute; right: 0; bottom: 0; width: 21px; height: 21px; border-radius: 50%;
+  background: #e8a83c; color: #121214; box-shadow: 0 0 0 2.5px #0f0f11;
+  display: grid; place-items: center; font: 800 16px/1 'DM Sans', sans-serif; font-style: normal;
+}
+
+/* ── the picker ── */
+.sd-st-pick {
+  position: absolute; inset: 0; z-index: 40; background: #0f0f11; display: flex; flex-direction: column;
+  padding-top: env(safe-area-inset-top);
+  transform: translateY(100%); transition: transform .26s cubic-bezier(.2,.7,.2,1);
+}
+.sd-st-pick.open { transform: none; }
+.sd-st-phd { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 6px; }
+.sd-st-phd b { font-size: 16px; }
+.sd-st-phd > span { width: 36px; }
+.sd-st-x { width: 36px; height: 36px; border: 0; background: none; color: inherit; padding: 7px; cursor: pointer; }
+.sd-st-psearch { margin-bottom: 4px; }
+.sd-st-plist { flex: 1; overflow-y: auto; padding-bottom: 40px; overscroll-behavior: contain; }
+.sd-st-plbl { padding: 14px 16px 6px; font-size: 13px; font-weight: 700; opacity: .6; text-transform: uppercase; letter-spacing: .04em; }
+.sd-st-prow {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 7px 16px; border: 0; background: none;
+  color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.sd-st-prow:active { background: rgba(255,255,255,.05); }
+.sd-st-pimg { width: 46px; height: 46px; border-radius: 6px; flex: 0 0 auto; background: #2a2a2e center / cover no-repeat; }
+.sd-st-prow.is-artist .sd-st-pimg { border-radius: 50%; }
+.sd-st-ptx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sd-st-ptx b, .sd-st-ptx i { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-st-ptx b { font-size: 14.5px; }
+.sd-st-ptx i { font-style: normal; font-size: 12.5px; color: #8f8f96; }
+.sd-st-pr { font-weight: 800; color: #e8a83c; font-size: 15px; }
+.sd-st-padd { font-size: 12.5px; font-weight: 700; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.1); }
+.sd-st-pempty { padding: 30px 16px; text-align: center; opacity: .55; }
+
+.sd-st-toast {
+  position: absolute; left: 50%; bottom: 90px; z-index: 60; transform: translate(-50%, 10px); opacity: 0;
+  padding: 9px 16px; border-radius: 999px; background: rgba(240,236,228,.95); color: #121214;
+  font: 700 13px/1 'DM Sans', sans-serif; white-space: nowrap; pointer-events: none;
+  transition: opacity .2s, transform .2s;
+}
+.sd-st-toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* ── the viewer ── */
+.sd-st {
+  position: absolute; inset: 0; z-index: 50; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
+  background:
+    radial-gradient(120% 60% at 50% 28%, color-mix(in srgb, var(--st-acc, #6b6b78) 55%, transparent), transparent 72%),
+    linear-gradient(180deg, #16161c, #08080b);
+  color: #f3eee6; font-family: 'DM Sans', var(--font-main), sans-serif;
+  opacity: 0; transform: scale(.94); transition: opacity .22s, transform .22s;
+  --vinyl-empty: rgba(255,255,255,.28); --vinyl-gold: #e8a83c;
+}
+.sd-st.open { opacity: 1; transform: none; }
+.sd-st-bg {
+  position: absolute; inset: -60px; background-size: cover; background-position: center;
+  filter: blur(46px) saturate(1.4); opacity: .34; pointer-events: none;
+}
+.sd-st-bars {
+  position: absolute; z-index: 3; left: 10px; right: 10px; top: calc(env(safe-area-inset-top) + 8px);
+  display: flex; gap: 3px;
+}
+.sd-st-bars i { flex: 1; height: 2.5px; border-radius: 2px; background: rgba(255,255,255,.3); overflow: hidden; }
+.sd-st-bars b { display: block; height: 100%; width: 0; background: #fff; }
+.sd-st-bars i.done b { width: 100% !important; }
+.sd-st-hd {
+  position: absolute; z-index: 3; left: 12px; right: 6px; top: calc(env(safe-area-inset-top) + 18px);
+  display: flex; align-items: center; gap: 9px;
+}
+.sd-st-av { width: 32px; height: 32px; border-radius: 50%; background: #2a2a2e center / cover no-repeat; flex: 0 0 auto; }
+.sd-st-who { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 7px; }
+.sd-st-who b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-st-who i { font-style: normal; font-size: 12.5px; opacity: .6; white-space: nowrap; }
+.sd-st-hd .sd-st-x { color: #fff; }
+
+.sd-st-stage {
+  position: absolute; z-index: 2; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 58px); bottom: 70px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  padding: 0 22px; box-sizing: border-box; overflow: hidden;
+}
+.sd-st-stage.swap { animation: sd-st-swap .28s ease both; }
+@keyframes sd-st-swap { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+.sd-st-rp {
+  display: inline-flex; align-items: center; gap: 6px; margin-bottom: 12px; padding: 5px 11px; border-radius: 999px;
+  background: rgba(0,0,0,.3); font-size: 12.5px; font-weight: 700;
+}
+.sd-st-rp svg { width: 14px; height: 14px; }
+
+/* the score: Swipe's, a little smaller */
+.sd-st-score { display: flex; flex-direction: column; align-items: center; margin-bottom: 12px; flex: 0 0 auto; }
+.sd-st-srow { display: flex; gap: 10px; align-items: last baseline; }
+.sd-st-big { font-size: 50px; font-weight: 800; line-height: .9; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: #e8a83c; }
+.sd-st-score.is-avg .sd-st-big { color: #f3eee6; }
+.sd-st-side { display: flex; flex-direction: column; line-height: 1.15; white-space: nowrap; }
+.sd-st-side b { font-size: 14px; }
+.sd-st-side span { font-size: 12px; opacity: .65; }
+.sd-st-discs { display: flex; gap: 2px; margin-top: 6px; }
+.sd-st-discs .hstar { width: 20px; height: 20px; }
+.sd-st-score.is-avg { --vinyl-gold: #f3eee6; }
+
+/* the CD — smaller than Swipe's, so the reviews fit */
+.sd-st-cd { position: relative; width: 150px; aspect-ratio: 1; flex: 0 0 auto; }
+.sd-st-disc {
+  position: absolute; inset: 0; border-radius: 50%; background: #17171b center / cover no-repeat;
+  box-shadow: 0 14px 34px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.1);
+  animation: ds-spin 7s linear infinite;
+}
+.sd-st-cd:not(.is-artist) .sd-st-disc::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(from 30deg, transparent 0 8%, rgba(255,255,255,.22) 13%, transparent 20% 50%, rgba(255,255,255,.16) 58%, transparent 66%);
+  mix-blend-mode: screen;
+}
+.sd-st-cd.is-artist .sd-st-disc { animation: none; }
+.sd-st-hole {
+  position: absolute; z-index: 1; left: 50%; top: 50%; width: 22%; height: 22%; transform: translate(-50%, -50%); border-radius: 50%;
+  background: radial-gradient(circle, #16161c 0 34%, rgba(255,255,255,.55) 36% 40%, rgba(220,220,230,.35) 42% 100%);
+}
+.sd-st.is-paused .sd-st-disc { animation-play-state: paused; }
+@keyframes ds-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .sd-st-disc { animation: none; } }
+html.sd-reduce-motion .sd-st-disc { animation: none; }
+
+.sd-st-title {
+  display: flex; flex-direction: column; align-items: center; max-width: 100%; margin: 12px 0 10px; flex: 0 0 auto;
+  border: 0; background: none; padding: 0; color: inherit; font: inherit; cursor: pointer;
+}
+.sd-st-alb {
+  font-size: 19px; font-weight: 700; line-height: 1.2; text-align: center; max-width: 100%;
+  overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+}
+.sd-st-yr { font-weight: 400; opacity: .55; font-size: 13px; margin-left: 7px; }
+.sd-st-art { font-size: 14px; opacity: .8; margin-top: 2px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* song reviews */
+.sd-st-songbox { align-self: stretch; flex: 0 0 auto; }
+.sd-st-shd { font-size: 12px; font-weight: 700; opacity: .6; text-transform: uppercase; letter-spacing: .05em; margin: 2px 0 4px; }
+.sd-st-songs { list-style: none; margin: 0; padding: 0; }
+.sd-st-songs li { display: flex; align-items: center; gap: 9px; height: 28px; font-size: 14px; }
+.sd-st-songs li.sd-st-smsg { justify-content: center; opacity: .55; }
+.sd-st-sn { width: 16px; flex: 0 0 auto; opacity: .5; font-variant-numeric: tabular-nums; }
+.sd-st-st { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-st-sr { font-weight: 800; color: #e8a83c; font-variant-numeric: tabular-nums; }
+.sd-st-sd { display: flex; gap: 1px; }
+.sd-st-sd .hstar { width: 11px; height: 11px; }
+
+/* the review */
+.sd-st-rev {
+  align-self: stretch; margin-top: 12px; padding: 11px 14px; border-radius: 14px; flex: 0 1 auto; min-height: 0;
+  background: rgba(0,0,0,.28); font-size: 14.5px; line-height: 1.4; overflow: hidden;
+}
+.sd-st-rev span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
+
+/* the double-tap heart */
+.sd-st-burst {
+  position: absolute; z-index: 4; width: 96px; height: 96px; margin: -48px 0 0 -48px; color: #ff3b5c;
+  opacity: 0; pointer-events: none; filter: drop-shadow(0 6px 18px rgba(0,0,0,.4));
+}
+.sd-st-burst svg { width: 100%; height: 100%; fill: currentColor; stroke: none; }
+.sd-st-burst.go { animation: sd-st-burst .8s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes sd-st-burst {
+  0% { opacity: 0; transform: scale(.3); } 18% { opacity: 1; transform: scale(1.15); } 32% { transform: scale(.95); }
+  70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: translateY(-40px) scale(.9); }
+}
+
+/* the bottom bar */
+.sd-st-ft {
+  position: absolute; z-index: 3; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 14px);
+  display: flex; align-items: center; gap: 8px; height: 44px;
+}
+.sd-st-reply { flex: 1; min-width: 0; margin: 0; }
+.sd-st-reply input {
+  width: 100%; height: 42px; box-sizing: border-box; border-radius: 22px; padding: 0 16px;
+  border: 1px solid rgba(255,255,255,.45); background: transparent; color: #fff; font: 14px 'DM Sans', sans-serif; outline: none;
+}
+.sd-st-reply input::placeholder { color: rgba(255,255,255,.75); }
+.sd-st-fb { width: 42px; height: 42px; flex: 0 0 auto; border: 0; background: none; color: #fff; padding: 9px; cursor: pointer; }
+.sd-st-fb svg { width: 100%; height: 100%; }
+.sd-st-like.on { color: #ff3b5c; }
+.sd-st-like.on svg { fill: currentColor; }
+.sd-st-seenby { flex: 1; display: flex; align-items: center; min-width: 0; }
+.sd-st-seenby i { width: 24px; height: 24px; border-radius: 50%; background: #2a2a2e center / cover no-repeat; box-shadow: 0 0 0 2px #111; margin-right: -7px; }
+.sd-st-seenby b { margin-left: 15px; font-size: 13px; }
+
+/* the share sheet's "Your story" bubble (share.js) */
+.sd-share-dm-story .sd-share-dm-av { box-shadow: 0 0 0 2px var(--sd-sheet, #1c1c1c), 0 0 0 3.5px #e8a83c; }
+.sd-share-dm-story .sd-share-dm-av b {
+  position: absolute; right: -3px; bottom: -3px; width: 19px; height: 19px; border-radius: 50%;
+  display: grid; place-items: center; background: #e8a83c; color: #121214; font: 800 14px/1 'DM Sans', sans-serif;
+  box-shadow: 0 0 0 2px var(--sd-sheet, #1c1c1c);
+}
+.sd-share-dm-story.done .sd-share-dm-av b { font-size: 11px; }
+.sd-share-dm-faces { padding-top: 5px; }
+
+/* round 2 (Eric 12-01): song reviews sit UNDER the review; the review's dark
+   backing FADES out (no box edge); the footer icons were far too big. */
+.sd-st-rev {
+  margin: 6px -10px 6px; padding: 16px 24px; border-radius: 0;
+  background: radial-gradient(farthest-side, rgba(0,0,0,.42) 45%, rgba(0,0,0,.22) 75%, transparent 100%);
+}
+.sd-st-songbox { margin-top: 6px; }
+.sd-st-fb { width: 34px; height: 34px; padding: 6px; box-sizing: border-box; }
+.sd-st-fb svg { display: block; width: 22px; height: 22px; }
+.sd-st-ft { gap: 6px; height: 40px; }
+.sd-st-reply input { height: 38px; }
+/* round 3: solid all the way out, feathered only in the last ~16px of each edge
+   (two edge masks intersected) — the radial faded too far inside */
+.sd-st-rev {
+  background: rgba(0,0,0,.36);
+  -webkit-mask: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent),
+                linear-gradient(180deg, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+  -webkit-mask-composite: source-in;
+  mask: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent),
+        linear-gradient(180deg, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+  mask-composite: intersect;
+}
+
+/* round 4 (Eric 12-01): READ FULL REVIEW under a long review → a sheet with the
+   whole text; the add-story picker gets real margins (the rows were 100% wide
+   PLUS their padding, so they ran off the right edge), more air between rows
+   and covers 10px larger. */
+.sd-st-more {
+  align-self: center; margin: 2px 0 4px; padding: 6px 14px; border: 0; border-radius: 999px; flex: 0 0 auto;
+  background: rgba(255,255,255,.14); color: #fff; font: 700 12.5px/1 'DM Sans', sans-serif; cursor: pointer;
+}
+.sd-st-more[hidden] { display: none; }
+.sd-st-full {
+  position: absolute; inset: 0; z-index: 6; background: rgba(0,0,0,.5); display: flex; align-items: flex-end;
+  opacity: 0; transition: opacity .2s;
+}
+.sd-st-full.open { opacity: 1; }
+.sd-st-fullbox {
+  width: 100%; max-height: 72%; display: flex; flex-direction: column; box-sizing: border-box;
+  padding: 6px 18px calc(env(safe-area-inset-bottom) + 22px); border-radius: 18px 18px 0 0; background: #1a1a1f;
+  transform: translateY(30px); transition: transform .22s cubic-bezier(.2,.7,.2,1);
+}
+.sd-st-full.open .sd-st-fullbox { transform: none; }
+.sd-st-fullhd { display: flex; align-items: center; justify-content: space-between; padding: 6px 0 8px; }
+.sd-st-fullhd b { font-size: 15px; }
+.sd-st-fulltx { overflow-y: auto; font-size: 15px; line-height: 1.5; white-space: pre-wrap; touch-action: pan-y; overscroll-behavior: contain; }
+
+.sd-st-phd { padding: 10px 14px 8px; }
+.sd-st-prow { box-sizing: border-box; padding: 10px 18px; gap: 14px; }
+.sd-st-plbl { padding: 18px 18px 6px; }
+.sd-st-pimg { width: 56px; height: 56px; border-radius: 7px; }
+.sd-st-psearch { margin: 0 18px 6px; }
+/* touch-action is intersected down the tree, so `none` on .sd-st would stop the
+   full-review sheet scrolling: only the gesture area takes it */
+.sd-st { touch-action: auto; }
+.sd-st-stage { touch-action: none; }
+
+/* round 5: dms.css's `.sd-dm button` reset (font, background, border, padding:
+   0) outranks single-class rules, so every story button lost its padding and
+   fill — why Read full review wasn't a pill, the footer icons blew up to their
+   whole box and the picker rows lost their margins. Re-stated under .sd-dm. */
+.sd-dm .sd-st-more {
+  display: inline-flex; align-items: center; justify-content: center; width: auto;
+  padding: 5px 12px; border-radius: 999px; background: rgba(255,255,255,.16); color: #fff;
+  font: 700 11px/1 'DM Sans', sans-serif; letter-spacing: .01em; text-align: center;
+}
+.sd-dm .sd-st-more[hidden] { display: none; }
+.sd-dm .sd-st-fb { padding: 6px; color: #fff; }
+.sd-dm .sd-st-like.on { color: #ff3b5c; }
+.sd-dm .sd-st-prow { padding: 10px 18px; }
+.sd-dm .sd-st-x { padding: 7px; }
+.sd-dm .sd-st-hd .sd-st-x { color: #fff; }
+.sd-dm .sd-st-title { text-align: center; }

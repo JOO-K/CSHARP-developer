@@ -556,7 +556,7 @@ function shareJobReview(album, review) {
      album card, YOUR rating if you've rated it, your words if this is your
      review, or the other person's review when you're passing theirs on. */
   const mineD = (window.albumDraft && albumDraft(album)) || {};
-  const dm = { album: { title: album.album, artist: album.artist, image: album.image,
+  const dm = { album: { title: album.album, artist: album.artist, image: album.image, year: album.year || 0,
     deezerId: album.deezerId || 0, artistId: album.artistId || 0,
     mine: review.by ? (mineD.rating || 0) : (review.rating || mineD.rating || 0),
     text: review.by ? '' : (review.text || '').trim().slice(0, 280),
@@ -832,9 +832,13 @@ function shareDmRow(ov, job) {
   box.hidden = !fs.length;
   if (!fs.length) { box.innerHTML = ''; return; }
   const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  /* STORIES (12-01): "Your story" leads the row; a passed-on review posts as a repost (stories.js sdStoryAdd) */
+  const P0 = window.PROFILE || {};
+  const story = typeof sdStoryAdd === 'function'
+    ? `<button class="sd-share-dm-face sd-share-dm-story" type="button"><span class="sd-share-dm-av" style="background-image:url('${esc(P0.pic || (typeof feedFace === 'function' ? feedFace('you') : ''))}')"><b>+</b></span><span>Your story</span></button>` : '';
   box.innerHTML = `
     <div class="sd-share-dm-hd">Send to</div>
-    <div class="sd-share-dm-faces">${fs.map(f => `
+    <div class="sd-share-dm-faces">${story}${fs.map(f => `
       <button class="sd-share-dm-face" type="button" data-u="${esc(f.user)}"><span class="sd-share-dm-av" style="background-image:url('${esc(f.face)}')"><i>✓</i></span><span>${esc(f.user)}</span></button>`).join('')}
     </div>
     <form class="sd-share-dm-go" hidden>
@@ -843,7 +847,16 @@ function shareDmRow(ov, job) {
     </form>`;
   const form = box.querySelector('.sd-share-dm-go'), sendBtn = box.querySelector('.sd-share-dm-send');
   const picked = () => [...box.querySelectorAll('.sd-share-dm-face.on')].map(b => b.dataset.u);
-  box.querySelectorAll('.sd-share-dm-face').forEach(b => b.addEventListener('click', () => {
+  const sb = box.querySelector('.sd-share-dm-story');
+  if (sb) sb.addEventListener('click', () => {
+    if (sb.classList.contains('done')) return;
+    const it = sdStoryAdd(job.dm);
+    if (!it) return;
+    sb.classList.add('done'); sb.querySelector('b').textContent = '✓';
+    shareNote(ov, it.by ? 'Reposted to your story.' : 'Added to your story.');
+    if (typeof sdHaptic === 'function') try { sdHaptic(); } catch (e) {}
+  });
+  box.querySelectorAll('.sd-share-dm-face:not(.sd-share-dm-story)').forEach(b => b.addEventListener('click', () => {
     b.classList.toggle('on');
     const n = picked().length;
     form.hidden = !n;
