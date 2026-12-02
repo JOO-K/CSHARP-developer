@@ -134,7 +134,8 @@
     vol: (window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 1 : 0.25,
     parts: [],                              // the level line's sparkles
     songSort: store.get(SORT_KEY, 'popular') === 'order' ? 'order' : 'popular',
-    mode: 'foryou',                         // 'foryou' (onboarding's genres) · 'genres' (the sheet's picks) · 'all'
+    mode: 'foryou',                         // 'foryou' (onboarding's genres) · 'genres' (the sheet's picks) · 'all' · 'disco' (12-01)
+    disco: null,                            // mode 'disco': { name, list } — an artist's albums in release order
     genres: [],                             // the sheet's committed picks (mode 'genres')
     gpick: new Set(), gopen: new Set(),     // the sheet's working picks / expanded mains
     resume: null,                           // where to land when Back returns from the album page
@@ -231,6 +232,7 @@
   /* mode/genres/tag default to Swipe's own; the Player deals through it too
      (window.sdGenreList, 11-06) with its own mode, picks and fresh-order tag. */
   function listFor(mode = DS.mode, genres = DS.genres, tag = 'ds') {
+    if (mode === 'disco' && tag === 'ds' && DS.disco) return DS.disco.list.slice();   // release order, never shuffled
     const byReviews = (a, b) => window.sdFresh.score(b, tag) - window.sdFresh.score(a, tag);   // fresh order, not review count
     const picks = mode === 'genres' ? genres : mode === 'foryou' ? tasteGenres() : [];
     if (!picks.length) return allAlbums().sort(byReviews);
@@ -375,7 +377,7 @@
   }
   // The picks the current mode deals from.
   const activePicks = () => DS.mode === 'genres' ? DS.genres : DS.mode === 'foryou' ? tasteGenres() : [];
-  const genreLabel = () => DS.mode === 'genres' && DS.genres.length
+  const genreLabel = () => DS.mode === 'disco' && DS.disco ? DS.disco.name : DS.mode === 'genres' && DS.genres.length
     ? DS.genres[0] + (DS.genres.length > 1 ? ' +' + (DS.genres.length - 1) : '')
     : DS.mode === 'all' ? 'Everything' : 'For You';
 
@@ -491,12 +493,25 @@
         <div class="ds-fx"><div class="ds-disc"><span class="ds-hole"></span></div></div>
         <span class="ds-pause"></span>
       </div>
-      <div class="ds-gsheet" hidden>
+      <div class="ds-gsheet ds-gsheet--page" hidden>
         <div class="ds-gscrim" onclick="event.stopPropagation(); sdDoomGenreClose()"></div>
         <div class="ds-gpanel" onclick="event.stopPropagation()">
-          <div class="ds-gnub"></div>
-          <div class="ds-ghd"><b>Genres</b><button class="ds-gclear" onclick="sdDoomGenreClear()">Show everything</button></div>
-          <button class="ds-glyr" onclick="sdDoomGenreClose(); sdDoomBeta('qs')">${ICO.quote}<span><b>Lyrics mode</b><small>Albums with their lyrics, line by line</small></span><i>›</i></button>
+          <!-- FULL PAGE + SEARCH (Eric 12-01: look up artists and albums in the
+               For You panel, full page instead of a pop up). An artist deals
+               their discography in release order; an album starts there. -->
+          <div class="ds-ghd ds-ghd--page">
+            <button class="ds-gback" aria-label="Close" onclick="sdDoomGenreClose()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+            <b>For You</b>
+            <span class="ds-gsp"></span>
+          </div>
+          <label class="ds-gsearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" placeholder="Search artists and albums" autocomplete="off" enterkeyhint="search" oninput="sdDoomSearch(this.value)"></label>
+          <div class="ds-sres" hidden></div>
+          <!-- THE MODES (Eric 12-01): round icons, centred and evenly spaced —
+               Lyrics (lips) and the CD Player, back again. -->
+          <div class="ds-gmodes">
+            <button class="ds-gmode" onclick="sdDoomGenreClose(); sdDoomBeta('qs')"><span class="ds-gmode-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 11.5C4.7 8.6 7.3 6.8 9.3 6.8c1.1 0 2 .5 2.7 1.2.7-.7 1.6-1.2 2.7-1.2 2 0 4.6 1.8 6.8 4.7-2.2 3.6-5.6 5.9-9.5 5.9s-7.3-2.3-9.5-5.9z"/><path d="M2.5 11.5c3.1.9 6.3 1.3 9.5 1.3s6.4-.4 9.5-1.3"/></svg></span><span>Lyrics</span></button>
+            <button class="ds-gmode" onclick="sdDoomGenreClose(); sdDoomBeta('cp')"><span class="ds-gmode-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="13" r="7.5"/><circle cx="10.5" cy="13" r="1.6"/><path d="M19.5 3.5v7.5l-3.5 3.5"/><circle cx="19.5" cy="3.5" r=".6" fill="currentColor"/></svg></span><span>Player</span></button>
+          </div>
           <div class="ds-glist"></div>
           <button class="ds-ggo" onclick="sdDoomGenreCommit()" hidden>Pick genres</button>
         </div>
@@ -728,7 +743,7 @@
        straight legs: across on a smooth ease-in-out, while the pull toward
        Later swells and fades on a sine arc, so each path bows in and back
        out. The V is softer: a small overlapping lead, not separate steps. */
-    const SQUEEZE = 0.45, DUR = 820, STAGGER = 45, N = 32;
+    const SQUEEZE = 0.45, DUR = 533, STAGGER = 29, N = 32;   // 35% faster (Eric 12-01; was 820 / 45)
     const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
     RAIL_ORDER.forEach((sel, n) => {
       const b = card.querySelector('.ds-rail ' + sel), a = was[n], z = now[n];
@@ -1083,7 +1098,7 @@
     if (li) li.classList.add('on');
   }
 
-  function playTrack(i, n, startAt) {
+  function playTrack(i, n, startAt, songId) {
     const a = DS.list[i], card = cardAt(i);
     if (!a || !card) return;
     const gen = ++DS.gen;
@@ -1092,6 +1107,7 @@
     tracksFor(a).then(list => {
       if (gen !== DS.gen || !DS.root) return;
       if (!hasPreview(list)) { prune(i); return; }   // nothing to play: the next album takes its place
+      if (songId) { const k = list.findIndex(t => t.id === songId && t.preview); if (k >= 0) n = k; }   // a searched song (12-01)
       if (n == null) { const first = list && ordered(list).find(t => t.preview); DS.track = first ? first.n : -1; }
       else DS.track = n;
       paintTracks(card, list);
@@ -1116,7 +1132,7 @@
     placeFixCd();
     DS.track = -1;
     const r = DS.landing;
-    if (r && r.i === i) { DS.landing = null; playTrack(i, r.n, r.t); }
+    if (r && r.i === i) { DS.landing = null; playTrack(i, r.n, r.t, r.id); }
     else playTrack(i);
     // Top up the feed — a beat later unless you are already on the last card, so
     // landing (a fresh open, Back's resume) is not paying for the cards after it (11-18).
@@ -1285,6 +1301,7 @@
       if (i >= 0) DS.landing = { i, n: resume.n, t: resume.t };
       prepAround(Math.max(0, i));                   // the card you land on is ready on the first frame
     } else prepAround(0);
+    if (!resume && DS.wantSong) { DS.landing = { i: 0, n: null, t: 0, id: DS.wantSong }; DS.wantSong = 0; }
   }
 
   window.sdDoomClose = function () {
@@ -1312,6 +1329,151 @@
     });
   };
 
+  /* SEARCH → DISCOGRAPHY (csharpdeveloper, Eric 12-01: "u can search artist
+     and have it go thru their album disco instead of random albums after the
+     fact and u can start with an album specifically and then it gives u the
+     next one chronologically in the order it came out").
+     sdDoomSearch: the shelf's own matches at once, Deezer's (artists + albums)
+     a beat later. An ARTIST → their discography (Deezer artist/<id>/albums,
+     albums only, deduped, oldest first). An ALBUM → the same list starting at
+     that album, the later ones after it, then the earlier ones. Mode 'disco':
+     no shuffle, no Deezer mix-in, no related-artist top-ups. */
+  let SQ_T = 0, SQ_TOK = 0;
+  function showSearch(on) {
+    const sh = DS.root && DS.root.querySelector('.ds-gsheet'); if (!sh) return;
+    sh.querySelector('.ds-sres').hidden = !on;
+    sh.querySelector('.ds-glist').hidden = on;
+    const ly = sh.querySelector('.ds-gmodes'); if (ly) ly.hidden = on;
+    const go = sh.querySelector('.ds-ggo'); if (go) go.hidden = on || !DS.gpick.size;
+  }
+  const sRow = (kind, img, t, sub, data) => `<button class="ds-srow${kind === 'artist' ? ' is-artist' : kind === 'song' ? ' is-song' : ''}" ${data} onclick="sdDoomPick(this)"><span class="ds-simg" style="background-image:url('${esc(img || '')}')"></span><span class="ds-stx"><b>${esc(t)}</b><i>${esc(sub)}</i></span><span class="ds-sgo">${kind === 'artist' ? 'Artist' : kind === 'song' ? 'Song' : 'Album'}</span></button>`;   /* the row's kind (Eric 12-01) */
+  function paintSearch(q, arts, albs, busy, songs) {
+    const box = DS.root && DS.root.querySelector('.ds-sres'); if (!box) return;
+    let h = '';
+    if (arts.length) h += '<div class="ds-slbl">Artists</div>' + arts.slice(0, 6).map(a => sRow('artist', a.img, a.name, a.sub || 'Artist', `data-k="artist" data-n="${esc(a.name)}" data-id="${a.id || ''}"`)).join('');
+    if (songs && songs.length) h += '<div class="ds-slbl">Songs</div>' + songs.slice(0, 8).map(t => sRow('song', t.img, t.title, t.artist + ' · ' + t.album, `data-k="song" data-t="${esc(t.album)}" data-n="${esc(t.artist)}" data-id="${t.aid || ''}" data-al="${t.alid || ''}" data-sid="${t.id || ''}"`)).join('');
+    if (albs.length) h += '<div class="ds-slbl">Albums</div>' + albs.slice(0, 12).map(a => sRow('album', a.img, a.title, a.artist + (a.year ? ' · ' + a.year : ''), `data-k="album" data-t="${esc(a.title)}" data-n="${esc(a.artist)}" data-id="${a.aid || ''}" data-al="${a.id || ''}"`)).join('');
+    box.innerHTML = h || `<div class="ds-sempty">${busy ? '<span class="ds-spin"></span>Searching…' : 'Nothing found for \u201c' + esc(q) + '\u201d.'}</div>`;
+  }
+  window.sdDoomSearch = function (raw) {
+    const q = String(raw || '').trim();
+    clearTimeout(SQ_T);
+    if (!q) { ++SQ_TOK; showSearch(false); return; }
+    showSearch(true);
+    const ql = q.toLowerCase(), A = window.ARCHIVE || [];
+    const seenA = new Map();
+    A.forEach(a => { if (a.artist && a.artist.toLowerCase().includes(ql) && !seenA.has(a.artist)) seenA.set(a.artist, { name: a.artist, id: a.artistId || 0, img: (window.ARTIST_IMG && ARTIST_IMG[a.artist]) || a.image }); });
+    const localArts = [...seenA.values()];
+    const localAlbs = A.filter(a => a.album && a.album.toLowerCase().includes(ql)).map(a => ({ title: a.album, artist: a.artist, year: a.year, img: a.image, id: a.deezerId || 0, aid: a.artistId || 0 }));
+    paintSearch(q, localArts, localAlbs, true);
+    const tok = ++SQ_TOK;
+    SQ_T = setTimeout(() => {
+      if (typeof dz !== 'function') { paintSearch(q, localArts, localAlbs, false); return; }
+      Promise.all([
+        dz('search/artist?limit=6&q=' + encodeURIComponent(q)).catch(() => null),
+        dz('search/album?limit=12&q=' + encodeURIComponent(q)).catch(() => null),
+        dz('search/track?limit=10&q=' + encodeURIComponent(q)).catch(() => null)])
+      .then(([ra, rb, rt]) => {
+        if (tok !== SQ_TOK || !DS.root) return;
+        const arts = localArts.slice(), have = new Set(arts.map(a => a.name.toLowerCase()));
+        ((ra && ra.data) || []).forEach(x => { if (x && x.name && !have.has(x.name.toLowerCase())) { have.add(x.name.toLowerCase()); arts.push({ name: x.name, id: x.id, img: x.picture_xl || x.picture_big || x.picture_medium, sub: x.nb_album ? x.nb_album + ' albums' : 'Artist' }); } });
+        const albs = localAlbs.slice(), hb = new Set(albs.map(a => (a.artist + '|' + a.title).toLowerCase()));
+        ((rb && rb.data) || []).filter(x => typeof dzGoodAlbum !== 'function' || dzGoodAlbum(x)).forEach(x => {
+          const k = ((x.artist && x.artist.name) + '|' + x.title).toLowerCase();
+          if (!hb.has(k)) { hb.add(k); albs.push({ title: x.title, artist: (x.artist && x.artist.name) || '', img: x.cover_xl || x.cover_big || x.cover_medium, id: x.id, aid: x.artist && x.artist.id }); }
+        });
+        // SONGS (12-01): Deezer's tracks; a tap plays that song on its album, then the rest of the discography
+        const seenT = new Set(), songs = [];
+        ((rt && rt.data) || []).forEach(x => {
+          if (!x || !x.album || !x.artist) return;
+          const k = (x.artist.name + '|' + (x.title_short || x.title)).toLowerCase();
+          if (seenT.has(k)) return; seenT.add(k);
+          songs.push({ id: x.id, title: x.title_short || x.title, artist: x.artist.name, aid: x.artist.id, album: x.album.title, alid: x.album.id, img: x.album.cover_medium || x.album.cover_big });
+        });
+        paintSearch(q, arts, albs, false, songs);
+      });
+    }, 280);
+  };
+  // the artist's albums on Deezer, oldest first, joined to the shelf (memoised per artist)
+  const DISCO_MEMO = new Map();
+  async function discography(name, id) {
+    const mk = id ? 'id:' + id : 'n:' + String(name).toLowerCase();
+    if (DISCO_MEMO.has(mk)) return DISCO_MEMO.get(mk).slice();
+    const got = await discographyFetch(name, id);
+    if (got.length) DISCO_MEMO.set(mk, got);
+    return got.slice();
+  }
+  async function discographyFetch(name, id) {
+    if (typeof dz !== 'function') return [];
+    if (!id) {
+      const r = await dz('search/artist?limit=5&q=' + encodeURIComponent(name)).catch(() => null);
+      const hit = ((r && r.data) || []).find(x => String(x.name).toLowerCase() === String(name).toLowerCase()) || ((r && r.data) || [])[0];
+      id = hit && hit.id; if (hit) name = hit.name;
+    }
+    if (!id) return [];
+    const r = await dz('artist/' + id + '/albums?limit=100').catch(() => null);
+    const seen = new Set();
+    const raw = ((r && r.data) || []).filter(al => al && (al.cover_xl || al.cover_big) && (typeof dzGoodAlbum !== 'function' || dzGoodAlbum(al)))
+      .sort((x, y) => String(x.release_date || '').localeCompare(String(y.release_date || '')))
+      .filter(al => { const k = String(al.title).toLowerCase().replace(/\s*[\(\[].*?[\)\]]\s*/g, '').trim(); if (seen.has(k)) return false; seen.add(k); return true; });
+    const A = window.ARCHIVE || [], key = (ar, al) => (ar + '|' + al).toLowerCase();
+    const have = new Map(A.map(a => [key(a.artist, a.album), a]));
+    const fresh = [];
+    const out = raw.map(al => {
+      const old = have.get(key(name, al.title));
+      if (old) return old;
+      const rec = typeof dzRecord === 'function' ? dzRecord(al, { name, id }) : null;
+      if (rec) fresh.push(rec);
+      return rec;
+    }).filter(Boolean);
+    if (fresh.length) { window.ARCHIVE = A.concat(fresh); window.SEARCH_INDEX = null; }
+    return out;
+  }
+  window.sdDoomPick = async function (row) {
+    if (!DS.root || !row) return;
+    const kind = row.dataset.k, name = row.dataset.n, id = +row.dataset.id || 0;
+    haptic();
+    const box = DS.root.querySelector('.ds-sres');
+    box.innerHTML = `<div class="ds-sempty"><span class="ds-spin"></span>Loading ${esc(name)} albums…</div>`;
+    const tok = ++SQ_TOK;
+    let list = await discography(name, id);
+    if (tok !== SQ_TOK || !DS.root) return;
+    /* AN ARTIST → THEIR ALBUMS (Eric 12-01: "instead of taking u to discography
+       for artists can u show their albums after u click and start from
+       wherever u clicked"): the list in release order, each one a Start here. */
+    if (kind === 'artist') {
+      if (!list.length) { box.innerHTML = `<div class="ds-sempty">Couldn't find ${esc(name)} albums.</div>`; return; }
+      const aid = id || (list[0] && list[0].artistId) || '';
+      const q = (DS.root.querySelector('.ds-gsearch input') || {}).value || '';
+      box.innerHTML = `<button class="ds-sback" onclick="sdDoomSearch(${esc(JSON.stringify(q))})">‹ Results</button>`
+        + `<div class="ds-slbl">${esc(name)} · ${list.length} album${list.length === 1 ? '' : 's'}</div>`
+        + list.map(a => sRow('album', a.image, a.album, a.year ? String(a.year) : 'Album', `data-k="album" data-t="${esc(a.album)}" data-n="${esc(name)}" data-id="${aid}" data-al="${a.deezerId || ''}"`)).join('');
+      box.scrollTop = 0;
+      return;
+    }
+    if (kind === 'album' || kind === 'song') {
+      const t = String(row.dataset.t || '').toLowerCase(), alId = +row.dataset.al || 0;
+      let i = list.findIndex(a => (alId && a.deezerId === alId) || String(a.album).toLowerCase() === t);
+      if (i < 0) {                                  // not a plain album on Deezer (an EP, a deluxe): it leads anyway
+        let own = (window.ARCHIVE || []).find(a => String(a.album).toLowerCase() === t && a.artist === name);
+        if (!own && alId && typeof dz === 'function' && typeof dzRecord === 'function') {   // a single / EP: fetch it
+          const al = await dz('album/' + alId).catch(() => null);
+          if (tok !== SQ_TOK || !DS.root) return;
+          if (al && !al.error) { own = dzRecord(al, al.artist); window.ARCHIVE = (window.ARCHIVE || []).concat([own]); window.SEARCH_INDEX = null; }
+        }
+        if (own) { list = [own].concat(list); i = 0; }
+      }
+      if (i > 0) list = list.slice(i).concat(list.slice(0, i));   // from it onward, then the earlier ones
+    }
+    if (!list.length) { box.innerHTML = `<div class="ds-sempty">Couldn't find ${esc(name)} albums.</div>`; return; }
+    DS.disco = { name, list };
+    DS.mode = 'disco';
+    DS.wantSong = kind === 'song' ? (+row.dataset.sid || 0) : 0;   // a song: it plays first on its album
+    window.sdDoomGenreClose();
+    if (DS.audio) DS.audio.pause();
+    deal();
+  };
+
   /* THE GENRE SHEET (round 10): a bottom sheet with the full list, the wall
      picker's behaviour — tap a main to pick it and open its subgenres, tap a
      sub to toggle it; nothing changes until Pick genres. All genres clears. */
@@ -1323,7 +1485,10 @@
     /* FOR YOU lives here now (round 25): the first bubble, on by default.
        It never mixes — picking it clears the genres and deals at once;
        picking a genre turns it off. */
-    const fy = `<button class="ds-gb ds-gb-fy${DS.gfy ? ' on' : ''}" onclick="sdDoomGenreFY()">For You</button><span class="ds-gbreak"></span>`;
+    /* EVERYTHING beside For You (Eric 12-01: "put show everything next to for
+       you and just have it say everything"), out of the header. */
+    const fy = `<button class="ds-gb ds-gb-fy${DS.gfy ? ' on' : ''}" onclick="sdDoomGenreFY()">For You</button>`
+      + `<button class="ds-gb ds-gb-fy${!DS.gfy && DS.mode === 'all' && !DS.gpick.size ? ' on' : ''}" onclick="sdDoomGenreClear()">Everything</button><span class="ds-gbreak"></span>`;
     box.innerHTML = fy + Object.keys(T).map(m => {
       const on = DS.gpick.has(m), open = DS.gopen.has(m);
       const lit = !on && (T[m] || []).some(g => DS.gpick.has(g));
@@ -1340,6 +1505,8 @@
     DS.gfy = DS.mode === 'foryou';
     paintGenres();
     const sh = DS.root.querySelector('.ds-gsheet');
+    const si = sh.querySelector('.ds-gsearch input'); if (si) si.value = '';
+    showSearch(false);
     sh.hidden = false;
     requestAnimationFrame(() => sh.classList.add('open'));
     haptic();
@@ -1370,7 +1537,7 @@
     if (!DS.root) return;
     const fy = DS.root.querySelector('.ds-fybtn'); if (fy) fy.classList.toggle('on', DS.mode === 'foryou');
     const gb = DS.root.querySelector('.ds-genbtn');
-    gb.classList.toggle('on', DS.mode === 'genres');
+    gb.classList.toggle('on', DS.mode === 'genres' || DS.mode === 'disco');
     const gl = gb.querySelector('span'); if (gl) gl.textContent = genreLabel();
   }
   // Deal the feed for the current mode. A thin shelf asks Deezer (or the cache)
@@ -1407,7 +1574,7 @@
       .catch(() => {});
   }
   async function discover() {
-    if (DS.discovering || !DS.root || typeof dz !== 'function') return;
+    if (DS.discovering || !DS.root || typeof dz !== 'function' || DS.mode === 'disco') return;   // a discography ends where it ends
     DS.discovering = true;
     const tok = DS.buildTok;
     try {
@@ -1439,6 +1606,7 @@
 
   function deal(resume) {
     paintModeBtns();
+    if (DS.mode === 'disco') { build(resume); return; }
     const picks = activePicks();
     if (!picks.length || exactMatches(picks).length >= GF_ENOUGH) {
       build(resume);
@@ -1741,6 +1909,30 @@
   window.sdDoomOpenWith = function (album) {
     if (!album) return;
     DS.lead = album;
+    goWall();
+  };
+  /* THE ARTIST PAGE'S PREVIEW BUTTON (Eric 12-01): Swipe through that artist's
+     albums (mode 'disco'), starting on the one they're best known for here
+     (most reviewed on the shelf), later ones next, then the earlier. */
+  window.sdArtistPreview = async function (btn) {
+    const scr = btn && btn.closest('.s-home-v3');
+    const a = (scr && scr._album) || window.activeAlbum;
+    if (!a || !a.artist || btn.classList.contains('busy')) return;
+    window.sdDoomUnlock();                          // inside the tap, for iOS
+    haptic();
+    btn.classList.add('busy');
+    const name = a.artist;
+    let list = await discography(name, a.artistId || 0);
+    btn.classList.remove('busy');
+    if (!list.length) return;
+    const best = (window.ARCHIVE || []).filter(x => x.artist === name).sort((x, y) => (y.reviewCount || 0) - (x.reviewCount || 0))[0];
+    const i = best ? list.findIndex(x => x === best || String(x.album).toLowerCase() === String(best.album).toLowerCase()) : -1;
+    if (i > 0) list = list.slice(i).concat(list.slice(0, i));
+    DS.disco = { name, list };
+    DS.mode = 'disco';
+    goWall();
+  };
+  function goWall() {
     DS.resuming = true;
     const visible = () => [...document.querySelectorAll('.s-wall2')].find(e => e.offsetParent !== null);
     if (!visible() && typeof sdNavTab === 'function') sdNavTab('wall');

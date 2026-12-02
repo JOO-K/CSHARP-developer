@@ -2559,6 +2559,18 @@ window.onCdTap = function (el, e) {
   const scr = el.closest('.s-home-v3');
   if (!scr) return;
   reactRing(scr, 'cd');
+  /* THE ALBUM PAGE'S CD → SWIPE (csharpdeveloper, Eric 12-01: "the cd takes u
+     to the trending preview page for the album and turns the previews on"):
+     Trending's Swipe, dealt with this album first, its preview playing
+     (doomscroll.js sdDoomOpenWith; sdDoomUnlock inside the tap for iOS). The
+     artist page and home's bento keep the console. */
+  if (scr.classList.contains('s-home-v3--album') && !scr.classList.contains('s-home-v3--artist')
+      && typeof window.sdDoomOpenWith === 'function' && scr._album) {
+    if (window.sdDoomUnlock) window.sdDoomUnlock();
+    if (scr.classList.contains('s-home-v3--console')) window.closeConsole(scr);
+    window.sdDoomOpenWith(scr._album);
+    return;
+  }
   // Tapping the CD again puts the console away — the CD is the toggle.
   if (scr.classList.contains('s-home-v3--console')) { window.closeConsole(scr); return; }
   window.openConsole(scr, scr._album || currentBentoAlbum());
@@ -4169,6 +4181,9 @@ function revCardInner(o) {
      day: "instead of the pencil on the left side of the comment lets have it on
      the right side … edit on the right side of the likes instead"). It led the
      row for an afternoon. */
+  /* SHARE YOUR REVIEW (csharpdeveloper, Eric 12-01): your own cards get a share
+     icon after the pencil — share.js's 'rev' job, keyed by the card's REV_INDEX key. */
+  const shareMine = o.mine && !o.big ? `<button class="v3-up v3-up--sm v3-rev-sharebtn" type="button" title="Share your review" aria-label="Share your review" data-kind="rev" data-arg="${sdAttr(o.key)}" onclick="event.stopPropagation(); if (window.sdShare) sdShare(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11"/><path d="m7.5 8 4.5-4.5L16.5 8"/><path d="M5 13.5v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></button>` : '';
   const editHtml = o.mine ? `<button class="v3-up v3-up--sm v3-rev-editbtn" type="button" title="Edit review" aria-label="Edit review" onclick="revEditTap(this, event)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>` : '';
   /* SPLIT (0.12, 2026-10-02 — the layout Eric's friend drew, from a screenshot):
      photo · name · time on the left of the top row, year · album over artist
@@ -4194,7 +4209,7 @@ function revCardInner(o) {
         <div class="v3-rsp-art" style="background-image:url('${o.record.image}')" onclick="event.stopPropagation(); ${open}"></div>
         <div class="v3-rsp-score"><span class="v3-rev-big-n">${Number(o.rating || 0).toFixed(1)}</span>${halfStars(o.rating || 0, 12)}</div>
       </div>
-      <div class="v3-rsp-acts">${likeHtml}${cmtHtml}${editHtml}</div>
+      <div class="v3-rsp-acts">${likeHtml}${cmtHtml}${editHtml}${shareMine}</div>
       ${o.share && typeof shareBtnHtml === 'function' ? `<div class="v3-rev-foot v3-rsp-foot">
         <span class="v3-rev-acts">${shareBtnHtml('review', '')}<span class="v3-rev-share-lbl">Share your review</span></span>
       </div>` : ''}`;

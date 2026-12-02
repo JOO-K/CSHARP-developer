@@ -153,6 +153,8 @@
     item.at = Date.now(); item.user = 'me';
     S.mine.push(item);
     save();
+    // a friend reacts to it a few seconds later, in your DMs (dms.js, MOCK)
+    if (window.sdDmReactLater) window.sdDmReactLater('story', item.kind === 'artist' ? item.artist.name : item.album.title, item.kind === 'artist' ? item.artist.image : item.album.image);
     if (OVH) repaintRow(OVH);
     return item;
   }

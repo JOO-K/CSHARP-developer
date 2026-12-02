@@ -429,6 +429,7 @@
     if (!Q.audio) {
       const el = new Audio();
       el.preload = 'auto';
+      el.crossOrigin = 'anonymous';                   // the wave's analyser needs it (wavebar.js; Deezer sends CORS)
       el.setAttribute('playsinline', '');
       el.muted = Q.muted;
       el.addEventListener('ended', () => goNext());
@@ -762,6 +763,7 @@
     // Unlock audio INSIDE this tap, or iOS refuses the play() that comes later.
     const el = audio();
     try { if (typeof silentClipUrl === 'function') { el.src = silentClipUrl(); el.play().catch(() => {}); } } catch (e) {}
+    if (window.sdWaveBar && sdWaveBar.wake) sdWaveBar.wake(el);   // the real levels, built + woken inside the tap (wavebar.js)
 
     const root = document.createElement('div');
     root.className = 'qs-root';
@@ -770,6 +772,8 @@
     host.classList.add('ds-host');
     host.appendChild(root);
     Q.root = root;
+    // the wavy scrubber along the bottom, under the nav, like Swipe's (wavebar.js, 12-01)
+    if (window.sdWaveBar) sdWaveBar(root, () => Q.audio, { color: () => '#ffffff' });
     Q.scroller = root.querySelector('.qs-scroll');
     Q.gen++;
     Q.active = -1;

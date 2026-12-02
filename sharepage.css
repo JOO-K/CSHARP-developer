@@ -1,0 +1,61 @@
+/* ══ THE FULL-PAGE SHARE (csharpdeveloper, Eric 12-01) — share.js
+   ensureShareSheet / openShareSheet. The DM story's look: the cover blurred
+   behind everything, close + title up top, the Send to row, the story card
+   (buildStoryCard, 9:16) as large as fits, then Instagram · X · Save image.
+   Loaded after app.css, whose old bottom-sheet rules (.sd-share-*) it outranks. */
+.sd-sp {
+  position: absolute; inset: 0; z-index: 400; overflow: hidden;
+  display: flex; flex-direction: column;
+  padding: env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 14px);
+  background: #0d0d12; color: #f3eee6; font-family: 'DM Sans', var(--font-main), sans-serif;
+  opacity: 0; transform: translateY(24px); pointer-events: none;
+  transition: opacity .22s ease, transform .22s ease;
+}
+.sd-sp.open { opacity: 1; transform: none; pointer-events: auto; }
+.sd-sp-bg {
+  position: absolute; inset: -60px; z-index: 0; pointer-events: none;
+  background-size: cover; background-position: center;
+  filter: blur(46px) saturate(1.4); opacity: .34;
+}
+.sd-sp > :not(.sd-sp-bg) { position: relative; z-index: 1; }
+
+.sd-sp-hd { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px 4px; flex: 0 0 auto; }
+.sd-sp-x { width: 40px; height: 40px; padding: 8px; border: 0; background: none; color: #fff; cursor: pointer; }
+.sd-sp-x svg { width: 100%; height: 100%; display: block; }
+.sd-sp-title { font-size: 16px; font-weight: 700; }
+.sd-sp-sp { width: 40px; }
+
+/* Send to: the row of faces (shareDmRow) on the dark page */
+.sd-sp .sd-share-dm { padding: 2px 16px 8px; flex: 0 0 auto; }
+.sd-sp .sd-share-dm-hd { opacity: .6; color: inherit; }
+.sd-sp .sd-share-dm-face { color: #f3eee6; }
+.sd-sp .sd-share-dm-go input { background: rgba(255,255,255,.1); color: #fff; border: 0; }
+.sd-sp { --sd-sheet: #0d0d12; }
+
+/* the card, as large as the space allows (absolutely centred, so its max-*
+   resolve against the box and the 9:16 ratio holds) */
+.sd-sp .sd-share-preview {
+  flex: 1 1 auto; min-height: 0; position: relative; margin: 4px 16px 12px; padding: 0;
+  background: none; border: 0;
+}
+.sd-sp .sd-share-preview canvas {
+  position: absolute; inset: 0; margin: auto; width: auto; height: auto; max-width: 100%; max-height: 100%;
+  border-radius: 16px; box-shadow: 0 14px 40px rgba(0,0,0,.55);
+}
+.sd-sp .sd-share-note { left: 50%; right: auto; transform: translateX(-50%); bottom: 14px; }
+
+/* Instagram · X · Save image */
+.sd-sp-apps { display: flex; justify-content: center; gap: 28px; flex: 0 0 auto; padding: 0 16px; }
+.sd-sp-app {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; width: 76px;
+  border: 0; background: none; color: #f3eee6; font: 600 12px/1.1 'DM Sans', sans-serif; cursor: pointer; padding: 0;
+}
+.sd-sp-appic {
+  width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(255,255,255,.12);
+}
+.sd-sp-appic svg { width: 24px; height: 24px; }
+.sd-sp-app[data-app="save"] .sd-sp-appic { background: #e8a83c; color: #1a1208; }
+.sd-sp-app:active .sd-sp-appic { transform: scale(.94); }
+.sd-sp-app:disabled { opacity: .4; cursor: default; }
+.sd-sp .sd-share-note { font: 600 12.5px/1.3 'DM Sans', sans-serif; padding: 8px 14px; background: rgba(240,236,228,.95); color: #121214; }

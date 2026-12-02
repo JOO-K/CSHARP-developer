@@ -277,3 +277,12 @@ html.sd-reduce-motion .cp-disc, html.sd-reduce-motion .cp-motor, html.sd-reduce-
 .cp-wiki-t { -webkit-line-clamp: 3; }
 .cp-score { position: relative; }
 .cp-rev { position: absolute; right: 0; bottom: calc(100% + 20px); margin: 0; }
+
+/* 12-01 (Eric: "make sure the info isn't below the nav bar"): the panel sits
+   above the nav (Swipe's 112px clearance, a touch less — the foot is short),
+   three song rows, the wiki paragraph two lines; the thin progress line gives
+   way to the wavy scrubber along the very bottom (wavebar.js). */
+.cp-panel { bottom: 100px; padding-bottom: 0; }
+.cp-prog { display: none; }
+.cp-head { margin-bottom: 12px; }
+.cp-wiki-t { -webkit-line-clamp: 2; }

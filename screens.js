@@ -441,10 +441,13 @@ function bentoHtml() {
                  top corner (mirrors with hand mode). It carries .v3-rev-q and
                  data-k so toggleRevAction / syncQuickLog treat it as the same
                  favourite toggle the album page's quick-log square is. -->
-            <button class="v3-search-pill v3-artist-fav v3-rev-q" data-k="fav" title="Favorite" onclick="toggleRevAction(this, event)">${SD_ICONS.heart}</button>
+            <button class="v3-search-pill v3-artist-fav v3-rev-q" data-k="fav" title="Favorite" onclick="toggleRevAction(this, event)">${SD_ICONS.heart}<span class="v3-ap-lbl">Favorite</span></button>
+            <!-- PREVIEW (csharpdeveloper, Eric 12-01): leftmost of the three — Swipe
+                 through this artist's albums (doomscroll.js sdArtistPreview). -->
+            <button class="v3-search-pill v3-artist-prev" title="Preview their albums" aria-label="Preview their albums" onclick="event.stopPropagation(); if (window.sdArtistPreview) sdArtistPreview(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span class="v3-ap-lbl">Preview</span></button>
             <!-- SHARE ARTIST (csharpdeveloper, Eric 11-30): beside the heart; opens
                  the share sheet (sdShareArtist, share.js) with Send to friends. -->
-            <button class="v3-search-pill v3-artist-share" title="Share artist" aria-label="Share artist" onclick="event.stopPropagation(); sdShareArtist(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11"/><path d="m7.5 8 4.5-4.5L16.5 8"/><path d="M5 13.5v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></button>
+            <button class="v3-search-pill v3-artist-share" title="Share artist" aria-label="Share artist" onclick="event.stopPropagation(); sdShareArtist(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11"/><path d="m7.5 8 4.5-4.5L16.5 8"/><path d="M5 13.5v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg><span class="v3-ap-lbl">Share</span></button>
 
           </div>`;
 }
@@ -509,11 +512,11 @@ function homeShellHtml(light, coversUp, cls) {
               <button class="v3-hdr-back" type="button" title="Back" aria-label="Back" onclick="event.stopPropagation(); sdHeaderBack(this)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
               </button>
-              <button class="v3-bubble v3-bubble--notif has-notif" title="Notifications" aria-label="Notifications"
-                      onclick="sdOpenFromHeader('notifications')">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-                <span class="v3-bubble-count">+5</span>
-              </button>
+              <!-- PATCH NOTES (csharpdeveloper, Eric 12-01): the bell is gone — every
+                   notification arrives in Messages now (dms.js) — and this corner opens
+                   the patch notes (sdPatchOpen, patchnotes.js). It keeps .v3-bubble--notif
+                   so the back caret still takes its place on pages with a way back. -->
+              <button class="v3-bubble v3-bubble--notif v3-bubble--notes" title="Patch notes" aria-label="Patch notes" onclick="event.stopPropagation(); sdPatchOpen(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></button>
             </div>
             <div class="v3-header-brand">
               <div class="v3-header-logo" role="img" aria-label="Spindeck"></div>
@@ -615,6 +618,10 @@ function homeShellHtml(light, coversUp, cls) {
                   <button class="sd-log-opt v3-rev-opt" data-k="listened" onclick="toggleRevAction(this, event)"><span class="sd-log-opt-ico">${SD_ICONS.ear}</span><span class="sd-log-opt-lbl">Listened</span></button>
                   <button class="sd-log-opt v3-rev-opt" data-k="later" onclick="toggleRevAction(this, event)"><span class="sd-log-opt-ico">${SD_ICONS.clock}</span><span class="sd-log-opt-lbl">Listen later</span></button>
                   <button class="sd-log-opt v3-rev-opt" data-k="fav" onclick="toggleRevAction(this, event)"><span class="sd-log-opt-ico">${SD_ICONS.heart}</span><span class="sd-log-opt-lbl">Favorite</span></button>
+                  <!-- SHARE (csharpdeveloper, Eric 12-01: "add the share button to the album
+                       page … the end of the chain of 3 icons"). Not a toggle: sdShare opens
+                       the share sheet with your review of this album (share.js 'review'). -->
+                  <button class="sd-log-opt v3-rev-shareopt" data-kind="album" data-arg="" onclick="event.stopPropagation(); sdShare(this)"><span class="sd-log-opt-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11"/><path d="m7.5 8 4.5-4.5L16.5 8"/><path d="M5 13.5v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></span><span class="sd-log-opt-lbl">Share</span></button>
                 </div>
               </div>
 
@@ -928,11 +935,11 @@ function appHeader(subtitle) {
               <button class="v3-hdr-back" type="button" title="Back" aria-label="Back" onclick="event.stopPropagation(); sdHeaderBack(this)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
               </button>
-              <button class="v3-bubble v3-bubble--notif has-notif" title="Notifications" aria-label="Notifications"
-                      onclick="sdOpenFromHeader('notifications')">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-                <span class="v3-bubble-count">+5</span>
-              </button>
+              <!-- PATCH NOTES (csharpdeveloper, Eric 12-01): the bell is gone — every
+                   notification arrives in Messages now (dms.js) — and this corner opens
+                   the patch notes (sdPatchOpen, patchnotes.js). It keeps .v3-bubble--notif
+                   so the back caret still takes its place on pages with a way back. -->
+              <button class="v3-bubble v3-bubble--notif v3-bubble--notes" title="Patch notes" aria-label="Patch notes" onclick="event.stopPropagation(); sdPatchOpen(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></button>
             </div>
             <div class="v3-header-brand">
               <div class="v3-header-logo" role="img" aria-label="Spindeck"></div>

@@ -310,3 +310,7 @@ html.sd-reduce-motion .qs-ln { transition: opacity .2s; transform: none; }
 .qs-lcur .qs-ln.out { position: absolute; left: 0; right: 0; top: 0; }
 /* the ball hops ~24px over the line being sung — room for it under the line before */
 .qs-lprev { margin-bottom: 20px; }
+
+/* 12-01: the thin progress line gives way to Swipe's wavy scrubber along the
+   very bottom, under the nav (wavebar.js) — drag it to seek. */
+.qs-prog { display: none; }

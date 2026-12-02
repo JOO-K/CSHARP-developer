@@ -20,7 +20,12 @@
 (function () {
   const KEY = 'sd-dms-v1';
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  const face = u => (typeof feedFace === 'function' ? feedFace(u) : '');
+  const OFFICIAL = 'spindeck';
+  const face = u => {
+    if (u === OFFICIAL) return 'images/spindeck-appicon.png';
+    try { const pics = typeof ntfPeople === 'function' ? ntfPeople() : {}; if (pics[u]) return pics[u]; } catch (e) {}
+    return typeof feedFace === 'function' ? feedFace(u) : '';
+  };
   const buzz = () => { try { if (typeof sdHaptic === 'function') sdHaptic(); } catch (e) {} };
 
   /* ── store ── */
@@ -60,6 +65,8 @@
   const REPLIES = [
     'haha yes', 'agreed 100%', 'ok wait i need to relisten now', 'lmao', 'you get it',
     'adding that to my list', 'have you heard their older stuff?', 'ok rating it tonight', 'see this is why we\'re friends', 'hm hot take but ok'];
+  const OFFICIAL_REPLIES = ['Thanks for writing in! The team reads every message.', 'Got it, thank you. We\'ll pass this on.',
+    'Thanks! Feedback like this shapes what we build next.', 'Noted. Keep the reviews coming!'];
   const AGO = [3, 12, 40, 95, 180, 420, 900, 1600, 3000, 6000];   // minutes ago, newest first by friend order
 
   function seedThread(f, n) {
@@ -86,16 +93,141 @@
     if (S.threads[user]) return S.threads[user];
     const fs = friends(), n = fs.findIndex(f => f.user === user);
     const f = n >= 0 ? fs[n] : { user, acts: [] };
-    const seed = seedThread(f, n < 0 ? 9 : n);
+    const seed = user === OFFICIAL
+      ? [{ me: false, at: Date.now() - 3 * 864e5, text: "Welcome to Spindeck! Updates about your reviews land here. Reply any time, we read everything." }]
+      : n < 0 ? [] : seedThread(f, n);   // not a friend (they only interacted with you): no made-up chat
     S.threads[user] = seed;             // pin the seed so times and the read count stay put
     if (S.read[user] == null) S.read[user] = seed.length - (seed[seed.length - 1] && !seed[seed.length - 1].me && n < 3 ? 1 : 0);
     save();
     return seed;
   }
-  const unreadOf = user => { const t = threadOf(user); return Math.max(0, t.length - (load().read[user] || 0)); };
-  function markRead(user) { load().read[user] = threadOf(user).length; save(); paintBadge(); }
+
+  /* ── NOTIFICATIONS ARE MESSAGES (csharpdeveloper, Eric 12-01: "now all
+     notifications are down thru the dm system — if someone interacts with you
+     or your content it comes out in the dms, similar to instagram"). The
+     header's bell is gone. Each interaction is an ACTIVITY in that person's
+     chat: liked / replied to your review, started following you, liked your
+     story; milestones come from the official Spindeck chat. Seeded once from
+     the old inbox (screens.js ntfItems), stored in ST.acts, merged into the
+     thread by time (viewOf). Live ones: sdDmActivity(user, act) — fired when you
+     post a review or a story (MOCK: a friend reacts a few seconds later).
+     Settings › Notifications still decides which kinds arrive (sdNtfAllowed). */
+  const AGO_MIN = { m: 1, h: 60, d: 1440, w: 10080 };
+  function seedActs() {
+    const S = load();
+    if (S.actsV === 1) return;
+    S.acts = S.acts || {}; S.actSeen = S.actSeen || {};
+    let items = [];
+    try { items = typeof ntfItems === 'function' ? ntfItems() : []; } catch (e) {}
+    items.forEach((it, n) => {
+      const m = /^(\d+)([mhdw])$/.exec(it.time || '') || [0, 60, 'm'];
+      const at = Date.now() - (+m[1]) * AGO_MIN[m[2]] * 60000;
+      const user = it.user || OFFICIAL;
+      const act = { id: 'n' + n, at, kind: it.type, album: it.album || '', quote: it.quote || '',
+        text: it.type === 'milestone' ? (it.subj || 'Your review') + ' ' + (it.link || 'of') : (it.text || '') , tail: it.tail || '' };
+      (S.acts[user] = S.acts[user] || []).push(act);
+      if (!it.unread) S.actSeen[act.id] = 1;
+    });
+    S.actsV = 1;
+    save();
+  }
+  const actsOf = user => {
+    seedActs();
+    return ((load().acts || {})[user] || []).filter(a => !window.sdNtfAllowed || window.sdNtfAllowed({ type: a.kind === 'storylike' ? 'like' : a.kind }));
+  };
+  const viewOf = user => threadOf(user).concat(actsOf(user).map(a => ({ me: false, at: a.at, act: a }))).sort((x, y) => x.at - y.at);
+  // everyone with a chat: friends, then anyone who has interacted with you, then Spindeck
+  function people() {
+    seedActs();
+    const fs = friends().map(f => f.user), extra = Object.keys(load().acts || {}).filter(u => !fs.includes(u) && u !== OFFICIAL);
+    return [OFFICIAL].concat(fs, extra);              // Spindeck's updates first (Eric 12-01)
+  }
+  window.sdDmActivity = function (user, act) {
+    const S = load();
+    seedActs();
+    act.id = 'l' + Date.now() + Math.floor(Math.random() * 1e3);
+    act.at = Date.now();
+    (S.acts[user] = S.acts[user] || []).push(act);
+    if (OV && CUR === user) S.actSeen[act.id] = 1;
+    save();
+    paintBadge();
+    if (!OV) return;
+    paintInbox();
+    if (CUR === user) rerenderThread(user);
+  };
+  const ACT_ICON = {
+    like: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>',
+    comment: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20.5 11.6a8 8 0 0 1-8.6 8 9 9 0 0 1-3.2-.6L3.5 20.5l1.7-4.4a7.9 7.9 0 0 1-1.7-4.5 8 8 0 0 1 8.6-8 8 8 0 0 1 8.4 8Z"/></svg>',
+    follow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="8" r="4"/><path d="M3 20a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg>',
+    milestone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>'
+  };
+  function actLine(a) {
+    if (a.kind === 'follow') return 'started following you';
+    if (a.kind === 'storylike') return 'liked your story' + (a.album ? ' · ' + a.album : '');
+    if (a.kind === 'milestone') return (a.text || 'Your review of') + ' ' + a.album + ' ' + (a.tail || '');
+    return (a.text || (a.kind === 'comment' ? 'replied to your review of' : 'liked your review of')) + ' ' + a.album;
+  }
+  function actHtml(m, gap) {
+    const a = m.act, arc = window.ARCHIVE || [];
+    const rec = a.album ? arc.find(x => x.album === a.album) : null;
+    const img = a.image || (rec && rec.image) || '';
+    const kind = a.kind === 'storylike' ? 'like' : a.kind;
+    const followed = a.kind === 'follow' && !!(load().followBack || {})[CUR];
+    const words = a.kind === 'milestone'
+      ? `${esc(a.text || 'Your review of')} <b>${esc(a.album)}</b> ${esc(a.tail || '')}`
+      : a.kind === 'follow' ? 'started following you'
+      : a.kind === 'storylike' ? 'liked your story'
+      : `${esc(a.text || '')} <b>${esc(a.album)}</b>`;
+    return `${gap}<div class="sd-dm-msg them tail sd-dm-actmsg">
+      <div class="sd-dm-act sd-dm-act--${kind}">
+        <span class="sd-dm-actic">${ACT_ICON[kind] || ACT_ICON.like}</span>
+        <span class="sd-dm-acttx">${words}</span>
+        ${img ? `<button class="sd-dm-actimg" data-alb="${esc(a.album)}" data-art="${esc((rec && rec.artist) || a.artist || '')}" style="background-image:url('${esc(img)}')" aria-label="Open ${esc(a.album)}"></button>` : ''}
+        ${a.kind === 'follow' ? `<button class="sd-dm-followback${followed ? ' on' : ''}" data-act="followback">${followed ? 'Following' : 'Follow back'}</button>` : ''}
+      </div>
+      ${a.quote ? `<span class="sd-dm-bub sd-dm-actq">${esc(a.quote)}</span>` : ''}
+    </div>`;
+  }
+  /* MOCK reactions to what you post: a friend likes your review / story a few
+     seconds later, and now and then one replies. */
+  const REPLY_LINES = ['ok this review is so real', 'wait i need to listen to this again', 'hot take but i agree', 'the way you put that 😭', 'this is going straight on my list'];
+  function reactLater(kind, title, image) {
+    const fs = friends().map(f => f.user); if (!fs.length) return;
+    const who = fs[Math.floor(Math.random() * fs.length)];
+    setTimeout(() => window.sdDmActivity(who, kind === 'story'
+      ? { kind: 'storylike', album: title, image }
+      : { kind: 'like', text: 'liked your review of', album: title, image }), 6000 + Math.random() * 4000);
+    if (kind === 'review' && Math.random() < 0.6) {
+      const other = fs[Math.floor(Math.random() * fs.length)];
+      setTimeout(() => window.sdDmActivity(other, { kind: 'comment', text: 'replied to your review of', album: title, image,
+        quote: REPLY_LINES[Math.floor(Math.random() * REPLY_LINES.length)] }), 16000 + Math.random() * 8000);
+    }
+  }
+  window.sdDmReactLater = reactLater;
+  (function hookPosts() {
+    const f = window.commitLog;
+    if (typeof f !== 'function' || f._dm) return;
+    const w = function () {
+      const before = window._myFeedPost;
+      const out = f.apply(this, arguments);
+      const p = window._myFeedPost;
+      if (p && p !== before) reactLater('review', p.album, p.image);
+      return out;
+    };
+    w._dm = true; window.commitLog = w;
+  })();
+
+  const unreadOf = user => {
+    const t = threadOf(user), S = load();
+    return Math.max(0, t.length - (S.read[user] || 0)) + actsOf(user).filter(a => !(S.actSeen || {})[a.id]).length;
+  };
+  function markRead(user) {
+    const S = load(); S.read[user] = threadOf(user).length;
+    S.actSeen = S.actSeen || {}; actsOf(user).forEach(a => { S.actSeen[a.id] = 1; });
+    save(); paintBadge();
+  }
   function paintBadge() {
-    const n = friends().reduce((s, f) => s + (unreadOf(f.user) ? 1 : 0), 0);
+    const n = people().reduce((s, u) => s + (unreadOf(u) ? 1 : 0), 0);
     const h = document.documentElement;
     h.style.setProperty('--sd-dm-n', n ? `"${n}"` : '""');
     h.classList.toggle('sd-dm-has', n > 0);
@@ -109,7 +241,7 @@
     if (m < 10080) return Math.round(m / 1440) + 'd';
     return Math.round(m / 10080) + 'w';
   }
-  const preview = m => !m ? '' : (m.me ? 'You: ' : '') + (m.album ? (m.album.mine && m.me ? 'Rated ' + fmt(m.album.mine) + ' · ' : 'Sent ') + m.album.title : m.artist ? 'Sent ' + m.artist.name : m.text);
+  const preview = m => !m ? '' : m.act ? actLine(m.act).replace(/^./, c => c.toUpperCase()) : (m.me ? 'You: ' : '') + (m.album ? (m.album.mine && m.me ? 'Rated ' + fmt(m.album.mine) + ' · ' : 'Sent ') + m.album.title : m.artist ? 'Sent ' + m.artist.name : m.text);
   const fmt = r => (+r).toFixed(1).replace(/\.0$/, '');
   function discs(r) {   // the app's vinyl discs, as text glyphs: full · half · empty
     const f = Math.floor(r), h = r - f >= 0.5;
@@ -126,15 +258,16 @@
 
   /* ── views ── */
   function inboxHtml(q) {
-    const fs = friends();
-    const rows = fs.map(f => ({ f, t: threadOf(f.user) }))
+    const fs = people().map(user => ({ user }));
+    const rows = fs.map(f => ({ f, t: viewOf(f.user) }))
       .filter(x => !q || x.f.user.toLowerCase().includes(q))
-      .sort((a, b) => (b.t[b.t.length - 1] || {}).at - (a.t[a.t.length - 1] || {}).at);
+      .sort((a, b) => (b.f.user === OFFICIAL) - (a.f.user === OFFICIAL) || (b.t[b.t.length - 1] || {}).at - (a.t[a.t.length - 1] || {}).at);   // Spindeck pinned on top
     return rows.map(({ f, t }) => {
       const last = t[t.length - 1], un = unreadOf(f.user) > 0;
-      return `<button class="sd-dm-row${un ? ' is-unread' : ''}" data-u="${esc(f.user)}">
+      if (!last) return '';
+      return `<button class="sd-dm-row${un ? ' is-unread' : ''}${f.user === OFFICIAL ? ' is-official' : ''}" data-u="${esc(f.user)}">
         <span class="sd-dm-av" style="background-image:url('${esc(face(f.user))}')"></span>
-        <span class="sd-dm-rowtx"><b>${esc(f.user)}</b><i>${esc(preview(last))} · ${ago(last ? last.at : Date.now())}</i></span>
+        <span class="sd-dm-rowtx"><b>${esc(f.user === OFFICIAL ? 'Spindeck' : f.user)}${f.user === OFFICIAL ? '<em class="sd-dm-badge">Updates</em>' : ''}</b><i>${esc(preview(last))} · ${ago(last ? last.at : Date.now())}</i></span>
         ${un ? '<span class="sd-dm-dot"></span>' : ''}
       </button>`;
     }).join('') || '<div class="sd-dm-empty">No one by that name.</div>';
@@ -321,6 +454,7 @@
     const tail = !next || next.me !== m.me || next.at - m.at > 600000;
     const gap = prev && m.at - prev.at > 3600000 ? `<div class="sd-dm-when">${ago(m.at)} ago</div>` : '';
     const cls = `sd-dm-msg ${m.me ? 'me' : 'them'}${tail ? ' tail' : ''}`;
+    if (m.act) return actHtml(m, gap);
     if (m.album) {
       /* A shared album (11-30): the cover, then the sender's rating if they've
          rated it, their words, or the review they passed on (with its author). */
@@ -338,15 +472,15 @@
     return `${gap}<div class="${cls}"><span class="sd-dm-bub">${esc(m.text)}</span></div>`;
   }
   function threadHtml(user) {
-    const t = threadOf(user);
+    const t = viewOf(user), official = user === OFFICIAL;
     return `
       <header class="sd-dm-hd">
         <button class="sd-dm-ic" data-act="thread-back" aria-label="Back">${I.back}</button>
-        <button class="sd-dm-who" data-act="profile"><span class="sd-dm-av" style="background-image:url('${esc(face(user))}')"></span><span><b>${esc(user)}</b><i>Tap to see profile</i></span></button>
+        <button class="sd-dm-who" data-act="profile"><span class="sd-dm-av" style="background-image:url('${esc(face(user))}')"></span><span><b>${esc(official ? 'Spindeck' : user)}</b><i>${official ? 'Official · updates about your reviews' : 'Tap to see profile'}</i></span></button>
         <span class="sd-dm-ic"></span>
       </header>
       <div class="sd-dm-msgs">
-        <div class="sd-dm-intro"><span class="sd-dm-av big" style="background-image:url('${esc(face(user))}')"></span><b>${esc(user)}</b><i>You're friends on Spindeck</i></div>
+        <div class="sd-dm-intro"><span class="sd-dm-av big" style="background-image:url('${esc(face(user))}')"></span><b>${esc(official ? 'Spindeck' : user)}</b><i>${official ? 'Updates about your reviews' : friends().some(f => f.user === user) ? "You're friends on Spindeck" : 'Interacted with your reviews'}</i></div>
         ${t.map((m, i) => bubbleHtml(m, i, t)).join('')}
       </div>
       <form class="sd-dm-compose">
@@ -399,13 +533,17 @@
     if (user === CUR) markRead(user);
     save();
     if (!OV || user !== CUR) { paintBadge(); return; }
-    const box = OV.querySelector('.sd-dm-msgs');
+    rerenderThread(user);
+    paintInbox();
+  }
+  function rerenderThread(user) {
+    const box = OV && OV.querySelector('.sd-dm-msgs'); if (!box) return;
+    const v = viewOf(user);
     // re-render the messages so the bubble tails regroup
-    box.innerHTML = box.querySelector('.sd-dm-intro').outerHTML + t.map((x, i) => bubbleHtml(x, i, t)).join('');
+    box.innerHTML = box.querySelector('.sd-dm-intro').outerHTML + v.map((x, i) => bubbleHtml(x, i, v)).join('');
     const last = box.lastElementChild; if (last) last.classList.add('is-new');
     tintBentos(box);
     scrollEnd(true);
-    paintInbox();
   }
   function send(user, text, card) {
     buzz();
@@ -420,8 +558,8 @@
         scrollEnd(true);
       }
       typingT = setTimeout(() => {
-        const r = rng(user + ':' + threadOf(user).length);
-        appendMsg(user, { me: false, at: Date.now(), text: REPLIES[Math.floor(r() * REPLIES.length)] });
+        const r = rng(user + ':' + threadOf(user).length), pool = user === OFFICIAL ? OFFICIAL_REPLIES : REPLIES;
+        appendMsg(user, { me: false, at: Date.now(), text: pool[Math.floor(r() * pool.length)] });
       }, 1400);
     }, 700);
   }
@@ -561,6 +699,8 @@
         swipeAlbum(alb.dataset.artist ? { artistOnly: alb.dataset.artist } : { title: alb.dataset.alb, artist: alb.dataset.art, dz: +alb.dataset.dz || 0 });
         return;
       }
+      const ai = e.target.closest('.sd-dm-actimg');
+      if (ai) { openAlbumAny(ai.dataset.alb, ai.dataset.art, 0); return; }
       if (alb && alb.dataset.artist) { openArtistAny(alb.dataset.artist, +alb.dataset.dz || 0); return; }
       if (alb) { openAlbumAny(alb.dataset.alb, alb.dataset.art, +alb.dataset.dz || 0); return; }
       if (a) {
@@ -568,7 +708,12 @@
         if (act === 'close') close();
         else if (act === 'new') show('new');
         else if (act === 'new-back' || act === 'thread-back') { CUR = null; clearTimeout(typingT); show('inbox'); paintInbox(); }
-        else if (act === 'profile' && CUR) { const who = CUR; close(); if (window.openFriendProfile) openFriendProfile(who); }
+        else if (act === 'profile' && CUR && CUR !== OFFICIAL) { const who = CUR; close(); if (window.openFriendProfile) openFriendProfile(who); }
+        else if (act === 'followback' && CUR) {
+          const S = load(); S.followBack = S.followBack || {};
+          S.followBack[CUR] = !S.followBack[CUR]; save(); buzz();
+          OV.querySelectorAll('.sd-dm-followback').forEach(b => { b.classList.toggle('on', !!S.followBack[CUR]); b.textContent = S.followBack[CUR] ? 'Following' : 'Follow back'; });
+        }
         return;
       }
       /* STORIES (12-01, stories.js): a face in the row opens that friend's

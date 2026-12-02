@@ -21,6 +21,51 @@
 
 const PATCH_NOTES = [
   {
+    date: '1 Dec 2026',
+    title: 'Messages, stories and sharing',
+    items: [
+      'Notifications live in Messages now: when someone likes or replies to your review, follows you or likes your story, it shows up in your chat with them.',
+      'Milestones (like a review passing 100 upvotes) come from the official Spindeck chat.',
+      'The bell is gone; this Patch notes button sits in its place.',
+      'Stories: tap Your story in Messages to post an album, an artist or one of your reviews. Repost a friend’s review from their story.',
+      'In a story: tap right for next, left to go back, hold to pause, double-tap to like, swipe down to close.',
+      'Sharing is a full page with a story-sized picture. Post it to Instagram or Tumblr, or save it.',
+      'The album page has a Share button next to Favorite, and your own reviews have a share icon.',
+      'Tap the CD on an album page, or on an album someone sent you, to hear it in Swipe.',
+      'Swipe: search artists, albums and songs. Pick an album to go through that artist’s albums in the order they came out.',
+      'Artist pages have a Preview button that plays through their albums in Swipe.',
+    ],
+  },
+  {
+    date: '30 Nov 2026',
+    title: 'Messages',
+    items: [
+      'The paper plane at the top opens your messages with friends.',
+      'Send an album, an artist or a review to friends from any Share.',
+      'Swipe pulls from all of Deezer now, so it never runs out of albums.',
+      'Trending’s rows (New Releases, Top Albums, Genres) come from Deezer.',
+    ],
+  },
+  {
+    date: '23 Nov 2026',
+    title: 'Artist pages and reviews',
+    items: [
+      'Artist pages list their popular songs with a heart on each; View more opens the full list.',
+      'Your posted reviews open ready to edit; a bar at the top tells you when you have unsaved changes.',
+      'Artist names open the artist page wherever you see them.',
+      'Swipe has one column of buttons: Like · Listened · Later · Reviews · Share.',
+    ],
+  },
+  {
+    date: '9 Nov 2026',
+    title: 'Trending is Swipe',
+    items: [
+      'Trending opens straight into Swipe: one album per screen, its preview playing, swipe for the next.',
+      'Pick genres (or For You) from the button at the top left.',
+      'Lyrics mode shows a song’s lyrics line by line as it plays.',
+    ],
+  },
+  {
     date: '13 Oct 2026',
     title: 'Version 0.20',
     items: [
@@ -151,4 +196,47 @@ const FEEDBACK_TO = '';
     closeAll();
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
+})();
+
+
+/* ══ PATCH NOTES IN THE APP (csharpdeveloper, Eric 12-01: "in the upper left
+   can we have patch notes"). The header's top-left bubble (where the bell
+   was) opens this full page inside the phone screen: every PATCH_NOTES entry,
+   newest first, the newest marked New. A dot on the bubble until you've
+   opened the newest one (`sd-patch-seen`, the sddev: shim prefixes it). */
+(function () {
+  const SEEN = 'sd-patch-seen';
+  const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const newest = () => (PATCH_NOTES[0] || {}).date || '';
+  function paintDot() {
+    let seen = ''; try { seen = localStorage.getItem(SEEN) || ''; } catch (e) {}
+    document.documentElement.classList.toggle('sd-pn-new', seen !== newest());
+  }
+  window.sdPatchOpen = function (btn) {
+    const host = (btn && btn.closest('.app-screen')) || document.querySelector('.app-screen') || document.body;
+    const old = host.querySelector('.sd-pn'); if (old) old.remove();
+    const el = document.createElement('div');
+    el.className = 'sd-pn';
+    el.innerHTML = `
+      <header class="sd-pn-hd">
+        <button class="sd-pn-x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <b>Patch notes</b><span></span>
+      </header>
+      <div class="sd-pn-list">${PATCH_NOTES.map((n, i) => `
+        <section class="sd-pn-entry">
+          <div class="sd-pn-meta"><span>${esc(n.date)}</span>${i === 0 ? '<i>New</i>' : ''}</div>
+          <h3>${esc(n.title)}</h3>
+          <ul>${n.items.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+        </section>`).join('')}
+      </div>`;
+    el.addEventListener('click', e => e.stopPropagation());
+    const close = () => { el.classList.remove('open'); setTimeout(() => el.remove(), 240); };
+    el.querySelector('.sd-pn-x').addEventListener('click', close);
+    host.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('open'));
+    try { localStorage.setItem(SEEN, newest()); } catch (e) {}
+    paintDot();
+    try { if (typeof sdHaptic === 'function') sdHaptic(); } catch (e) {}
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintDot); else paintDot();
 })();

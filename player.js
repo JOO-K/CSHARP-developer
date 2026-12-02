@@ -466,6 +466,7 @@
     if (!P.audio) {
       const el = new Audio();
       el.preload = 'auto';
+      el.crossOrigin = 'anonymous';                   // the wave's analyser needs it (wavebar.js; Deezer sends CORS)
       el.setAttribute('playsinline', '');
       el.addEventListener('ended', nextSong);
       el.addEventListener('playing', () => P.root && P.root.classList.add('is-playing'));
@@ -619,6 +620,7 @@
     if (typeof window.sdQuoteClose === 'function') window.sdQuoteClose();
     const el = audio();                                // unlock audio inside this tap (iOS)
     try { if (typeof silentClipUrl === 'function') { el.src = silentClipUrl(); el.play().catch(() => {}); } } catch (e) {}
+    if (window.sdWaveBar && sdWaveBar.wake) sdWaveBar.wake(el);   // the real levels, built + woken inside the tap
     const root = document.createElement('div');
     root.className = 'cp-root';
     root.innerHTML = shellHtml();
@@ -632,9 +634,11 @@
     host.classList.add('ds-host');
     host.appendChild(root);
     P.root = root;
+    // the wavy scrubber along the bottom, under the nav, like Swipe's (wavebar.js, 12-01)
+    if (window.sdWaveBar) sdWaveBar(root, () => P.audio, { color: () => root.style.getPropertyValue('--ds-star') || '#e8a83c' });
     // the song list is the bottom quarter of the screen (Eric, 11-06)
     // FOUR songs (Eric, 11-06), the last one fading out while more are below
-    root.style.setProperty('--cp-songs-h', 4 * 32 + 'px');
+    root.style.setProperty('--cp-songs-h', 3 * 32 + 'px');   // three rows (12-01): the panel now sits above the nav
     root.querySelector('.ds-tracks').addEventListener('scroll', moreFade, { passive: true });
     P.list = dealList();
     if (!P.list.length) { P.mode = 'all'; P.genres = []; P.list = dealList(); }

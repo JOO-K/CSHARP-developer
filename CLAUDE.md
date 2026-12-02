@@ -91,6 +91,35 @@
 > `.sd-dm-corners` — Listen later + the like heart (album `fav` flag) side by
 > side for an album, the heart alone for an artist, 26px icons. DM album payloads now carry `year`.
 > The DM layer's top is `env(safe-area-inset-top)` (the forced 44px gap is gone).
+> **NOTIFICATIONS ARE MESSAGES (12-01)** — the header bell is gone; its corner
+> is **Patch notes** (`.v3-bubble--notes`, still `.v3-bubble--notif` so the back
+> caret swaps in; `sdPatchOpen` in patchnotes.js renders PATCH_NOTES as a page in
+> the phone; amber dot until the newest is opened, `sd-patch-seen`). Every
+> interaction is an ACTIVITY in that person's chat (dms.js): seeded once from
+> screens.js `ntfItems()` into `sd-dms-v1`.acts (`seedActs`, `actsV`), merged
+> into the thread by time (`viewOf`), counted in unread, filtered by
+> `sdNtfAllowed`. Milestones come from the official chat (`OFFICIAL` =
+> 'spindeck', app icon, no composer, no profile). People who only interacted
+> with you get a chat with no made-up history (`people()` = friends + them).
+> Follow has a Follow back button (`followBack`). Live MOCK reactions:
+> `sdDmActivity(user, act)`, fired by `reactLater` after you post a review
+> (commitLog is wrapped: a like ~8s later, maybe a reply ~20s) or a story
+> (stories.js `add` → "liked your story").
+> Later 12-01: the Spindeck chat is PINNED first in the inbox ("Updates" badge),
+> always there (a welcome message seeds it), and you CAN write to it — it
+> answers from `OFFICIAL_REPLIES`. In Swipe's For You page the Lyrics row is
+> gone for `.ds-gmodes`: round 58px icons, centred, evenly spaced — Lyrics
+> (lips, `sdDoomBeta('qs')`) and Player (turntable, `sdDoomBeta('cp')`, back).
+> **WAVY SCRUBBER EVERYWHERE (12-01)** — `wavebar.js` (`sdWaveBar(root, getAudio,
+> {color})`): Swipe's bottom ribbon + seek strip for any audio element, 26px under
+> the nav. Levels are MEASURED like Swipe's: `sdWaveBar.wake(el)` builds an
+> AnalyserNode route (once per element) and resumes it INSIDE the opening tap
+> (sdCpLaunch / sdQuoteOpen), any tap on the mode re-wakes it; both elements are
+> now `crossOrigin='anonymous'` (without it Web Audio silences Deezer's audio). A
+> seeded wave stands in only if no analyser could be made. Player and Lyrics
+> mount one on open; their old `.cp-prog` / `.qs-prog` are hidden. The
+> Player panel now sits above the nav (`.cp-panel { bottom: 100px }`, three song
+> rows, wiki paragraph two lines).
 > **STORIES (12-01)** — `stories.js` + `stories.css` (load after dms.js). The
 > inbox's faces row is story highlights (`sdStoryRowHtml`, used by dms.js;
 > taps go through `sdStoryTap`): Your story first (+ = add picker), unseen rings
@@ -119,6 +148,52 @@
 > then `sdDoomOpenWith(rec)` (doomscroll.js) goes to Trending and deals the
 > feed with that album FIRST (`DS.lead`, consumed in `build`), preview playing.
 > An artist card plays their most-reviewed shelf album.
+> The ALBUM PAGE's CD does the same (`onCdTap`, app.js: `--album` and not
+> `--artist` → `sdDoomOpenWith(scr._album)`; home's bento and the artist page
+> keep the console).
+> **SWIPE: FOR YOU FULL PAGE + DISCOGRAPHY (12-01)** — the genre sheet is a full
+> page (`.ds-gsheet--page`: back caret · For You · Show everything) with a search
+> box (`sdDoomSearch`: shelf matches at once, Deezer artists + albums after
+> 280ms; results replace the bubbles). An artist → mode **'disco'**
+> (`DS.disco = { name, list }`, `discography()`: Deezer artist/<id>/albums, albums
+> only, deduped by title, oldest first, joined to ARCHIVE); an album → the same
+> list starting at it, later ones next, then the earlier ones. 'disco' is never
+> shuffled, gets no Deezer mix-in and no related-artist `discover()`; the pill
+> reads the artist's name. Picking For You / genres / Show everything leaves it.
+> Later 12-01: an ARTIST row no longer deals straight away — it lists their
+> albums (release order, "‹ Results" back) and the one you tap starts the feed
+> (later ones, then wrapping to the earlier). SONGS are searched too (Deezer
+> search/track): a tap deals that song's album first (a single / EP is fetched
+> and put first) then the discography, and lands on the song (`DS.wantSong` →
+> `DS.landing.id` → `playTrack(i, n, t, songId)`). Discographies are memoised
+> per artist (`DISCO_MEMO`). Result pills name the row's kind (Artist / Song / Album).
+> The ARTIST PAGE gets a preview button, leftmost of preview · share · heart
+> (`.v3-artist-prev`, screens.js; spot rules at the end of app.css, right 86px):
+> `sdArtistPreview` → that artist's discography in Swipe ('disco'), starting on
+> their most-reviewed shelf album; it and `sdDoomOpenWith` share `goWall()`.
+> Its icon is Trending's double music note; all three artist-page buttons carry
+> a label under the icon (`.v3-ap-lbl`: Preview · Share · Favorite, 52px columns
+> at right 110 / 58 / 6, end of app.css). In Swipe's genre page "Everything"
+> is a bubble beside For You (`sdDoomGenreClear`); the header's "Show
+> everything" is gone.
+> **SHARE BUTTONS (12-01)**: the album page's Listened · Listen later · Favorite
+> row ends in **Share** (`.v3-rev-shareopt`, screens.js → `sdShare` 'review',
+> your review of the album); your own split review cards (home, profile, album,
+> artist) get a share icon after the pencil (`shareMine` in `revCardInner`,
+> share.js 'rev' keyed by the card's REV_INDEX key).
+> **FULL-PAGE SHARE (12-01)** — the share sheet is a full page (`.sd-sp`,
+> sharepage.css; `ensureShareSheet` in share.js): blurred cover, close + title,
+> Send to row, the card, then Instagram · Tumblr · Save image (no X, no Copy text). Every
+> album / review / artist share draws `buildStoryCard(spec)` — 1080×1920, the DM
+> story's look: who shared it (face, name, "reviewed / rated · shared by @you"),
+> big score + discs, CD (artist: round photo), title / artist · year, the review
+> on a feathered backing (`scFeather`), then rows, the INTRO's belt-drive mark
+> (SD_INTRO_BELT + three circles, stroked) + `spindeck-wordmark-white.png` lower right;
+> the block shrinks to fit (CD → review lines → rows). Specs: `scReviewSpec`
+> (yours with your song ratings, or someone else's `by`), `scAlbumSpec` (new
+> 'album' kind = the album page's Share: overall score + top songs), and
+> `scArtistSpec` (albums average + up to 5 albums). The old 4:5 builders
+> (buildShareCard / buildReviewCard / buildArtistCard) are unused, kept.
 > **SWIPE = THE WHOLE DEEZER CATALOGUE (11-30)** — every deal also asks Deezer
 > (`pullDeezer`): picked genres' charts, and for For You / Everything Deezer's
 > overall chart + editorial new releases (`DZ_ALL` = `__everything` in the genre
