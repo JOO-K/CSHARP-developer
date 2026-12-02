@@ -135,6 +135,11 @@
 > top-rated song's preview plays; 8s a segment; tap right next / left third
 > back, hold pause, double-tap like, swipe ←/→ person, swipe down close; a
 > friend's footer = reply (→ DM) · like · repost, yours = seen-by · add · delete.
+> **THE DOUBLE CHECK (12-01)**: nothing goes on your story without a preview —
+> `confirmPost(host, item, after)` draws it exactly as the viewer will (bodyHtml,
+> your face, "Preview") with Cancel / Post to story (Repost to story for a
+> repost). The picker, Repost (the story pauses, bit 8) and the share sheet's
+> "Your story" (`sdStoryAdd(card, host, done)`) all go through it.
 > Review first, song reviews under it; a clamped review shows **Read full
 > review** → the app's review sheet (`openReviewSheet`, REV_INDEX key
 > `pin::<album>::<user>` / `mine::<album>`), z-raised over the DM layer, the

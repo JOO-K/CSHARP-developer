@@ -885,11 +885,11 @@ function shareDmRow(ov, job) {
   const sb = box.querySelector('.sd-share-dm-story');
   if (sb) sb.addEventListener('click', () => {
     if (sb.classList.contains('done')) return;
-    const it = sdStoryAdd(job.dm);
-    if (!it) return;
-    sb.classList.add('done'); sb.querySelector('b').textContent = '✓';
-    shareNote(ov, it.by ? 'Reposted to your story.' : 'Added to your story.');
-    if (typeof sdHaptic === 'function') try { sdHaptic(); } catch (e) {}
+    // the story's preview first (stories.js confirmPost): Post marks this done
+    sdStoryAdd(job.dm, ov.closest('.app-screen') || ov.parentNode, it => {
+      sb.classList.add('done'); sb.querySelector('b').textContent = '✓';
+      shareNote(ov, it.by ? 'Reposted to your story.' : 'Added to your story.');
+    });
   });
   box.querySelectorAll('.sd-share-dm-face:not(.sd-share-dm-story)').forEach(b => b.addEventListener('click', () => {
     b.classList.toggle('on');

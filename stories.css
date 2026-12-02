@@ -278,3 +278,20 @@ html.sd-reduce-motion .sd-st-disc { animation: none; }
 .sd-dm .sd-st-x { padding: 7px; }
 .sd-dm .sd-st-hd .sd-st-x { color: #fff; }
 .sd-dm .sd-st-title { text-align: center; }
+
+/* THE DOUBLE CHECK (12-01): the story as it will look, then Cancel / Post.
+   Over whatever opened it — the picker, the share page, a friend's story. */
+.sd-st.sd-st--confirm { z-index: 9800; }
+.sd-st--confirm .sd-st-hd { top: calc(env(safe-area-inset-top) + 14px); }
+.sd-st--confirm .sd-st-stage { top: calc(env(safe-area-inset-top) + 60px); bottom: calc(env(safe-area-inset-bottom) + 92px); }
+.sd-stc-ft {
+  position: absolute; z-index: 3; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 50px);
+  display: flex; gap: 10px;
+}
+.sd-st .sd-stc-btn {
+  flex: 1; height: 46px; border: 0; border-radius: 14px; cursor: pointer; text-align: center; padding: 0;
+  font: 700 15px/1 'DM Sans', sans-serif;
+}
+.sd-st .sd-stc-no { background: rgba(255,255,255,.12); color: #fff; }
+.sd-st .sd-stc-yes { background: #e8a83c; color: #121214; }
+.sd-st .sd-stc-btn:active { transform: scale(.97); }

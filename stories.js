@@ -148,6 +148,7 @@
     return [...m].map(([t, rating]) => ({ title: t, rating }));
   }
   function add(item) {
+    delete item._onCancel;
     const S = load();
     item.id = 'm:' + Date.now() + ':' + Math.floor(Math.random() * 1e4);
     item.at = Date.now(); item.user = 'me';
@@ -158,21 +159,70 @@
     if (OVH) repaintRow(OVH);
     return item;
   }
-  /* the share sheet's "Your story" (share.js): card = the job's dm payload */
-  window.sdStoryAdd = function (card) {
+  function itemFromCard(card) {
     if (!card) return null;
-    if (card.artist) return add({ kind: 'artist', artist: { name: card.artist.name, image: card.artist.image || '' } });
+    if (card.artist) return { kind: 'artist', artist: { name: card.artist.name, image: card.artist.image || '' } };
     const a = card.album; if (!a) return null;
     const ref = albRef(a.title, a.artist, a.image, a.year, a.deezerId);
-    if (a.review && a.review.by) return add({ kind: 'album', album: ref, rating: +a.review.rating || 0, text: a.review.text || '', by: a.review.by });
-    return add({ kind: 'album', album: ref, rating: +a.mine || 0, text: a.text || '', songs: mySongs(a.title, a.artist) });
+    if (a.review && a.review.by) return { kind: 'album', album: ref, rating: +a.review.rating || 0, text: a.review.text || '', by: a.review.by };
+    return { kind: 'album', album: ref, rating: +a.mine || 0, text: a.text || '', songs: mySongs(a.title, a.artist) };
+  }
+  /* the share sheet's "Your story" (share.js): card = the job's dm payload.
+     With a host it shows the preview first and calls done(item) once posted. */
+  window.sdStoryAdd = function (card, host, done) {
+    const item = itemFromCard(card);
+    if (!item) return null;
+    if (!host) return add(item);
+    confirmPost(host, item, it => { if (done) done(it); });
+    return null;
   };
-  function addAlbumOf(title, artist) {
+  function itemAlbumOf(title, artist) {
     const rec = (typeof albumByTitle === 'function' && albumByTitle(title, artist)) || {};
     let d = {}; try { d = logDrafts()['album::' + title + '::' + (artist || '')] || {}; } catch (e) {}
     const snap = d.snap || {};
-    return add({ kind: 'album', album: albRef(title, artist, rec.image || snap.image, rec.year || snap.year, rec.deezerId),
-      rating: +d.rating || 0, text: (d.text || '').trim().slice(0, 400), songs: mySongs(title, artist) });
+    return { kind: 'album', album: albRef(title, artist, rec.image || snap.image, rec.year || snap.year, rec.deezerId),
+      rating: +d.rating || 0, text: (d.text || '').trim().slice(0, 400), songs: mySongs(title, artist) };
+  }
+
+  /* THE DOUBLE CHECK (csharpdeveloper, Eric 12-01: "a double check system when
+     u want to add to your story where it asks after showing you what your story
+     would look like if u want to post it"). Every way in — the picker, the
+     share sheet's Your story, Repost — opens this first: the story exactly as
+     the viewer will draw it (bodyHtml), your face up top, then Cancel / Post to
+     story. Cancel leaves you where you were. */
+  function confirmPost(host, item, after) {
+    const old = host.querySelector('.sd-st--confirm'); if (old) old.remove();
+    const el = document.createElement('div');
+    el.className = 'sd-st sd-st--confirm';
+    const img = item.kind === 'artist' ? item.artist.image : item.album.image;
+    el.innerHTML = `
+      <div class="sd-st-bg"></div>
+      <header class="sd-st-hd"><span class="sd-st-av"></span><span class="sd-st-who"><b>Your story</b><i>Preview</i></span><button class="sd-st-x" data-c="no" aria-label="Cancel">${IC.x}</button></header>
+      <div class="sd-st-stage">${bodyHtml(item, 'me')}</div>
+      <footer class="sd-stc-ft">
+        <button class="sd-stc-btn sd-stc-no" data-c="no">Cancel</button>
+        <button class="sd-stc-btn sd-stc-yes" data-c="yes">${item.by ? 'Repost to story' : 'Post to story'}</button>
+      </footer>`;
+    el.querySelector('.sd-st-av').style.backgroundImage = `url("${myFace()}")`;
+    el.querySelector('.sd-st-bg').style.backgroundImage = img ? `url("${String(img).replace(/\/(\d+)x-/, '/250x250-').replace(/"/g, '%22')}")` : '';
+    try { if (img && typeof computeAlbumColors === 'function') computeAlbumColors(img).then(c => { if (c && c.box1color) el.style.setProperty('--st-acc', c.box1color); }).catch(() => {}); } catch (e) {}
+    // a repost's song ratings come with the tracklist (seeded like the viewer's)
+    if (item.kind === 'album' && !item.songs && typeof window.sdDzTracks === 'function') {
+      window.sdDzTracks(albumRec(item)).then(list => {
+        item.songs = list ? seedSongs(item, list) : [];
+        const box = el.querySelector('.sd-st-songbox'); if (box) box.innerHTML = songsHtml(item);
+      }).catch(() => { item.songs = []; });
+    }
+    const shut = () => { el.classList.remove('open'); setTimeout(() => el.remove(), 220); };
+    el.addEventListener('click', e => {
+      e.stopPropagation();
+      const b = e.target.closest('[data-c]'); if (!b) return;
+      if (b.dataset.c === 'yes') { const it = add(item); buzz(); shut(); if (after) after(it); }
+      else { shut(); if (item._onCancel) item._onCancel(); }
+    });
+    host.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('open'));
+    buzz();
   }
 
   /* ── the picker: what to add (your reviews · albums · artists) ── */
@@ -216,13 +266,12 @@
       e.stopPropagation();
       if (e.target.closest('[data-pick="close"]')) { closePicker(pk); return; }
       const r = e.target.closest('.sd-st-prow'); if (!r) return;
+      let item;
       if (r.dataset.pk === 'artist') {
         const a = r.dataset.a;
-        add({ kind: 'artist', artist: { name: a, image: (window.ARTIST_IMG && ARTIST_IMG[a]) || ((window.ARCHIVE || []).find(x => x.artist === a) || {}).image || '' } });
-      } else addAlbumOf(r.dataset.t, r.dataset.a);
-      buzz();
-      closePicker(pk);
-      toast(host, 'Added to your story');
+        item = { kind: 'artist', artist: { name: a, image: (window.ARTIST_IMG && ARTIST_IMG[a]) || ((window.ARCHIVE || []).find(x => x.artist === a) || {}).image || '' } };
+      } else item = itemAlbumOf(r.dataset.t, r.dataset.a);
+      confirmPost(host, item, () => { closePicker(pk); toast(host, 'Added to your story'); });
     });
     requestAnimationFrame(() => pk.classList.add('open'));
   }
@@ -529,8 +578,10 @@
         if (on) S.liked[it.id] = true; else delete S.liked[it.id];
         save(); b.classList.toggle('on', on); buzz();
       } else if (b.dataset.f === 'repost') {
-        add({ kind: 'album', album: Object.assign({}, it.album), rating: it.rating || 0, text: it.text || '', by: it.by || it.user, songs: it.songs ? it.songs.slice() : null });
-        buzz(); toast(host, 'Reposted to your story');
+        const item = { kind: 'album', album: Object.assign({}, it.album), rating: it.rating || 0, text: it.text || '', by: it.by || it.user, songs: it.songs ? it.songs.slice() : null };
+        pause(true, 8);
+        item._onCancel = () => pause(false, 8);
+        confirmPost(V.el, item, () => { pause(false, 8); toast(host, 'Reposted to your story'); });
       } else if (b.dataset.f === 'add') {
         closeViewer(true); openPicker(host);
       } else if (b.dataset.f === 'del') {
