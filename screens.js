@@ -571,9 +571,9 @@ function homeShellHtml(light, coversUp, cls) {
             <button class="wall2-cat v3-feed-tab" data-tab="friends" onclick="event.stopPropagation(); pickFeedTab(this)">Friends</button>
             <button class="wall2-cat v3-feed-tab" data-tab="popular" onclick="event.stopPropagation(); pickFeedTab(this)">Popular</button>
             <button class="wall2-cat v3-feed-tab" data-tab="you" onclick="event.stopPropagation(); pickFeedTab(this)">Your reviews</button>
-            <!-- 2026-10-12: a placeholder, coming soon — disabled, no data-tab, so
-                 pickFeedTab / paintFeedTabs never touch it. -->
-            <button class="wall2-cat v3-feed-tab--soon" disabled aria-disabled="true" title="Coming soon">Live</button>
+            <!-- LIVE (csharpdeveloper, Eric 12-01): no longer a placeholder — the
+                 latest HÖR BERLIN set (liveFeedHtml, app.js). -->
+            <button class="wall2-cat v3-feed-tab" data-tab="live" onclick="event.stopPropagation(); pickFeedTab(this)">Live</button>
           </div>
 
           <!-- SCROLL: activity feed — notification-style rows, filled by

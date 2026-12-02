@@ -1084,8 +1084,9 @@ async function buildStoryCard(spec) {
   const mine = spec.rating > 0, val = mine ? spec.rating : (spec.avg || 0);
   g.font = '800 156px ' + SC_MAIN;
   const num = val ? val.toFixed(1) : '–', nw = g.measureText(num).width;
-  const l1 = mine ? '@' + spec.who.name : (isA ? 'Artist' : 'Average');
-  const l2 = mine ? (spec.avg ? 'avg ' + spec.avg.toFixed(1) : 'rating') : (spec.avgLine || '');
+  const T = (window.sdT || ((k, e) => e != null ? e : k));
+  const l1 = mine ? '@' + spec.who.name : (isA ? T('Artist') : T('Average'));
+  const l2 = mine ? (spec.avg ? T('avg', 'avg') + ' ' + spec.avg.toFixed(1) : T('rating', 'rating')) : (spec.avgLine || '');
   g.font = '700 34px ' + SC_MAIN; const w1 = g.measureText(l1).width;
   g.font = '400 28px ' + SC_MAIN; const w2 = g.measureText(l2).width;
   const sw = Math.min(380, Math.max(w1, w2)), gx = CX - (nw + 24 + sw) / 2, base = y + 130;
@@ -1121,7 +1122,7 @@ async function buildStoryCard(spec) {
   g.font = '700 62px ' + SC_MAIN; g.fillStyle = INK;
   titleLines.forEach(t => { y += 72; g.fillText(t, CX, y - 14); });
   g.font = '400 38px ' + SC_MAIN; g.fillStyle = DIM;
-  y += 50; g.fillText(scEllipsis(g, isA ? 'Artist' : (spec.artist || '') + (spec.year ? '  ·  ' + spec.year : ''), TW), CX, y - 6);
+  y += 50; g.fillText(scEllipsis(g, isA ? T('Artist') : (spec.artist || '') + (spec.year ? '  ·  ' + spec.year : ''), TW), CX, y - 6);
   y += 4;
 
   // ── the review, on a feathered backing
@@ -1139,7 +1140,7 @@ async function buildStoryCard(spec) {
     y += 44;
     g.textAlign = 'left'; g.font = '700 26px ' + SC_MAIN; g.fillStyle = DIM;
     try { g.letterSpacing = '3px'; } catch (e) {}
-    g.fillText((spec.rowsLabel || 'Songs').toUpperCase(), M, y + 30);
+    g.fillText(T(spec.rowsLabel || 'Songs').toUpperCase(), M, y + 30);
     try { g.letterSpacing = '0px'; } catch (e) {}
     y += 52;
     spec.rows.slice(0, rowMax).forEach((r, i) => {
@@ -1210,8 +1211,9 @@ function scYou() { const P = window.PROFILE || {}; return { name: P.handle || 'y
 async function scReviewSpec(album, review) {
   if (!(review.rating > 0) && !(review.text || '').trim()) return scAlbumSpec(album);
   const you = scYou(), by = review.by;
-  const did = (review.text || '').trim() ? 'reviewed' : 'rated';
-  const who = by ? { name: by, face: review.face || (typeof feedFace === 'function' ? feedFace(by) : ''), sub: did + ' · shared by @' + you.name }
+  const T = (window.sdT || ((k, e) => e != null ? e : k));
+  const did = (review.text || '').trim() ? T('reviewed') : T('rated');
+  const who = by ? { name: by, face: review.face || (typeof feedFace === 'function' ? feedFace(by) : ''), sub: did + ' · ' + T('shared by', 'shared by') + ' @' + you.name }
                  : { name: you.name, face: you.face, sub: did };
   let rows = [];
   if (!by) {
@@ -1227,24 +1229,27 @@ async function scReviewSpec(album, review) {
     rating: +review.rating || 0, avg: +album.rating || 0, text: review.text || '', rows, rowsLabel: 'Song reviews' };
 }
 // the album as it stands: the overall score and its top songs
+const scKo = n => n >= 1e4 ? (n / 1e4).toFixed(n < 1e5 ? 1 : 0).replace(/\.0$/, '') + '만' : Math.round(n).toLocaleString('ko-KR');
 async function scAlbumSpec(album) {
+  const T = (window.sdT || ((k, e) => e != null ? e : k));
   const list = await scTracks(album, 2500);
   const agg = typeof songsFor === 'function' ? songsFor(album) : [];
   const rows = (list || []).slice().sort((a, b) => (b.rank || 0) - (a.rank || 0)).slice(0, 5)
     .map(t => ({ n: t.pos, title: t.title, rating: (agg[t.n] || {}).rating || 4 }));
   const you = scYou();
   return { kind: 'album', image: album.image, title: album.album, artist: album.artist, year: album.year,
-    who: { name: you.name, face: you.face, sub: 'shared an album' }, rating: 0, avg: +album.rating || 0,
-    avgLine: album.reviewCount ? scK(album.reviewCount) + ' ratings' : 'community', rows, rowsLabel: 'Top songs' };
+    who: { name: you.name, face: you.face, sub: T('shared an album') }, rating: 0, avg: +album.rating || 0,
+    avgLine: album.reviewCount ? ((window.sdLang && sdLang.get() === 'ko') ? '평가 ' + scKo(album.reviewCount) + '개' : scK(album.reviewCount) + ' ratings') : T('community'), rows, rowsLabel: 'Top songs' };
 }
 // an artist: the average of their albums, several of them listed
 function scArtistSpec(name, image) {
+  const T = (window.sdT || ((k, e) => e != null ? e : k));
   const albs = (window.ARCHIVE || []).filter(a => a.artist === name);
   const rated = albs.filter(a => +a.rating > 0);
   const avg = rated.length ? rated.reduce((s, a) => s + +a.rating, 0) / rated.length : 0;
   const you = scYou();
-  return { kind: 'artist', image, title: name, who: { name: you.name, face: you.face, sub: 'shared an artist' },
-    rating: 0, avg, avgLine: albs.length + ' album' + (albs.length === 1 ? '' : 's'),
+  return { kind: 'artist', image, title: name, who: { name: you.name, face: you.face, sub: T('shared an artist') },
+    rating: 0, avg, avgLine: (window.sdLang && sdLang.get() === 'ko') ? '앨범 ' + albs.length + '개' : albs.length + ' album' + (albs.length === 1 ? '' : 's'),
     rows: albs.slice().sort((a, b) => (b.reviewCount || 0) - (a.reviewCount || 0)).slice(0, 5)
       .map(a => ({ title: a.album, sub: String(a.year || ''), rating: +a.rating || 0, image: a.image })), rowsLabel: 'Albums' };
 }

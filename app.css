@@ -47,7 +47,7 @@
 
 /* ── Theme scopes for the older .app-screen pages (auth / onboarding / song) ──
    Re-point the palette tokens to the current Spindeck dark (#111116) and light
-   (#f0ece3) themes so those screens render as a Float·Dark / Float·Light pair,
+   (#e4ddd0) themes so those screens render as a Float·Dark / Float·Light pair,
    matching Home / Wall / Playlists. All their components already read these
    vars, so overriding them here is enough. */
 .app-screen.sd-theme-dark {
@@ -66,10 +66,10 @@
    translucent off-white is invisible on cream). */
 .app-screen.sd-theme-light .chip.selected { background: rgba(168,116,42,0.10); }
 .app-screen.sd-theme-light {
-  --bg:       #f0ece3;
-  --bg2:      #ece7dc;
-  --surface:  #ffffff;
-  --surface2: #e7e0d3;
+  --bg:       #e4ddd0;
+  --bg2:      #e0d9cb;
+  --surface:  #eee8dd;
+  --surface2: #dbd3c5;
   --border:   rgba(26,18,8,0.14);
   --text:     #1a1208;
   --text2:    rgba(26,18,8,0.55);
@@ -2198,7 +2198,7 @@ html.sd-reduce-motion .s-auth .auth-appname { animation: none; opacity: 1; }
 
 /* ── Light theme tokens ── */
 .s-home-v2--light {
-  background: #f0ece3;
+  background: #e4ddd0;
   color: #1a1714;
   --v2-surface: #ffffff;
   --v2-text: #1a1714;
@@ -3414,8 +3414,8 @@ body.sd-skin-furry .v3-skin--furry { display: block; }
 .s-home-v3:not(.s-home-v3--left) .v3-skin-front { transform: scaleX(-1); }
 .v3-skin-outer { fill: var(--v3-box1-color, #3a1e2e); }
 .v3-skin-inner { fill: color-mix(in srgb, var(--v3-box1-color, #3a1e2e) 75%, #fff); }
-.s-home-v3--light .v3-skin-outer { fill: var(--v3-box1-color, #f0ece3); }
-.s-home-v3--light .v3-skin-inner { fill: color-mix(in srgb, var(--v3-box1-color, #f0ece3) 75%, #fff); }
+.s-home-v3--light .v3-skin-outer { fill: var(--v3-box1-color, #e4ddd0); }
+.s-home-v3--light .v3-skin-inner { fill: color-mix(in srgb, var(--v3-box1-color, #e4ddd0) 75%, #fff); }
 /* The shop tile's preview: the ears, cropped to the field. */
 /* Furry's tile in the shop's Themes shelf (it was `.shop-field--skin`, a row
    of its own, until 2026-09-17): the ears on the theme's swatch. */
@@ -3454,7 +3454,7 @@ body.sd-skin-furry .v3-body { padding-top: 40px; }
 }
 .v3-bg-fill path { stroke: none; }
 .s-home-v3--light .v3-bg-fill {
-  color: var(--v3-box1-color, #f0ece3);   /* procedural light tint (falls back to cream) */
+  color: var(--v3-box1-color, #e4ddd0);   /* procedural light tint (falls back to cream) */
   filter:
     drop-shadow(0 8px 16px rgba(30,20,10,0.18))
     drop-shadow(0 20px 40px rgba(30,20,10,0.26));
@@ -4515,7 +4515,7 @@ body.sd-skin-furry .v3-body { padding-top: 40px; }
 
 /* Flood: screen bg becomes the bento color; the bento melts into it */
 .s-home-v3--review { background: var(--v3-box1-color, #241820); }
-.s-home-v3--light.s-home-v3--review { background: var(--v3-box1-color, #f0ece3); }
+.s-home-v3--light.s-home-v3--review { background: var(--v3-box1-color, #e4ddd0); }
 .v3-bg-fill { transition: filter 0.35s ease; }
 .s-home-v3--review .v3-bg-fill { filter: none; }
 
@@ -4657,7 +4657,7 @@ body.sd-skin-furry .v3-body { padding-top: 40px; }
 .s-home-v3--review.s-home-v3--album.s-home-v3--artist .v3-artist-fav:hover { filter: brightness(1.14); }
 .s-home-v3--review.s-home-v3--album.s-home-v3--artist .v3-artist-fav.on { color: #ff5c8a; }
 .s-home-v3--light.s-home-v3--review.s-home-v3--album.s-home-v3--artist .v3-artist-fav {
-  background: #f0ece3;
+  background: #e4ddd0;
   box-shadow: -4px -4px 8px 0 #d8d2c8, 4px 4px 6px -1px rgba(116,150,179,0.27);
   color: rgba(26,18,8,0.6);
 }
@@ -4793,7 +4793,7 @@ body.sd-skin-furry .v3-body { padding-top: 40px; }
 }
 /* Artist page uses the default theme background, not the album's procedural color */
 .s-home-v3--review.s-home-v3--artist { background: #111116; }
-.s-home-v3--light.s-home-v3--review.s-home-v3--artist { background: #f0ece3; }
+.s-home-v3--light.s-home-v3--review.s-home-v3--artist { background: #e4ddd0; }
 .s-home-v3--artist .v3-bg-fill { display: none; }
 /* 0.12 (2026-10-02): the album page keeps the theme background too — no more
    flood from the cover behind the page (Eric). The flood is the cover-derived
@@ -4809,7 +4809,7 @@ body.sd-skin-furry .v3-body { padding-top: 40px; }
    2026-10-14 — it used to stay dark). The artist page's `--light.--artist`
    re-inks are scoped `--light.--album` now, so they cover both; the album-only
    bits are re-inked in the ALBUM PAGE, LIGHT block at the end of the file. */
-.s-home-v3--light.s-home-v3--review.s-home-v3--album { --v3-box1-color: #f0ece3 !important; background: #f0ece3; }
+.s-home-v3--light.s-home-v3--review.s-home-v3--album { --v3-box1-color: #e4ddd0 !important; background: #e4ddd0; }
 /* 0.12 (2026-10-02): ONE YELLOW on the album page (Eric) — the histogram
    bars, the discs and every rating read the house gold instead of the
    cover-derived colour. applyColorVars sets --v3-star / --v3-accent INLINE,
@@ -5757,7 +5757,7 @@ body.sd-return .s-home-v3--review .v3-body { animation: rvpIn .34s ease-out back
 /* 2026-09-25: the page wears the REVIEW SHEET's look (Eric), so it is the
    screen's own background in both themes — cream in light, with the light
    theme's dark ink — not the album flood, and nothing below re-inks it. */
-:is(.s-rvp, .s-home-v3--rvp).s-home-v3--light { background: var(--sd-bg, #f0ece3); color: #1a1208; }
+:is(.s-rvp, .s-home-v3--rvp).s-home-v3--light { background: var(--sd-bg, #e4ddd0); color: #1a1208; }
 .s-home-v3--rvp .v3-body { background: var(--sd-bg, #111116); }   /* in place on the album page: the body covers the flood */
 /* …and re-ink what the light theme darkened, since the page is dark in both
    themes: the shell's inherited ink, the header's masked logo and bubbles,
@@ -6553,7 +6553,7 @@ body.sd-return .s-home-v3--review .v3-body { animation: rvpIn .34s ease-out back
 
 /* ── v3 Light theme overrides (s-home-v3--light) ──────────── */
 .s-home-v3--light {
-  background: var(--sd-bg, #f0ece3);
+  background: var(--sd-bg, #e4ddd0);
   color: #1a1208;
   --text3: rgba(26,18,8,0.15);
 }
@@ -6587,9 +6587,9 @@ body.sd-return .s-home-v3--review .v3-body { animation: rvpIn .34s ease-out back
    text stays the dark-theme off-white in light mode too (inherits the base .v3-blue-* rules).
    Only the feed BELOW the bento keeps black light-theme text. */
 /* CD hole - light */
-.s-home-v3--light .v3-cd-hole { background: #f0ece3; }
+.s-home-v3--light .v3-cd-hole { background: #e4ddd0; }
 .s-home-v3--light .v3-search-pill {
-  background: #f0ece3;
+  background: #e4ddd0;
   box-shadow: -4px -4px 8px 0 #d8d2c8, 4px 4px 6px -1px rgba(116,150,179,0.27);
   color: rgba(26,18,8,0.6);
 }
@@ -7108,7 +7108,7 @@ body.sd-return .s-home-v3--review .v3-body { animation: rvpIn .34s ease-out back
 
 /* ── Light theme — the sheet goes light with the shell it is mounted in ──
    The sheet is a child of the .app-screen that opened it, so the light shell's
-   class is an ancestor and one override block re-inks it. The page is #f0ece3;
+   class is an ancestor and one override block re-inks it. The page is #e4ddd0;
    the sheet is a shade lighter than the page for the same reason the dark
    sheet (#1c1c22) is a shade lighter than the dark page (#111116). Anything
    that already reads a --sd-* token (the Share pill) needs nothing here. */
@@ -7386,7 +7386,7 @@ body.sd-return .s-home-v3--review .v3-body { animation: rvpIn .34s ease-out back
 .s-home-v3--light .wall2-title  { color: #1a1208; }
 .s-home-v3--light .wall2-sub    { color: rgba(26,18,8,0.4); }
 .s-home-v3--light .wall2-cat {
-  background: #f0ece3;
+  background: #e4ddd0;
   border: none;
   box-shadow: -4px -4px 8px 0 #d8d2c8, 4px 4px 6px -1px rgba(116,150,179,0.27);
   color: rgba(26,18,8,0.6);
@@ -7449,7 +7449,7 @@ body.sd-return .s-home-v3--review .v3-body { animation: rvpIn .34s ease-out back
 .pl2-discover:hover { background: #17171d; }
 .pl2-discover.active { background: var(--star); color: #16130d; box-shadow: 4px 4px 6px -1px rgba(0,0,0,0.5); }
 .s-home-v3--light .pl2-discover {
-  background: #f0ece3;
+  background: #e4ddd0;
   box-shadow: -4px -4px 8px 0 #d8d2c8, 4px 4px 6px -1px rgba(116,150,179,0.27);
   color: rgba(26,18,8,0.6);
 }
@@ -7469,7 +7469,7 @@ body.sd-return .s-home-v3--review .v3-body { animation: rvpIn .34s ease-out back
 .pl2-add:hover { background: #17171d; }
 .pl2-add svg { width: 14px; height: 14px; }
 .s-home-v3--light .pl2-add {
-  background: #f0ece3;
+  background: #e4ddd0;
   box-shadow: -4px -4px 8px 0 #d8d2c8, 4px 4px 6px -1px rgba(116,150,179,0.27);
   color: rgba(26,18,8,0.6);
 }
@@ -7831,7 +7831,7 @@ body.sd-return .s-home-v3--review .v3-body { animation: rvpIn .34s ease-out back
 .s-home-v3--light .pl2-score { color: rgba(26,18,8,0.55); }
 .s-home-v3--light .pl2-artist,
 .s-home-v3--light .pl2-song { border-bottom-color: rgba(26,18,8,0.08); }
-.s-home-v3--light .pl2-genre-cover { border-color: #f0ece3; box-shadow: 0 3px 8px rgba(30,20,10,0.2); }
+.s-home-v3--light .pl2-genre-cover { border-color: #e4ddd0; box-shadow: 0 3px 8px rgba(30,20,10,0.2); }
 .s-home-v3--light .pl2-artist-av,
 .s-home-v3--light .pl2-song-art { box-shadow: 0 2px 6px rgba(30,20,10,0.2); }
 
@@ -8010,7 +8010,7 @@ body.sd-return .s-home-v3--review .v3-body { animation: rvpIn .34s ease-out back
 
 /* Playlist page — light theme */
 .s-home-v3--light .plp-back-pill {
-  background: #f0ece3;
+  background: #e4ddd0;
   box-shadow: -4px -4px 8px 0 #d8d2c8, 4px 4px 6px -1px rgba(116,150,179,0.27);
 }
 .s-home-v3--light .plp-back-pill:hover { background: #f4f0e8; }
@@ -8481,13 +8481,13 @@ body.sd-return .s-home-v3--review .v3-body { animation: rvpIn .34s ease-out back
 }
 
 /* Search overlay — light theme */
-.sds-overlay--light { background: #f0ece3; }
+.sds-overlay--light { background: #e4ddd0; }
 .sds-overlay--light .sds-back { color: rgba(26,18,8,0.75); }
 .sds-overlay--light .sds-inputwrap { background: rgba(26,18,8,0.05); box-shadow: inset 0 0 0 1px rgba(26,18,8,0.1); }
 .sds-overlay--light .sds-input-ico { color: rgba(26,18,8,0.45); }
 .sds-overlay--light .sds-input { color: #1a1208; }
 .sds-overlay--light .sds-input::placeholder { color: rgba(26,18,8,0.4); }
-.sds-overlay--light .sds-clear { background: rgba(26,18,8,0.28); color: #f0ece3; }
+.sds-overlay--light .sds-clear { background: rgba(26,18,8,0.28); color: #e4ddd0; }
 .sds-overlay--light .sds-tabs { border-bottom-color: rgba(26,18,8,0.1); }
 .sds-overlay--light .sds-tab { color: rgba(26,18,8,0.45); }
 .sds-overlay--light .sds-tab.active { color: #1a1208; }
@@ -9613,7 +9613,7 @@ body.sd-return .s-home-v3--review .v3-body { animation: rvpIn .34s ease-out back
   --pf-border: rgba(26,18,8,0.14);
   --pf-edge:   rgba(120,102,72,0.35);
   --pf-face:   #d6cdb8;
-  --pf-slot:   #f0ece3;                       /* username pill = screen bg */
+  --pf-slot:   #e4ddd0;                       /* username pill = screen bg */
   --pf-slot-ink:  #111114;                    /* username text (black on light) */
   --pf-slot-ink2: rgba(0,0,0,0.5);
 }
@@ -10738,7 +10738,7 @@ body.sd-return .s-home-v3--review .v3-body { animation: rvpIn .34s ease-out back
 /* Scoped to `.s-home-v3` rather than just the two screens that started with it:
    the home activity feed reuses the `.ntf-*` row, so the whole home shell needs
    the tokens. `--sd-bg` is already exactly the home shell's own background in
-   both themes (#111116 / #f0ece3), which is what lets the badge's punch-through
+   both themes (#111116 / #e4ddd0), which is what lets the badge's punch-through
    ring read as a clean cut-out on all three screens.
    `.s-ntf` / `.s-set` are themselves `.s-home-v3`, so they are kept only to hold
    the more specific light block below. */
@@ -10758,7 +10758,7 @@ body.sd-return .s-home-v3--review .v3-body { animation: rvpIn .34s ease-out back
   --sd-pill-hi: rgba(255,255,255,0.16);
 }
 .s-home-v3--light, .s-ntf.s-home-v3--light, .s-set.s-home-v3--light {
-  --sd-bg:      #f0ece3;
+  --sd-bg:      #e4ddd0;
   --sd-ink:     #1a1208;
   --sd-ink2:    rgba(26,18,8,0.55);
   --sd-ink3:    rgba(26,18,8,0.34);
@@ -12262,7 +12262,7 @@ body.sd-pro .shop-tile--event.is-pro .shop-ev-art { filter: none; opacity: 1; }
    the whole shell drops the album flood — header included — for the screen's
    own background, in both themes. (0,2,0) beats the flood's (0,1,0). */
 .s-home-v3.s-home-v3--rvp { background: var(--sd-bg, #111116); }
-.s-home-v3--light.s-home-v3--rvp { background: var(--sd-bg, #f0ece3); }
+.s-home-v3--light.s-home-v3--rvp { background: var(--sd-bg, #e4ddd0); }
 
 /* ══════════════════════════════════════════════════════════════════════════
    THE REVIEW POPUP AND THE REVIEW PAGE: EDGE TO EDGE, NO SIDE GAPS (Eric,
@@ -12291,7 +12291,7 @@ body.sd-pro .shop-tile--event.is-pro .shop-ev-art { filter: none; opacity: 1; }
   padding: 12px 12px 14px;
   box-shadow: 0 -1px 0 var(--sd-line, rgba(232,226,214,0.09)), 0 -18px 48px rgba(0,0,0,0.45);
 }
-.s-home-v3--light .sd-log-sheet { background: var(--sd-bg, #f0ece3); box-shadow: 0 -1px 0 var(--sd-line, rgba(26,18,8,0.1)), 0 -18px 48px rgba(0,0,0,0.18); }
+.s-home-v3--light .sd-log-sheet { background: var(--sd-bg, #e4ddd0); box-shadow: 0 -1px 0 var(--sd-line, rgba(26,18,8,0.1)), 0 -18px 48px rgba(0,0,0,0.18); }
 
 /* ══════════════════════════════════════════════════════════════════════════
    THE WRITE-A-REVIEW SHEET, 2026-09-25 (Eric):
@@ -12674,7 +12674,7 @@ body.sd-pro .shop-tile--event.is-pro .shop-ev-art { filter: none; opacity: 1; }
 }
 .v3-nav-item--add .v3-nav-add svg { width: 17px; height: 17px; }
 .v3-nav-item--add.is-on .v3-nav-add svg { rotate: 45deg; }
-.s-home-v3--light .v3-nav-add { background: #1a1208; color: #f0ece3; }
+.s-home-v3--light .v3-nav-add { background: #1a1208; color: #e4ddd0; }
 /* The overlay in review mode: a heading, no tabs, and a "Review" tag on
    every row so it is plain what a tap will do. */
 .sds-mode { display: none; }
@@ -13098,7 +13098,7 @@ body.sd-return .s-home-v3--review .v3-body,
 .sd-log-sheet.is-locked .sd-log-stars-track,
 .sd-log-sheet.is-locked .sd-log-song > :not(.sd-log-song-cmt) { opacity: .72; }   /* rows, not the song threads (0.20) */   /* not .sd-log-opts — the toggles stay live (0.20) */
 .sd-log-sheet.is-locked .sd-log-write { opacity: .82; cursor: default; }
-.s-home-v3--light .sd-log-savebar { background: linear-gradient(to bottom, transparent, var(--sd-bg, #f0ece3) 34%); }
+.s-home-v3--light .sd-log-savebar { background: linear-gradient(to bottom, transparent, var(--sd-bg, #e4ddd0) 34%); }
 .s-home-v3--light .sd-log-delbtn { color: #c93b3b; border-color: rgba(201,59,59,0.32); }
 .s-home-v3--light .sd-log-delbtn:hover { background: rgba(201,59,59,0.08); border-color: rgba(201,59,59,0.55); }
 
@@ -13718,7 +13718,7 @@ html.sd-reduce-motion *, html.sd-reduce-motion *::before, html.sd-reduce-motion 
   animation: wgIn .28s cubic-bezier(.2, 0, 0, 1);
 }
 .wg-sheet.sd-theme-light {
-  --bg: #f0ece3; --bg2: #ece7dc; --surface: #ffffff; --surface2: #e7e0d3;
+  --bg: #e4ddd0; --bg2: #e0d9cb; --surface: #eee8dd; --surface2: #dbd3c5;
   --border: rgba(26,18,8,0.14); --text: #1a1208;
   --text2: rgba(26,18,8,0.55); --text3: rgba(26,18,8,0.32);
   --accent: #a8742a; --accent2: #8a5f1f;
@@ -14046,7 +14046,7 @@ html.sd-reduce-motion *, html.sd-reduce-motion *::before, html.sd-reduce-motion 
 .sds-discs .sds-disc:nth-child(5) { z-index: 1; }
 .sds-fsheet .sds-discs .sds-disc { margin-left: -4px; box-shadow: 0 0 0 1.5px #1b1b21; }
 .sds-fsheet .sds-discs .sds-disc:first-child { margin-left: 0; }
-.sds-overlay--light .sds-discs .sds-disc { box-shadow: 0 0 0 1.5px #f0ece3; }
+.sds-overlay--light .sds-discs .sds-disc { box-shadow: 0 0 0 1.5px #e4ddd0; }
 .sds-overlay--light .sds-fsheet .sds-discs .sds-disc { box-shadow: 0 0 0 1.5px #f7f3eb; }
 .sds-disc {
   width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0;
@@ -14114,12 +14114,12 @@ html.sd-reduce-motion *, html.sd-reduce-motion *::before, html.sd-reduce-motion 
 .sds-overlay--light .sds-lcard-s, .sds-overlay--light .sds-fcard-s, .sds-overlay--light .sds-fsheet-ttl span { color: rgba(26,18,8,0.55); }
 .sds-overlay--light .sds-fsheet-main span { color: rgba(26,18,8,0.65); }
 .sds-overlay--light .sds-lcard-tag { color: #b5651d; }
-.sds-overlay--light .sds-fface { box-shadow: 0 0 0 2px #f0ece3; }
+.sds-overlay--light .sds-fface { box-shadow: 0 0 0 2px #e4ddd0; }
 .sds-overlay--light .sds-fface--more { background: #ddd6c8; color: #1a1208; }
 .sds-overlay--light .sds-fsheet-panel { background: #f7f3eb; }
 .sds-overlay--light .sds-fsheet-hd { border-bottom-color: rgba(26,18,8,0.08); }
 .sds-overlay--light .sds-disc { background:
-    radial-gradient(circle, #f0ece3 0 18%, transparent 20% 46%, rgba(0,0,0,.12) 48% 52%, transparent 54%),
+    radial-gradient(circle, #e4ddd0 0 18%, transparent 20% 46%, rgba(0,0,0,.12) 48% 52%, transparent 54%),
     linear-gradient(90deg, #b5651d var(--p), rgba(26,18,8,0.14) var(--p)); }
 .sds-overlay--light .sds-fsheet .sds-disc { background:
     radial-gradient(circle, #f7f3eb 0 18%, transparent 20% 46%, rgba(0,0,0,.12) 48% 52%, transparent 54%),
@@ -14172,7 +14172,7 @@ html.sd-reduce-motion *, html.sd-reduce-motion *::before, html.sd-reduce-motion 
 .sds-wcap-r b { font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -.02em; color: #e8e2d6; }
 .sds-overlay--light .sds-wtog { background: rgba(26,18,8,.07); }
 .sds-overlay--light .sds-wtog-b { color: rgba(26,18,8,.6); }
-.sds-overlay--light .sds-wtog-b.on { background: #1a1208; color: #f0ece3; }
+.sds-overlay--light .sds-wtog-b.on { background: #1a1208; color: #e4ddd0; }
 .sds-overlay--light .sds-wcap-t, .sds-overlay--light .sds-wcap-r b { color: #1a1208; }
 .sds-overlay--light .sds-wcap-s { color: rgba(26,18,8,.55); }
 
@@ -14816,3 +14816,45 @@ html.sd-reduce-motion .v3-bottom-nav.is-quick .v3-nav-dots i { animation: none; 
 }
 .s-home-v3--artist .v3-artist-fav.on .v3-ap-lbl { color: #ff5c8a; }
 .s-home-v3--light.s-home-v3--artist .v3-ap-lbl { color: rgba(26,18,8,0.6); }
+
+/* LIVE (csharpdeveloper, Eric 12-01): HÖR BERLIN's latest set, 16:9, the
+   feed's own 10px gutters; a red "on air" dot by the channel name. */
+.v3-live { padding: 6px 0 120px; }
+.v3-live-hd { display: flex; align-items: baseline; gap: 8px; padding: 4px 4px 10px; }
+.v3-live-hd b { font: 800 15px/1 var(--font-main); letter-spacing: .02em; }
+.v3-live-hd i { font-style: normal; font: 500 12.5px/1 var(--font-main); opacity: .55; }
+.v3-live-dot { width: 8px; height: 8px; border-radius: 50%; background: #ff3b30; align-self: center; box-shadow: 0 0 0 3px rgba(255,59,48,.22); }
+.v3-live-vid { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000; box-shadow: 0 10px 28px rgba(0,0,0,.35); }
+.v3-live-vid iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.v3-live-more { display: inline-block; margin: 10px 4px 0; font: 600 13px/1 var(--font-main); color: inherit; opacity: .7; text-decoration: none; }
+.v3-live-soon { margin: 22px 0 0; padding: 14px 16px; border-radius: 14px; background: rgba(255,255,255,.05); display: flex; flex-direction: column; gap: 4px; }
+.v3-live-soon b { font: 700 14px/1.2 var(--font-main); }
+.v3-live-soon span { font: 400 13px/1.4 var(--font-main); opacity: .65; }
+.s-home-v3--light .v3-live-soon { background: rgba(26,18,8,.05); }
+.s-home-v3--light .v3-live-vid { box-shadow: 0 10px 24px rgba(26,18,8,.18); }
+/* round 2: cards, not an embed (HÖR's sets won't play embedded) */
+.v3-live-hero { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000; color: #fff; text-decoration: none; box-shadow: 0 10px 28px rgba(0,0,0,.35); }
+.v3-live-hero-img { position: absolute; inset: 0; background-size: cover; background-position: center; transform: scale(1.02); }
+.v3-live-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,.72)); }
+.v3-live-hero-play {
+  position: absolute; z-index: 1; left: 50%; top: 42%; width: 58px; height: 40px; margin: -20px 0 0 -29px;
+  border-radius: 12px; background: #ff0033; display: grid; place-items: center; box-shadow: 0 6px 16px rgba(0,0,0,.35);
+}
+.v3-live-hero-play svg { width: 22px; height: 22px; }
+.v3-live-hero:active .v3-live-hero-play { transform: scale(.94); }
+.v3-live-hero-tx { position: absolute; z-index: 1; left: 14px; right: 14px; bottom: 12px; display: flex; flex-direction: column; gap: 3px; }
+.v3-live-hero-tx b { font: 800 19px/1.15 var(--font-main); }
+.v3-live-hero-tx i { font-style: normal; font: 500 12.5px/1.2 var(--font-main); opacity: .8; }
+.v3-live-tag {
+  align-self: flex-start; font: 800 9.5px/1 var(--font-main); font-style: normal; letter-spacing: .06em; text-transform: uppercase;
+  padding: 4px 7px; border-radius: 999px; background: rgba(255,255,255,.9); color: #111;
+}
+.v3-live-tag--soon { position: absolute; left: 6px; top: 6px; background: #ff0033; color: #fff; }
+.v3-live-sec { margin: 20px 4px 8px; font: 700 14px/1 var(--font-main); }
+.v3-live-rail { display: flex; gap: 10px; overflow-x: auto; margin: 0 -10px; padding: 0 10px 4px; scrollbar-width: none; scroll-snap-type: x proximity; }
+.v3-live-rail::-webkit-scrollbar { display: none; }
+.v3-live-card { flex: 0 0 auto; width: 148px; display: flex; flex-direction: column; gap: 3px; color: inherit; text-decoration: none; scroll-snap-align: start; }
+.v3-live-thumb { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; background: #222 center / cover no-repeat; margin-bottom: 4px; }
+.v3-live-card b { font: 700 13px/1.2 var(--font-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v3-live-card i { font-style: normal; font: 500 11.5px/1.2 var(--font-main); opacity: .6; }
+.v3-live-wait { padding: 40px 0; text-align: center; opacity: .6; font: 500 13px/1 var(--font-main); }

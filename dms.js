@@ -161,7 +161,17 @@
     follow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="8" r="4"/><path d="M3 20a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg>',
     milestone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>'
   };
+  const isKo = () => !!(window.sdLang && window.sdLang.get() === 'ko');
+  const KO_TAIL = { 'passed 100 upvotes': '추천 100개를 넘었어요', 'is the top review this week': '이번 주 인기 리뷰예요' };
+  function actLineKo(a) {
+    if (a.kind === 'follow') return '회원님을 팔로우하기 시작했어요';
+    if (a.kind === 'storylike') return '회원님의 스토리를 좋아해요';
+    if (a.kind === 'milestone') return a.album + ' 리뷰가 ' + (KO_TAIL[a.tail] || a.tail || '');
+    if (a.kind === 'comment') return a.album + ' 리뷰에 답글을 남겼어요';
+    return a.album + ' 리뷰를 좋아해요';
+  }
   function actLine(a) {
+    if (isKo()) return actLineKo(a);
     if (a.kind === 'follow') return 'started following you';
     if (a.kind === 'storylike') return 'liked your story' + (a.album ? ' · ' + a.album : '');
     if (a.kind === 'milestone') return (a.text || 'Your review of') + ' ' + a.album + ' ' + (a.tail || '');
@@ -173,7 +183,12 @@
     const img = a.image || (rec && rec.image) || '';
     const kind = a.kind === 'storylike' ? 'like' : a.kind;
     const followed = a.kind === 'follow' && !!(load().followBack || {})[CUR];
-    const words = a.kind === 'milestone'
+    const words = isKo()
+      ? (a.kind === 'follow' || a.kind === 'storylike' ? esc(actLineKo(a))
+        : a.kind === 'milestone' ? `<b>${esc(a.album)}</b> 리뷰가 ${esc(KO_TAIL[a.tail] || a.tail || '')}`
+        : a.kind === 'comment' ? `<b>${esc(a.album)}</b> 리뷰에 답글을 남겼어요`
+        : `<b>${esc(a.album)}</b> 리뷰를 좋아해요`)
+      : a.kind === 'milestone'
       ? `${esc(a.text || 'Your review of')} <b>${esc(a.album)}</b> ${esc(a.tail || '')}`
       : a.kind === 'follow' ? 'started following you'
       : a.kind === 'storylike' ? 'liked your story'
@@ -241,7 +256,7 @@
     if (m < 10080) return Math.round(m / 1440) + 'd';
     return Math.round(m / 10080) + 'w';
   }
-  const preview = m => !m ? '' : m.act ? actLine(m.act).replace(/^./, c => c.toUpperCase()) : (m.me ? 'You: ' : '') + (m.album ? (m.album.mine && m.me ? 'Rated ' + fmt(m.album.mine) + ' · ' : 'Sent ') + m.album.title : m.artist ? 'Sent ' + m.artist.name : m.text);
+  const preview = m => !m ? '' : m.act ? (isKo() ? actLine(m.act) : actLine(m.act).replace(/^./, c => c.toUpperCase())) : (m.me ? 'You: ' : '') + (m.album ? (m.album.mine && m.me ? 'Rated ' + fmt(m.album.mine) + ' · ' : 'Sent ') + m.album.title : m.artist ? 'Sent ' + m.artist.name : m.text);
   const fmt = r => (+r).toFixed(1).replace(/\.0$/, '');
   function discs(r) {   // the app's vinyl discs, as text glyphs: full · half · empty
     const f = Math.floor(r), h = r - f >= 0.5;

@@ -212,7 +212,12 @@ const FEEDBACK_TO = '';
     let seen = ''; try { seen = localStorage.getItem(SEEN) || ''; } catch (e) {}
     document.documentElement.classList.toggle('sd-pn-new', seen !== newest());
   }
-  window.sdPatchOpen = function (btn) {
+  const langNow = () => (window.sdLang ? window.sdLang.get() : 'en');
+  const themeNow = () => {
+    try { if (typeof sdThemeLight === 'function') return sdThemeLight() ? 'light' : 'dark'; } catch (e) {}
+    return document.documentElement.classList.contains('sd-light') ? 'light' : 'dark';
+  };
+  window.sdPatchOpen = function (btn, instant) {
     const host = (btn && btn.closest('.app-screen')) || document.querySelector('.app-screen') || document.body;
     const old = host.querySelector('.sd-pn'); if (old) old.remove();
     const el = document.createElement('div');
@@ -222,7 +227,18 @@ const FEEDBACK_TO = '';
         <button class="sd-pn-x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
         <b>Patch notes</b><span></span>
       </header>
-      <div class="sd-pn-list">${PATCH_NOTES.map((n, i) => `
+      <div class="sd-pn-list">
+        <!-- APPEARANCE (Eric 12-01: "put the toggle inside the patch notes") —
+             the same theme Settings sets (sdSetTheme). Swipe stays dark. -->
+        <div class="sd-pn-theme">
+          <span><b>Appearance</b><i>Swipe, Lyrics and Player stay dark</i></span>
+          <div class="sd-pn-seg">${['dark', 'light'].map(m => `<button type="button" data-theme="${m}" class="${themeNow() === m ? 'on' : ''}">${m === 'dark' ? 'Dark' : 'Light'}</button>`).join('')}</div>
+        </div>
+        <!-- LANGUAGE (Eric 12-01): the interface in Korean, reviews as written (i18n.js) -->
+        <div class="sd-pn-theme">
+          <span><b>Language</b><i>Reviews stay in the language they were written in</i></span>
+          <div class="sd-pn-seg">${[['en', 'English'], ['ko', '한국어']].map(([k, l]) => `<button type="button" data-lang="${k}" class="${langNow() === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+        </div>${PATCH_NOTES.map((n, i) => `
         <section class="sd-pn-entry">
           <div class="sd-pn-meta"><span>${esc(n.date)}</span>${i === 0 ? '<i>New</i>' : ''}</div>
           <h3>${esc(n.title)}</h3>
@@ -232,8 +248,25 @@ const FEEDBACK_TO = '';
     el.addEventListener('click', e => e.stopPropagation());
     const close = () => { el.classList.remove('open'); setTimeout(() => el.remove(), 240); };
     el.querySelector('.sd-pn-x').addEventListener('click', close);
+    el.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
+      if (b.classList.contains('on') || !window.sdLang) return;
+      window.sdLang.set(b.dataset.lang);
+      el.querySelectorAll('[data-lang]').forEach(x => x.classList.toggle('on', x === b));
+      try { if (typeof sdHaptic === 'function') sdHaptic(); } catch (e) {}
+    }));
+    el.querySelectorAll('[data-theme]').forEach(b => b.addEventListener('click', () => {
+      if (b.classList.contains('on') || typeof window.sdSetTheme !== 'function') return;
+      const scroll = el.querySelector('.sd-pn-list').scrollTop;
+      window.sdSetTheme(b.dataset.theme);           // re-renders the screens (this page goes with them)…
+      setTimeout(() => {                            // …so it comes straight back, where you were
+        const scr = [...document.querySelectorAll('.app-screen')].find(e => e.offsetParent !== null);
+        window.sdPatchOpen(scr, true);
+        const nl = document.querySelector('.sd-pn .sd-pn-list'); if (nl) nl.scrollTop = scroll;
+      }, 0);
+    }));
     host.appendChild(el);
-    requestAnimationFrame(() => el.classList.add('open'));
+    if (instant) el.classList.add('open', 'sd-pn-instant');
+    else requestAnimationFrame(() => el.classList.add('open'));
     try { localStorage.setItem(SEEN, newest()); } catch (e) {}
     paintDot();
     try { if (typeof sdHaptic === 'function') sdHaptic(); } catch (e) {}

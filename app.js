@@ -80,6 +80,10 @@ function sdThemeLight() {
 }
 function sdApplyTheme() {
   const idx = sdThemeLight() ? 1 : 0;
+  /* LIGHT MODE, EVERYWHERE (csharpdeveloper, Eric 12-01): the layers laid over
+     a screen (Messages, the story picker, the share page, patch notes) read
+     this class on <html> (light.css); the screens themselves are the variant. */
+  document.documentElement.classList.toggle('sd-light', !!idx);
   SCREENS.forEach(s => { if (s.variants.filter(v => !v.alt).length > 1) variantState[s.id] = idx; });
 }
 // Reduce motion is a class on <html>; app.css's REDUCE MOTION block and
@@ -4736,6 +4740,55 @@ function paintFeedTabs(screenEl) {
   });
 }
 
+/* LIVE (csharpdeveloper, Eric 12-01: "at the top it shows our latest youtube
+   video, a dj set or smth … let's just use HÖR Berlin for now"). HÖR BERLIN's
+   sets, read from live.json (tools/live_latest.py writes it from the channel's
+   public feed — a browser can't read that feed itself). The newest REPLAY is
+   the big card; scheduled streams are "Upcoming"; the other replays are
+   "Recent sets". ⚠ NOT embedded: HÖR's sets carry music-rights claims and
+   YouTube shows "This video is unavailable" in an embed, so every card opens
+   the set on YouTube (the app, on a phone). Thumbnails are i.ytimg.com's.
+   The events below (by region: venues, festivals) wait on a data source. */
+let LIVE_DATA = null, LIVE_LOADING = false;
+function liveLoad() {
+  if (LIVE_DATA || LIVE_LOADING) return;
+  LIVE_LOADING = true;
+  fetch('live.json?t=' + Math.floor(Date.now() / 36e5)).then(r => r.json()).then(d => {
+    LIVE_DATA = d || { videos: [] };
+  }).catch(() => { LIVE_DATA = { videos: [] }; }).finally(() => {
+    LIVE_LOADING = false;
+    if (window.FEED_TAB === 'live') homeShells().forEach(s => renderFriendFeed(s));
+  });
+}
+function liveFeedHtml() {
+  if (!LIVE_DATA) { liveLoad(); return '<section class="v3-live"><div class="v3-live-wait">Loading…</div></section>'; }
+  const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const C = LIVE_DATA.channel || { name: 'HÖR BERLIN', handle: 'hoer.berlin' };
+  const vids = LIVE_DATA.videos || [];
+  const url = v => 'https://www.youtube.com/watch?v=' + encodeURIComponent(v.id);
+  const thumb = (v, q) => `https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/${q}.jpg`;
+  const hero = vids.find(v => v.status === 'replay') || vids[0];
+  const upcoming = vids.filter(v => v !== hero && v.status === 'upcoming');
+  const recent = vids.filter(v => v !== hero && v.status !== 'upcoming');
+  const PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
+  const card = v => `<a class="v3-live-card" href="${url(v)}" target="_blank" rel="noopener">
+      <span class="v3-live-thumb" style="background-image:url('${thumb(v, 'mqdefault')}')">${v.status === 'upcoming' ? '<em class="v3-live-tag v3-live-tag--soon">Upcoming</em>' : ''}</span>
+      <b>${esc(v.artist)}</b><i>${esc(v.date || '')}</i></a>`;
+  return `
+    <section class="v3-live">
+      <div class="v3-live-hd"><span class="v3-live-dot"></span><b>${esc(C.name)}</b><i>Latest set</i></div>
+      ${hero ? `<a class="v3-live-hero" href="${url(hero)}" target="_blank" rel="noopener">
+        <span class="v3-live-hero-img" style="background-image:url('${thumb(hero, 'hqdefault')}')"></span>
+        <span class="v3-live-hero-play">${PLAY}</span>
+        <span class="v3-live-hero-tx"><em class="v3-live-tag">${hero.status === 'upcoming' ? 'Upcoming' : 'Replay'}</em><b>${esc(hero.artist)}</b><i>${esc(C.name)} · ${esc(hero.date || '')}</i></span>
+      </a>` : '<div class="v3-live-wait">No sets right now.</div>'}
+      ${upcoming.length ? `<div class="v3-live-sec">Upcoming</div><div class="v3-live-rail">${upcoming.map(card).join('')}</div>` : ''}
+      ${recent.length ? `<div class="v3-live-sec">Recent sets</div><div class="v3-live-rail">${recent.map(card).join('')}</div>` : ''}
+      <a class="v3-live-more" href="https://www.youtube.com/@${esc(C.handle)}/videos" target="_blank" rel="noopener">More sets on YouTube ›</a>
+      <div class="v3-live-soon"><b>Concerts and events</b><span>Shows, festivals and club nights near you are coming soon.</span></div>
+    </section>`;
+}
+
 /* POPULAR — the community leaking in: the entries feedEvents deliberately
    leaves out (`!src[i].popular`, because the friends feed is friends only).
    The genuine ones LEAD, then the list is PADDED to TAB_TARGET out of the same
@@ -4906,6 +4959,7 @@ function renderFriendFeed(screenEl) {
      address. `_myFeedPost` leads Friends only — on You it would be a duplicate
      of its own draft row, and on Popular it is not popular. */
   const tab = window.FEED_TAB || 'friends';
+  if (tab === 'live') { container.innerHTML = liveFeedHtml(); return; }
   if (tab === 'popular' || tab === 'you') {
     container.innerHTML = tab === 'popular' ? popularFeedHtml() : myReviewsFeedHtml();
     markLongReviews(container);
@@ -8617,11 +8671,11 @@ function computeAlbumColors(url) {
       }
 
         // ── Light-theme palette: same extracted hue, but tinted onto the cream bg ──
-        // instead of a dark box. Mix the accent toward #f0ece3 so the box reads as a
+        // instead of a dark box. Mix the accent toward #e4ddd0 so the box reads as a
         // pale wash of the album colour — a slight lift over the dark theme's boxes.
         const ah = accent.replace('#','');
         const AR = parseInt(ah.slice(0,2),16), AG = parseInt(ah.slice(2,4),16), AB = parseInt(ah.slice(4,6),16);
-        const CR = 240, CG = 236, CB = 227;              // #f0ece3 cream
+        const CR = 228, CG = 221, CB = 208;              // #e4ddd0 cream (toned down 12-01; was #f0ece3)
         const mixC = (c, a, t) => Math.round(c*(1-t) + a*t);
         const t1 = 0.44;                                  // box1 — the visible tint
         const L1r = mixC(CR,AR,t1), L1g = mixC(CG,AG,t1), L1b = mixC(CB,AB,t1);
@@ -13308,7 +13362,7 @@ const PERSONA_INK2 = ['.v3-brand-tag', '.wall2-sub'];
    gold on screens with no cover. Delete this to give personas their colours back. */
 const PERSONA_HOUSE = {
   dark:  { bg: '#111116', ink: '#e8e2d6', ink2: 'rgba(232,226,214,0.5)', card: '#1a1a21' },
-  light: { bg: '#f0ece3', ink: '#1a1208', ink2: 'rgba(26,18,8,0.5)',     card: '#e2dccf' },
+  light: { bg: '#e4ddd0', ink: '#1a1208', ink2: 'rgba(26,18,8,0.5)',     card: '#d8d0c1' },
 };
 function personaSkinCss(p) {
   const k = `.app-screen.persona-${p.id}`;

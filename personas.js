@@ -28,10 +28,10 @@ window.PERSONAS = [
    },
    "light": {
     "accent": "#b06a2a",
-    "bg": "#f0ece3",
+    "bg": "#e4ddd0",
     "ink": "#1a1208",
     "ink2": "rgba(26,18,8,0.5)",
-    "card": "#e2dccf"
+    "card": "#d8d0c1"
    }
   },
   "albums": [

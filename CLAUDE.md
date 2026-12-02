@@ -91,6 +91,51 @@
 > `.sd-dm-corners` — Listen later + the like heart (album `fav` flag) side by
 > side for an album, the heart alone for an artist, 26px icons. DM album payloads now carry `year`.
 > The DM layer's top is `env(safe-area-inset-top)` (the forced 44px gap is gone).
+> **LIGHT MODE FOR THE OVERLAYS (12-01)** — the screens already had light
+> variants (the theme = variant 1, `sdApplyTheme`); now `sdApplyTheme` also sets
+> `html.sd-light`, and `light.css` (loaded after sharepage.css) gives the layers
+> laid OVER a screen a light look off it: Messages (bubbles, composer, activity
+> cards, the story row), the add-to-story picker, the share page (the card
+> picture stays as drawn), patch notes. Swipe, Lyrics, Player and the story
+> viewer + its preview stay dark on purpose. The switch is **Appearance**
+> (Dark | Light) at the top of patch notes → `sdSetTheme`, which re-renders the
+> screens, so the page reopens itself instantly (`sdPatchOpen(scr, true)`).
+> THE LIGHT CREAM, TONED DOWN (12-01, Eric: "too light … a more neutral creme"):
+> page #f0ece3 → **#e4ddd0**, card #e2dccf → **#d8d0c1** everywhere (app.css,
+> app.js theme + the CR/CG/CB mix, personas.js skin, light.css); the sd-theme
+> light tokens --bg2 #e0d9cb, --surface #eee8dd (was pure white), --surface2
+> #dbd3c5. Walk-through fixes: the Listened… row is bare in light too, and the
+> artist name keeps clear of Preview · Share · Favorite (max-width, light.css).
+> THE LIGHT ACCENT IS DODGER BLUE #1e90ff (12-01): end of light.css — the accent
+> variables on `.s-home-v3--light` / `.sd-theme-light` (--star, --vinyl-gold,
+> --persona-accent !important, --v3-accent, --accent; the album page's pinned
+> --v3-star), every light rule that typed the gold / brown in, and the overlays'
+> gold (DM dots, Updates badge, story +, patch notes, share Save, send button).
+> Dark keeps the gold. The story rings keep their gold→pink gradient.
+> **LIVE TAB (12-01)** — home's 4th tab is live now: HÖR BERLIN's sets from
+> `live.json` (written by `python tools/live_latest.py` from the channel's public
+> RSS, youtube.com/@hoer.berlin = UCmfF7JZv26UUKyRedViGIlw, each tagged
+> replay / upcoming off the watch page). Newest replay = the big card, then
+> Upcoming and Recent sets rails (`liveFeedHtml`, app.js). ⚠ NOT embedded —
+> HÖR's sets carry music-rights claims and YouTube's embed says "This video is
+> unavailable" (even the uploads-playlist embed); cards open YouTube instead.
+> Re-run the script before a push to refresh. Concerts / events by region are a
+> "coming soon" card: RA forbids scraping, 19hz has no API — Eric deferred it.
+> **KOREAN UI (12-01)** — `i18n.js` (loaded after share.js): with Korean on
+> (patch notes › Language: English | 한국어 → `sdLang.set`, kept in `sd-lang`), a
+> MutationObserver translates the RENDERED interface inside `.app-screen`:
+> exact strings (`KO`) + patterns (`RULES`: 분/시간/일/주 (전), counts in
+> 만-units, "49곡 모두 보기", "@x님의 리뷰"…; attrOnly rules for aria-labels).
+> Reviews, comments, chat, titles and names stay English: `SKIP` lists the
+> elements that hold them; `ALLOW` re-admits interface bits inside those zones
+> (the tracklist header, the Updates badge, "Your story"). Placeholders are
+> translated even on inputs (`attrScope`). Switching back restores every node
+> (`TOUCHED` / `data-en-*`). JS-built text the observer can't phrase in Korean
+> word order is done at source: DM activity lines (`actLineKo`, dms.js), the
+> story viewer's "Your story" / "Preview" (`sdT`), the share card's drawn words
+> (`sdT` in share.js). Hangul renders in Pretendard, folded into the 'DM Sans'
+> / 'SUSE Mono' families by unicode-range @font-face (jsDelivr). Copy follows
+> Korean app usage: 들었어요 · 나중에 듣기 · 즐겨찾기 · 맞팔로우 · 업데이트 노트.
 > **NOTIFICATIONS ARE MESSAGES (12-01)** — the header bell is gone; its corner
 > is **Patch notes** (`.v3-bubble--notes`, still `.v3-bubble--notif` so the back
 > caret swaps in; `sdPatchOpen` in patchnotes.js renders PATCH_NOTES as a page in

@@ -197,7 +197,7 @@
     const img = item.kind === 'artist' ? item.artist.image : item.album.image;
     el.innerHTML = `
       <div class="sd-st-bg"></div>
-      <header class="sd-st-hd"><span class="sd-st-av"></span><span class="sd-st-who"><b>Your story</b><i>Preview</i></span><button class="sd-st-x" data-c="no" aria-label="Cancel">${IC.x}</button></header>
+      <header class="sd-st-hd"><span class="sd-st-av"></span><span class="sd-st-who"><b>${window.sdT ? sdT('Your story', 'Your story') : 'Your story'}</b><i>${window.sdT ? sdT('Story preview', 'Preview') : 'Preview'}</i></span><button class="sd-st-x" data-c="no" aria-label="Cancel">${IC.x}</button></header>
       <div class="sd-st-stage">${bodyHtml(item, 'me')}</div>
       <footer class="sd-stc-ft">
         <button class="sd-stc-btn sd-stc-no" data-c="no">Cancel</button>
@@ -398,7 +398,7 @@
     const el = V.el;
     el.querySelector('.sd-st-bars').innerHTML = its.map((_, i) => `<i class="${i < V.ii ? 'done' : ''}"><b></b></i>`).join('');
     el.querySelector('.sd-st-av').style.backgroundImage = `url("${owner === 'me' ? myFace() : face(owner)}")`;
-    el.querySelector('.sd-st-who b').textContent = owner === 'me' ? 'Your story' : owner;
+    el.querySelector('.sd-st-who b').textContent = owner === 'me' ? (window.sdT ? sdT('Your story', 'Your story') : 'Your story') : owner;
     el.querySelector('.sd-st-who i').textContent = ago(it.at) + (it.by ? ' · reposted' : '');
     const img = it.kind === 'artist' ? it.artist.image : it.album.image;
     const bg = el.querySelector('.sd-st-bg');

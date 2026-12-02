@@ -1,0 +1,90 @@
+{
+ "channel": {
+  "name": "HÖR BERLIN",
+  "handle": "hoer.berlin",
+  "id": "UCmfF7JZv26UUKyRedViGIlw"
+ },
+ "updated": "2026-12-02T03:54:14Z",
+ "videos": [
+  {
+   "id": "_FxbuwohMtw",
+   "title": "Fjusha | HÖR - December 1 / 2026",
+   "artist": "Fjusha",
+   "date": "December 1 / 2026",
+   "published": "2026-12-01T20:08:27+00:00",
+   "status": "replay"
+  },
+  {
+   "id": "0XL9gQyXd2A",
+   "title": "ŠUMA (LIVE) | HÖR - December 2 / 2026",
+   "artist": "ŠUMA (LIVE)",
+   "date": "December 2 / 2026",
+   "published": "2026-12-01T19:17:28+00:00",
+   "status": "upcoming"
+  },
+  {
+   "id": "0ks8eTFZIHQ",
+   "title": "Nu Zau | HÖR - December 2 / 2026",
+   "artist": "Nu Zau",
+   "date": "December 2 / 2026",
+   "published": "2026-12-01T19:16:52+00:00",
+   "status": "upcoming"
+  },
+  {
+   "id": "-WmkGS6DUFE",
+   "title": "Michael Lane | HÖR - December 2 / 2026",
+   "artist": "Michael Lane",
+   "date": "December 2 / 2026",
+   "published": "2026-12-01T19:16:17+00:00",
+   "status": "upcoming"
+  },
+  {
+   "id": "L8kxcV5HbTs",
+   "title": "Young Lychee | HÖR - December 2 / 2026",
+   "artist": "Young Lychee",
+   "date": "December 2 / 2026",
+   "published": "2026-12-01T19:15:47+00:00",
+   "status": "upcoming"
+  },
+  {
+   "id": "Esqg7wBY0Qs",
+   "title": "ANOUQUE | HÖR - December 2 / 2026",
+   "artist": "ANOUQUE",
+   "date": "December 2 / 2026",
+   "published": "2026-12-01T19:15:10+00:00",
+   "status": "upcoming"
+  },
+  {
+   "id": "D8LnzmLi__k",
+   "title": "TESS | HÖR - December 2 / 2026",
+   "artist": "TESS",
+   "date": "December 2 / 2026",
+   "published": "2026-12-01T19:14:35+00:00",
+   "status": "upcoming"
+  },
+  {
+   "id": "iCMXqpcQsFo",
+   "title": "Ad*n | HÖR - December 1 / 2026",
+   "artist": "Ad*n",
+   "date": "December 1 / 2026",
+   "published": "2026-12-01T19:04:03+00:00",
+   "status": "replay"
+  },
+  {
+   "id": "uomji_Dlse8",
+   "title": "NUKS | HÖR - December 1 / 2026",
+   "artist": "NUKS",
+   "date": "December 1 / 2026",
+   "published": "2026-12-01T18:03:23+00:00",
+   "status": "replay"
+  },
+  {
+   "id": "uVl476cPQhA",
+   "title": "Seviliya | HÖR - December 1 / 2026",
+   "artist": "Seviliya",
+   "date": "December 1 / 2026",
+   "published": "2026-11-30T17:38:06+00:00",
+   "status": "replay"
+  }
+ ]
+}

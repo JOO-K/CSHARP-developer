@@ -1,0 +1,178 @@
+/* ══ LIGHT MODE FOR THE OVERLAY LAYERS (csharpdeveloper, Eric 2026-12-01:
+   "can we make light mode … put the toggle inside the patch notes … change
+   almost every page into light mode except the swipe mode page").
+   The SCREENS already have light variants (the theme picks variant 1 —
+   sdApplyTheme). What they don't cover is everything laid OVER a screen,
+   built after the light pass: Messages (and its activity cards, the story
+   row, the story picker), the share page, patch notes. `html.sd-light` is set
+   by sdApplyTheme; every rule here hangs off it. Swipe, Lyrics, Player and the
+   story viewer itself stay dark on purpose (full-screen media, like Swipe).
+   The app's light palette: page #e4ddd0, card #d8d0c1, ink #1a1208.
+   Loaded LAST so equal-weight dark rules lose. */
+
+/* ── patch notes' Appearance switch (both themes) ── */
+.sd-pn-theme {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin: 6px 0 4px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.06);
+}
+.sd-pn-theme > span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.sd-pn-theme b { font-size: 14.5px; }
+.sd-pn-theme i { font-style: normal; font-size: 12px; opacity: .55; }
+.sd-pn-seg { display: inline-flex; flex: 0 0 auto; padding: 3px; border-radius: 999px; background: rgba(255,255,255,.08); }
+.sd-pn-seg button {
+  border: 0; background: none; color: inherit; padding: 7px 13px; border-radius: 999px; cursor: pointer;
+  font: 700 12.5px/1 'DM Sans', sans-serif; opacity: .65;
+}
+.sd-pn-seg button.on { background: #e8a83c; color: #121214; opacity: 1; }
+.sd-pn.sd-pn-instant { transition: none; }
+
+html.sd-light {
+  --sdl-bg: #e4ddd0; --sdl-card: #d8d0c1; --sdl-field: rgba(26,18,8,.06); --sdl-ink: #1a1208;
+  --sdl-ink2: rgba(26,18,8,.58); --sdl-ink3: rgba(26,18,8,.42); --sdl-line: rgba(26,18,8,.1);
+}
+
+/* ── patch notes ── */
+html.sd-light .sd-pn { background: var(--sdl-bg); color: var(--sdl-ink); }
+html.sd-light .sd-pn-entry { border-bottom-color: var(--sdl-line); }
+html.sd-light .sd-pn-meta { color: var(--sdl-ink3); }
+html.sd-light .sd-pn-entry li { color: rgba(26,18,8,.82); }
+html.sd-light .sd-pn-entry li::marker { color: #b06a2a; }
+html.sd-light .sd-pn-theme { background: var(--sdl-card); }
+html.sd-light .sd-pn-seg { background: rgba(26,18,8,.08); }
+
+/* ── Messages ── */
+html.sd-light .sd-dm,
+html.sd-light .sd-dm-view { background: var(--sdl-bg); color: var(--sdl-ink); }
+html.sd-light .sd-dm-view { box-shadow: -12px 0 30px rgba(0,0,0,.12); }
+html.sd-light .sd-dm-ic:active { background: rgba(26,18,8,.06) !important; }
+html.sd-light .sd-dm-av { background-color: #d8d1c2; }
+html.sd-light .sd-dm-search { background: var(--sdl-field); color: var(--sdl-ink3); }
+html.sd-light .sd-dm-search input { color: var(--sdl-ink); }
+html.sd-light .sd-dm-search input::placeholder { color: var(--sdl-ink3); }
+html.sd-light .sd-dm-face span:last-child { color: var(--sdl-ink2); }
+html.sd-light .sd-dm-row:active { background: rgba(26,18,8,.04) !important; }
+html.sd-light .sd-dm-rowtx i { color: var(--sdl-ink2); }
+html.sd-light .sd-dm-row.is-unread i { color: var(--sdl-ink); }
+html.sd-light .sd-dm-row.is-official { border-bottom-color: var(--sdl-line); }
+html.sd-light .sd-dm-empty, html.sd-light .sd-dm-when { color: var(--sdl-ink3); }
+html.sd-light .sd-dm-who i, html.sd-light .sd-dm-intro i { color: var(--sdl-ink2); }
+html.sd-light .sd-dm-thread .sd-dm-hd { border-bottom-color: var(--sdl-line); }
+html.sd-light .sd-dm-msg.them .sd-dm-bub { background: var(--sdl-card); color: var(--sdl-ink); }
+html.sd-light .sd-dm-msg.me .sd-dm-bub { background: #1a1208; color: #e4ddd0; }
+html.sd-light .sd-dm-typing i { background: rgba(26,18,8,.4); }
+html.sd-light .sd-dm-compose { background: #d9d1c3; border-color: var(--sdl-line); }
+html.sd-light .sd-dm-input { color: var(--sdl-ink); }
+html.sd-light .sd-dm-input::placeholder { color: var(--sdl-ink3); }
+html.sd-light .sd-dm-rate em, html.sd-light .sd-dm-rev em { color: var(--sdl-ink2); }
+html.sd-light .sd-dm-quote { color: rgba(26,18,8,.78); }
+html.sd-light .sd-dm-alb i { color: var(--sdl-ink2); }
+/* the activity cards */
+html.sd-light .sd-dm-act { background: #d9d1c3; border-color: var(--sdl-line); color: rgba(26,18,8,.78); }
+html.sd-light .sd-dm-act b { color: var(--sdl-ink); }
+html.sd-light .sd-dm-act--comment .sd-dm-actic { color: #3b6fd6; }
+html.sd-light .sd-dm-act--follow .sd-dm-actic { color: #2f9c5c; }
+html.sd-light .sd-dm-act--milestone .sd-dm-actic { color: #c08818; }
+html.sd-light .sd-dm .sd-dm-followback.on { background: rgba(26,18,8,.08); color: var(--sdl-ink); }
+
+/* the story row on the inbox */
+html.sd-light .sd-st-face.seen-st .sd-st-ring { background: rgba(26,18,8,.2); }
+html.sd-light .sd-st-face.has-st .sd-dm-av,
+html.sd-light .sd-st-face.seen-st .sd-dm-av { box-shadow: 0 0 0 2.5px var(--sdl-bg) !important; }
+html.sd-light .sd-st-plus { box-shadow: 0 0 0 2.5px var(--sdl-bg); }
+
+/* the add-to-story picker (the story viewer and its preview stay dark) */
+html.sd-light .sd-st-pick { background: var(--sdl-bg); color: var(--sdl-ink); }
+html.sd-light .sd-st-pick .sd-st-x { color: var(--sdl-ink); }
+html.sd-light .sd-st-prow:active { background: rgba(26,18,8,.04); }
+html.sd-light .sd-st-pimg { background-color: #d8d1c2; }
+html.sd-light .sd-st-ptx i { color: var(--sdl-ink2); }
+html.sd-light .sd-st-plbl { color: var(--sdl-ink); }
+html.sd-light .sd-st-padd { background: rgba(26,18,8,.08); }
+html.sd-light .sd-st-pr { color: #b06a2a; }
+
+/* ── the share page (the card itself is a picture — it stays as drawn) ── */
+html.sd-light .sd-sp { background: var(--sdl-bg); color: var(--sdl-ink); --sd-sheet: #e4ddd0; }
+html.sd-light .sd-sp-bg { opacity: .22; filter: blur(46px) saturate(1.2); }
+html.sd-light .sd-sp-x { color: var(--sdl-ink); }
+html.sd-light .sd-sp .sd-share-dm-face { color: var(--sdl-ink); }
+html.sd-light .sd-sp .sd-share-dm-go input { background: var(--sdl-field); color: var(--sdl-ink); }
+html.sd-light .sd-sp-app { color: var(--sdl-ink); }
+html.sd-light .sd-sp-appic { background: rgba(26,18,8,.08); }
+html.sd-light .sd-sp-app[data-app="save"] .sd-sp-appic { background: #e8a83c; color: #1a1208; }
+html.sd-light .sd-sp .sd-share-preview canvas { box-shadow: 0 14px 34px rgba(26,18,8,.28); }
+html.sd-light .sd-sp .sd-share-note { background: #1a1208; color: #e4ddd0; }
+
+/* ── screens: two things the walk-through found (12-01) ── */
+/* Listened · Listen later · Favorite · Share (album page + the rate sheet): in
+   dark they're bare icons over a faint outline; the old light rule filled them
+   in as boxes. Bare in light too. */
+.s-home-v3--light .sd-log-opt,
+.s-home-v3--light .sd-log-opt.on { background: none; border-color: rgba(26,18,8,0.08); }
+/* (both themes) the artist page's name keeps clear of Preview · Share · Favorite */
+.s-home-v3.s-home-v3--artist .v3-blue-title { max-width: calc(100% - 158px); }
+
+/* ══ THE LIGHT ACCENT IS DODGER BLUE (Eric 12-01: "the accent colour in the
+   light theme … it's really bright, we can change it to dodger blue").
+   Every gold / amber / brown accent in light becomes #1e90ff: the accent
+   variables (the rating vinyls, --star, the persona accent, the album page's
+   pinned gold), the light-only rules that typed the gold straight in, and the
+   overlay layers. Dark keeps its gold. */
+html.sd-light { --sdl-acc: #1e90ff; --sdl-acc-soft: rgba(30,144,255,.14); }
+.s-home-v3--light,
+.app-screen.sd-theme-light {
+  --star: #1e90ff; --vinyl-gold: #1e90ff; --persona-accent: #1e90ff !important;
+  --v3-accent: #1e90ff; --accent: #1e90ff; --accent2: #1873d1;
+}
+.s-home-v3--light.s-home-v3--review.s-home-v3--album { --v3-star: #1e90ff !important; --v3-accent: #1e90ff !important; }
+.wg-sheet.sd-theme-light { --accent: #1e90ff; --accent2: #1873d1; }
+.app-screen.sd-theme-light .chip.selected { background: rgba(30,144,255,.12); }
+
+/* the light rules that typed the gold / brown in */
+.s-home-v3--light.s-home-v3--album .v3-rev-filter.active,
+.s-home-v3--light .v3-rev-filter.active,
+.s-home-v3--light.s-home-v3--album .v3-cmt-like.is-on,
+.s-home-v3--light .wall2-menu-item.active,
+.sds-overlay--light .sds-trend--top .sds-trend-n,
+.s-home-v3--light.s-home-v3--album .v3-songs-more,
+.s-home-v3--light.s-wall2 .v3-songs-more,
+.s-home-v3--light .v3-rev-q.on,
+.s-home-v3--light.s-home-v3--review .v3-rev-yours.is-rated .v3-rev-score-n,
+.s-home-v3--light .sd-log-song-cmt.is-open,
+.s-home-v3--light .sd-log-opt[data-k="later"].on .sd-log-opt-lbl,
+.s-home-v3--light .sd-log-opt[data-k="later"].on .sd-log-opt-ico { color: #1e90ff; }
+.s-home-v3--light.s-home-v3--album .v3-cmt-to,
+.s-home-v3--light .v3-aa-seg button.active,
+.s-home-v3--light .v3-up.is-on,
+.s-home-v3--light .v3-cmt-post { background: rgba(30,144,255,.14); color: #1e90ff; }
+.s-home-v3--light .v3-cmt-post:hover,
+.s-home-v3--light .v3-cmt-add-row .v3-cmt-post:hover { background: #1e90ff; color: #fff; }
+.s-home-v3--light .sd-log-savebtn,
+.s-home-v3--light .sd-log-editbtn { background: #1e90ff; color: #fff; }
+.s-home-v3--light .sd-log-song.is-logged { background: rgba(30,144,255,.12); }
+.s-home-v3--light .v3-rev-card--feed.v3-rev-card--posted .v3-rev-av::after { border-color: #1e90ff; }
+.s-home-v3--light.s-home-v3--album .v3-rate-group:has(.v3-rg-rate.is-rated) .v3-rg-disc { stroke: #1e90ff; }
+.sd-kb-lyr.is-light .sd-kb-lyr-btn.is-on,
+.sd-kb-bar.is-light .sd-kb-lyr-btn.is-on { background: #1e90ff; color: #fff; }
+
+/* the overlay layers' gold */
+html.sd-light .v3-bubble--notes::after,
+html.sd-light .sd-dm-dot { background: #1e90ff; }
+html.sd-light .sd-dm-badge,
+html.sd-light .sd-pn-meta i,
+html.sd-light .sd-pn-seg button.on,
+html.sd-light .sd-dm .sd-dm-followback:not(.on),
+html.sd-light .sd-st-plus { background: #1e90ff; color: #fff; }
+html.sd-light .sd-dm-send { background: #1e90ff !important; color: #fff !important; }
+html.sd-light .sd-pn-entry li::marker { color: #1e90ff; }
+html.sd-light .sd-dm-act--milestone .sd-dm-actic,
+html.sd-light .sd-st-pr,
+html.sd-light .sd-dm-rate b, html.sd-light .sd-dm-rev b { color: #1e90ff; }
+html.sd-light .sd-dm-discs i.f { background: #1e90ff; border-color: #1e90ff; }
+html.sd-light .sd-dm-discs i.h { background: linear-gradient(90deg, #1e90ff 50%, transparent 50%); border-color: #1e90ff; }
+html.sd-light .sd-dm-discs i { border-color: rgba(30,144,255,.55); }
+html.sd-light .sd-dm-face .sd-dm-av { box-shadow: 0 0 0 2px var(--sdl-bg), 0 0 0 3.5px #1e90ff; }
+html.sd-light .sd-share-dm-story .sd-share-dm-av { box-shadow: 0 0 0 2px var(--sd-sheet, #e4ddd0), 0 0 0 3.5px #1e90ff; }
+html.sd-light .sd-share-dm-story .sd-share-dm-av b,
+html.sd-light .sd-share-dm-av i { background: #1e90ff; color: #fff; }
+html.sd-light .sd-sp-app[data-app="save"] .sd-sp-appic { background: #1e90ff; color: #fff; }
+html.sd-light .sd-dm-corner.on { color: #1e90ff; }
