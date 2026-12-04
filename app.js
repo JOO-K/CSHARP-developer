@@ -2789,7 +2789,16 @@ function syncRevCta(scr, d) {
       cta.dataset.state = state;
       cta.classList.toggle('is-rated', rated);
       cta.classList.toggle('is-written', !rated && !!any);
-      if (!any) cta.innerHTML = `<span class="v3-rg-word v3-rg-word--rate">Rate<br>album</span>`;
+      /* RATE ALBUM HOPS (Eric 12-04: "a plus under the rate album text … the
+         rate text doing a jumping animation letter by letter once every like
+         5 seconds if they havent written a review, very subtle like 4px").
+         Each letter carries its index (--i) for the stagger; the + sits under. */
+      if (!any) {
+        let n = 0;
+        const hop = w => [...w].map(ch => `<span class="v3-rg-hop" style="--i:${n++}">${ch}</span>`).join('');
+        cta.innerHTML = `<span class="v3-rg-word v3-rg-word--rate">${hop('Rate')}<br>${hop('album')}</span>` +
+          `<svg class="v3-rg-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`;
+      }
       else cta.innerHTML =
         (rated ? `<span class="v3-rg-num">${String(d.rating).replace(/\.0$/, '')}</span>${halfStars(d.rating, 12)}`
                : `<span class="v3-rg-word v3-rg-word--sm">Not rated</span>`) +
@@ -10840,10 +10849,16 @@ function sdsZeroHtml(ov) {
 
 // One album row in the + flow's list. `why` is the song that found it.
 function sdsPickRowHtml(a, i) {
+  /* THE ALBUM'S RATING under its name (Eric 12-04: "show the rating underneath
+     the album info in the quick review + page, similar to how we have it in
+     artists") — the artist page's album cell line: discs + the score. */
+  const r = +(a.rating || (a.ref && a.ref.rating)) || 0;
+  const rate = r > 0 && typeof halfStars === 'function'
+    ? `<span class="wall2-rating sds-row-rate">${halfStars(r, 11)}<span class="wall2-score">${r.toFixed(1)}</span></span>` : '';
   return `
     <button class="sds-row sds-row--pick" data-type="album" data-i="${i}">
       <span class="sds-thumb" style="background-image:url('${a.image}')"></span>
-      <span class="sds-row-main"><span class="sds-row-t">${_sdsEsc(a.album)}</span><span class="sds-row-s"><b>${_sdsEsc(a.artist)}</b>${a.year ? ' · ' + a.year : ''}${a.why ? ' · has &ldquo;' + _sdsEsc(a.why) + '&rdquo;' : ''}${a.tag ? ' · <i class="sds-row-tag">' + _sdsEsc(a.tag) + '</i>' : ''}</span></span>
+      <span class="sds-row-main"><span class="sds-row-t">${_sdsEsc(a.album)}</span><span class="sds-row-s"><b>${_sdsEsc(a.artist)}</b>${a.year ? ' · ' + a.year : ''}${a.why ? ' · has &ldquo;' + _sdsEsc(a.why) + '&rdquo;' : ''}${a.tag ? ' · <i class="sds-row-tag">' + _sdsEsc(a.tag) + '</i>' : ''}</span>${rate}</span>
       <span class="sds-row-go">Review</span>
     </button>`;
 }
@@ -11000,8 +11015,11 @@ function runSearch() {
               <button class="sds-fcard-art" data-type="album" data-i="${i}" style="background-image:url('${ref.image}')" aria-label="Review ${_sdsEsc(ref.album)}"></button>
               <div class="sds-fcard-t" data-type="album" data-i="${i}">${_sdsEsc(ref.album)}</div>
               <div class="sds-fcard-s">${_sdsEsc(ref.artist)}</div>
-              <!-- No disc score under the cover (Eric 11-16); the friends stack
-                   sits ON the cover, top-left (CSS). -->
+              ${+ref.rating > 0 ? `<div class="wall2-rating sds-fcard-rate">${halfStars(+ref.rating, 11)}<span class="wall2-score">${(+ref.rating).toFixed(1)}</span></div>` : ''}
+              <!-- The rating is back UNDER the album info (Eric 12-04: "show the
+                   rating underneath the album info … similar to how we have it
+                   in artists" — the artist page's album cell line). The
+                   friends stack sits ON the cover, top-left (CSS). -->
               ${stack}
             </div>`;
       };

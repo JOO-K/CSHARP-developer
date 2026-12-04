@@ -21,15 +21,33 @@
 
 const PATCH_NOTES = [
   {
-    date: '1 Dec 2026',
-    title: 'Messages, stories and sharing',
+    date: '4 Dec 2026',
+    title: 'One typeface, friends in Swipe',
     items: [
-      'Notifications live in Messages now: when someone likes or replies to your review, follows you or likes your story, it shows up in your chat with them.',
+      'The whole app uses one typeface now, including the labels under your profile counts.',
+      'Ratings use a round dot with a little more room after the first number.',
+      'Swipe shows which friends listened to the album (and who reviewed it, in gold) beside the CD. Tap them for the reviews.',
+      'On an album page, the Rate album circle has a + and gives a little hop now and then until you rate it.',
+    ],
+  },
+  {
+    date: '3 Dec 2026',
+    title: 'Recent activity',
+    items: [
+      'Recent activity sits at the top of Messages (the music note). Likes, replies, follows and milestones are gathered there instead of in your chats.',
+      'Updates come in batches: “velvetblast and 3 others liked your review of Loveless”.',
+      'When one of your reviews takes off, Recent activity tells you, with its likes, views and replies.',
+      'The row of friends’ pictures at the top of Messages is gone.',
+    ],
+  },
+  {
+    date: '1 Dec 2026',
+    title: 'Messages and sharing',
+    items: [
+      'Notifications live in Messages now: when someone likes or replies to your review, or follows you, it shows up in your chat with them.',
       'Milestones (like a review passing 100 upvotes) come from the official Spindeck chat.',
       'The bell is gone; this Patch notes button sits in its place.',
-      'Stories: tap Your story in Messages to post an album, an artist or one of your reviews. Repost a friend’s review from their story.',
-      'In a story: tap right for next, left to go back, hold to pause, double-tap to like, swipe down to close.',
-      'Sharing is a full page with a story-sized picture. Post it to Instagram or Tumblr, or save it.',
+      'Sharing is a full page with a picture card. Send it to friends, post it to Instagram or Tumblr, or save it.',
       'The album page has a Share button next to Favorite, and your own reviews have a share icon.',
       'Tap the CD on an album page, or on an album someone sent you, to hear it in Swipe.',
       'Swipe: search artists, albums and songs. Pick an album to go through that artist’s albums in the order they came out.',

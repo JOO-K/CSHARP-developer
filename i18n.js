@@ -191,7 +191,7 @@
     '.ds-link', '.ds-album', '.ds-artist', '.ds-tr-t', '.qs-user', '.qs-link', '.qs-st', '.sd-log-song-title',
     '.v3-song-title', '.v3-blue-album', '.v3-blue-artist', '.v3-ap-t', '.prof-head-at', '.prof-head-name',
     '.prof-fav-name', '.prof-fav-artist', '.set-acct-handle', '.sd-st-alb', '.sd-st-art', '.sd-st-st', '.sd-st-who b',
-    '.sd-dm-bento-strip', '.sd-dm-rowtx b', '.sd-dm-who b', '.sd-dm-intro b', '.sd-dm-face > span', '.sd-dm-acttx b',
+    '.sd-dm-bento-strip', '.sd-ra-tx b', '.sd-ra-quote', '.sd-dm-rowtx b', '.sd-dm-who b', '.sd-dm-intro b', '.sd-dm-face > span', '.sd-dm-acttx b',
     '.cp-album', '.cp-artist', '.ds-stx b', '.sd-st-ptx b', '.sd-log-album', '.sd-log-artist', '.v3-fbr-name',
     '.sd-share-dm-face > span:last-child', '.sds-r-t', '.sds-r-s', 'textarea', 'input', 'script', 'style'
   ].join(',');

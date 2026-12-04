@@ -637,3 +637,77 @@ html.sd-bigphone .ds-rbtn.ds-orbit svg { width: 31.5px; height: 31.5px; }
    Swipe's bottom line: 26px along the bottom edge, under the nav pill. */
 .sd-wave { position: absolute; z-index: 8; left: 0; right: 0; bottom: 0; width: 100%; height: 26px; pointer-events: none; }
 .sd-wave-scrub { position: absolute; z-index: 9; left: 0; right: 0; bottom: 0; height: 26px; cursor: pointer; touch-action: none; }
+
+/* FRIENDS ON THIS ALBUM (Eric 12-04, round 2) — doomscroll.js friendsColHtml
+   + placeFriends: faces on a ring 18px outside the disc, upper left (upper
+   right when the icons are on the left), reviewers in gold; the count runs on
+   down the same ring as curved text. The layer covers the card; only the
+   faces take taps. */
+.ds-friends { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.ds-fr-face {
+  position: absolute; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%;
+  background: #2a2a2e center / cover no-repeat; cursor: pointer; pointer-events: auto;
+  box-shadow: 0 0 0 2px rgba(255,255,255,.5), 0 2px 6px rgba(0,0,0,.35);
+  -webkit-tap-highlight-color: transparent;
+}
+.ds-fr-face.is-rev { box-shadow: 0 0 0 2px #e8a83c, 0 2px 6px rgba(0,0,0,.35); }
+.ds-fr-face:active { transform: scale(.92); }
+.ds-fr-more {
+  width: auto !important; padding: 0 1px !important;   /* as wide as the number: placeFriends spaces it 4px off the last face */
+  background: none; box-shadow: none; color: #fff;
+  font: 800 12px/26px 'DM Sans', var(--font-main), sans-serif; text-align: center;
+  text-shadow: 0 1px 4px rgba(0,0,0,.55);
+}
+.ds-fr-more { letter-spacing: -.01em; }   /* just the number, no bubble (Eric 12-04) */
+.ds-friends.is-orbit { z-index: 0; }   /* under .ds-main (z 1) while it orbits */
+
+/* THE FRIENDS POPUP (12-04, round 3) — sdDoomFriends: the reviews sheet's
+   chrome (.ds-rsheet / .ds-rpanel), one row per friend. */
+.ds-fbody { padding: 0 10px 28px; }   /* the reviews sheet's own gutter, so the cards match it */
+.ds-fbody .v3-rev-list { margin: 0; }
+.ds-fbody .ds-fr-row { margin: 0 6px; }
+.ds-fr-also { padding: 18px 6px 4px; font-size: 13px; font-weight: 700; color: rgba(255,255,255,.55); }
+.ds-fr-row { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+.ds-fr-row:last-child { border-bottom: 0; }
+.ds-fr-av {
+  flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%;
+  background: #2a2a2e center / cover no-repeat; box-shadow: 0 0 0 2px rgba(255,255,255,.18);
+}
+.ds-fr-av.is-rev { box-shadow: 0 0 0 2px #e8a83c; }
+.ds-fr-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.ds-fr-top { display: flex; align-items: baseline; gap: 8px; }
+.ds-fr-top b { font-size: 14.5px; font-weight: 700; }
+.ds-fr-top i { font-style: normal; font-size: 12px; color: rgba(255,255,255,.45); }
+.ds-fr-score { margin-left: auto; font-size: 17px; font-weight: 800; color: #e8a83c; }
+.ds-fr-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.ds-fr-chip {
+  padding: 4px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+  background: rgba(255,255,255,.08); color: rgba(255,255,255,.82);
+}
+.ds-fr-chip--review, .ds-fr-chip--rated { background: rgba(232,168,60,.16); color: #e8a83c; }
+.ds-fr-chip--fav { background: rgba(255,92,138,.15); color: #ff5c8a; }
+.ds-fr-chip--listened { background: rgba(59,130,246,.16); color: #6ea3ff; }
+.ds-fr-chip--later { background: rgba(232,168,60,.1); color: #d9b46a; }
+.ds-fr-quote {
+  margin: 0; font-size: 14px; line-height: 1.42; color: rgba(255,255,255,.86); cursor: pointer;
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+}
+.ds-fr-quote.open { -webkit-line-clamp: unset; display: block; }
+
+/* THE FRIENDS SHEET'S CARDS, READABLE (Eric 12-04: "can we get the album and
+   artist name easier to read"). The album page's card is built for the album
+   page: on Trending its titles are 11–12.5px, and in the LIGHT theme the
+   `.s-home-v3--light.s-wall2 …` rules paint them in dark ink — on Swipe's
+   sheet, which stays dark (#111116). Here: light ink always, bigger titles,
+   the record's names shown (no cover). !important because those light rules
+   run five classes deep. */
+.ds-fsheet .v3-rev-card--split .v3-rsp-rec { display: flex !important; gap: 3px; max-width: 55%; }
+.ds-fsheet .v3-rev-card--split .v3-rsp-art { display: none !important; }
+.ds-fsheet .v3-rev-card--split .v3-rev-record-album { font-size: 14px !important; font-weight: 700 !important; color: #fff !important; }
+.ds-fsheet .v3-rev-card--split .v3-rev-record-artist { font-size: 12.5px !important; font-weight: 600 !important; color: rgba(255,255,255,.72) !important; }
+.ds-fsheet .v3-rev-card--split .v3-rev-record-year { font-size: 12px !important; color: rgba(255,255,255,.5) !important; }
+.ds-fsheet .v3-rev-card { --sd-ink: #f2f0ea; --sd-ink2: rgba(242,240,234,.72); --sd-ink3: rgba(242,240,234,.48); color: #f2f0ea; }
+.ds-fsheet .v3-rev-name, .ds-fsheet .v3-rev-big-n { color: #fff !important; }
+.ds-fsheet .v3-rev-text, .ds-fsheet .v3-rsp-text { color: rgba(242,240,234,.9) !important; }
+.ds-fsheet .v3-rsp-time, .ds-fsheet .v3-rev-time, .ds-fsheet .v3-rsp-acts .v3-up, .ds-fsheet .v3-rev-top-acts .v3-up { color: rgba(242,240,234,.5) !important; }
+.ds-fsheet .v3-up--heart.is-on { color: #ff5c8a !important; }

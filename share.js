@@ -204,7 +204,7 @@ async function buildShareCard(album, review) {
   // unlit disc reads as part of the rating rather than as background texture.
   const empty = 'rgba(255,255,255,0.85)';
   const MAIN  = "'DM Sans', system-ui, sans-serif";
-  const MONO  = "'SUSE Mono', 'Courier New', monospace";
+  const MONO  = "'DM Sans', system-ui, sans-serif";
 
   /* Art first — the background IS the cover, so nothing can be painted under it. */
   const cover = await shLoadImage(album.image);
@@ -597,7 +597,7 @@ window.sdShare = function (btn) {
    foot — on the album's wallpaper. What you see on the review page is what
    goes out. */
 async function buildReviewCard(R, handle) {
-  const MAIN = "'DM Sans', system-ui, sans-serif", MONO = "'SUSE Mono', 'Courier New', monospace";
+  const MAIN = "'DM Sans', system-ui, sans-serif", MONO = "'DM Sans', system-ui, sans-serif";
   const a = R.album || {};
   const { cv, g, img, gold } = await shBase(a.image);
   const P = window.PROFILE || {};
@@ -665,7 +665,7 @@ async function shBase(imgSrc) {
 /* Playlist: the cover big and square, the name under it, then the first
    tracks as a typographic list — the playlist card's own hierarchy. */
 async function buildPlaylistCard(pl, tracks) {
-  const MAIN = "'DM Sans', system-ui, sans-serif", MONO = "'SUSE Mono', 'Courier New', monospace";
+  const MAIN = "'DM Sans', system-ui, sans-serif", MONO = "'DM Sans', system-ui, sans-serif";
   // A moving cover (mp4) cannot be drawn; fall back to the first track's art.
   const src = (typeof plIsVideo === 'function' && plIsVideo(pl.image)) ? (tracks[0] && tracks[0].image) : pl.image;
   const { cv, g, img, gold } = await shBase(src);
@@ -702,7 +702,7 @@ async function buildPlaylistCard(pl, tracks) {
    profile's own wheel, flattened onto a card — clockwise from the top, and
    the same five named in that order beneath. */
 async function buildFavsCard(P, favs) {
-  const MAIN = "'DM Sans', system-ui, sans-serif", MONO = "'SUSE Mono', 'Courier New', monospace";
+  const MAIN = "'DM Sans', system-ui, sans-serif", MONO = "'DM Sans', system-ui, sans-serif";
   const { cv, g, gold } = await shBase(favs[0] && favs[0].image);
   const CX = SHARE_W / 2, CY = 470, RING = 262, R = 104;
   const imgs = await Promise.all(favs.map(a => shLoadImage(a.image)));
@@ -745,7 +745,7 @@ async function buildFavsCard(P, favs) {
 /* Artist (csharpdeveloper, 11-30): the photo as a big circle on its own
    wallpaper, the name under it, ARTIST · genre, the usual footer. */
 async function buildArtistCard(name, image, genre) {
-  const MAIN = "'DM Sans', system-ui, sans-serif", MONO = "'SUSE Mono', 'Courier New', monospace";
+  const MAIN = "'DM Sans', system-ui, sans-serif", MONO = "'DM Sans', system-ui, sans-serif";
   const { cv, g, img, gold } = await shBase(image);
   const R = 300, CX = SHARE_W / 2, CY = 150 + R;
   g.save(); g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 60; g.shadowOffsetY = 24;

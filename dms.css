@@ -378,3 +378,86 @@ html.sd-pn-new .v3-bubble--notes::after { display: block; }
   letter-spacing: .04em; text-transform: uppercase;
 }
 .sd-dm-row.is-official { border-bottom: 1px solid rgba(255,255,255,.07); }
+
+/* ══ RECENT ACTIVITY (csharpdeveloper, Eric 12-03) ══════════════════════════
+   The faces row and the Spindeck chat are gone. The inbox's list opens with
+   one "Recent activity" row (music note) above the Messages label; it opens
+   .sd-dm-activity, a feed of BATCHED updates (dms.js batches / batchHtml). */
+.sd-dm-chats { display: block; }
+.sd-dm-activity {
+  transform: translateX(100%); transition: transform .3s cubic-bezier(.22, 1, .36, 1);
+  box-shadow: -12px 0 30px rgba(0,0,0,.35);
+}
+.sd-dm-activity .sd-dm-hd { border-bottom: 1px solid #1f1f23; }
+.sd-ra-row { margin-bottom: 8px; }
+.sd-ra-ico {
+  flex: 0 0 auto; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
+  background: #e8a83c; color: #121214;
+}
+.sd-ra-ico svg { width: 25px; height: 25px; }
+.sd-ra-n {
+  flex: 0 0 auto; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px;
+  background: #e8a83c; color: #121214; font-size: 11.5px; font-weight: 800; line-height: 20px; text-align: center;
+}
+
+.sd-ra-list { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 40px; }
+.sd-ra-when { padding: 16px 4px 8px; }
+.sd-ra-card {
+  position: relative; display: flex; flex-direction: column; gap: 9px; margin-bottom: 8px;
+  padding: 11px 12px; border-radius: 16px; background: #18181c; border: 1px solid rgba(255,255,255,.05);
+}
+.sd-ra-card.is-unread::before {
+  content: ''; position: absolute; left: -7px; top: 50%; width: 6px; height: 6px; margin-top: -3px;
+  border-radius: 50%; background: #e8a83c;
+}
+.sd-ra-card.is-new { animation: sd-dm-pop .32s cubic-bezier(.22, 1, .36, 1); }
+.sd-ra-main { display: flex; align-items: center; gap: 11px; }
+.sd-ra-tx { flex: 1 1 auto; min-width: 0; font-size: 14px; line-height: 1.32; color: #c9c9ce; }
+.sd-ra-tx b { color: #fff; font-weight: 700; }
+.sd-ra-tx i { font-style: normal; color: #75757c; font-size: 12.5px; white-space: nowrap; }
+
+/* people: one or two overlapping faces with the kind's badge on the corner */
+.sd-ra-faces { position: relative; flex: 0 0 auto; width: 44px; height: 44px; }
+.sd-ra-faces .sd-dm-av { width: 44px; height: 44px; cursor: pointer; }
+.sd-ra-faces.is-two .sd-dm-av { position: absolute; width: 32px; height: 32px; box-shadow: 0 0 0 2px #18181c; }
+.sd-ra-faces.is-two .sd-dm-av:first-child { right: 0; top: 0; z-index: 1; }
+.sd-ra-faces.is-two .sd-dm-av:nth-child(2) { left: 0; bottom: 0; }
+.sd-ra-kind {
+  position: absolute; right: -3px; bottom: -3px; z-index: 2; width: 19px; height: 19px; border-radius: 50%;
+  display: grid; place-items: center; background: #18181c; color: #ff5c8a;
+}
+.sd-ra-kind svg { width: 12px; height: 12px; }
+.sd-ra-kind--comment { color: #8fb4ff; }
+.sd-ra-kind--follow { color: #4fd18b; }
+
+/* Spindeck's own updates: an icon tile */
+.sd-ra-tile {
+  flex: 0 0 auto; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+  background: rgba(232,168,60,.14); color: #e8a83c;
+}
+.sd-ra-tile svg { width: 22px; height: 22px; }
+.sd-ra-tile--viral { background: linear-gradient(135deg, #ff7a3c, #ff3b5c); color: #fff; }
+.sd-ra-tile--rising { background: rgba(79,209,139,.15); color: #4fd18b; }
+
+/* a reach update (viral / picking up) carries its numbers */
+.sd-ra-card--viral {
+  background: linear-gradient(160deg, rgba(255,122,60,.16), rgba(255,59,92,.08) 55%, #18181c);
+  border-color: rgba(255,92,80,.28);
+}
+.sd-ra-stats { display: flex; gap: 6px; padding-left: 55px; flex-wrap: wrap; }
+.sd-ra-stats > span {
+  display: inline-flex; align-items: baseline; gap: 4px; padding: 5px 9px; border-radius: 999px;
+  background: rgba(255,255,255,.07); font-size: 11.5px; color: #a8a8ae;
+}
+.sd-ra-stats b { font-size: 13px; color: #fff; font-weight: 800; }
+.sd-ra-quote {
+  margin-left: 55px; padding: 8px 11px; border-radius: 12px; background: #232328;
+  font-size: 13.5px; line-height: 1.35; color: #e2e2e6;
+}
+
+/* THE PATCH NOTES DOT, SEEN (Eric 12-04: "make the patch notes update show,
+   it's like inside the circle"). The button is still `.v3-bubble--notif`,
+   whose overflow: hidden clipped the dot into the circle's corner. It now
+   sits ON the rim, outside, like the DM count. */
+.v3-bubble--notes { overflow: visible; }
+.v3-bubble--notes::after { top: -3px; right: -3px; width: 10px; height: 10px; }

@@ -583,6 +583,166 @@
     });
   }
 
+  /* FRIENDS ON THIS ALBUM (Eric 12-04: "on the swipe page i want to know if
+     friends listened to this album or left a review"). Round 2, same day ("the
+     friends circles on the sides [are] kinda ugly … put the circles around the
+     cd in the upper left, on the left side of the ratings, like 18px from it,
+     going around it like a circle, and the number of friends on the left
+     running down the side"): the faces sit on a RING 18px outside the disc,
+     from just left of the score round toward the left; the count follows the
+     same ring on down the left side as curved text. wallFriendsFor (app.js):
+     real reviewers (gold ring, first) + seeded listeners. Placed by
+     placeFriends (from alignRail); mirrored to the upper right when the icons
+     are on the left. A tap opens the reviews sheet. */
+  /* Round 3 (Eric 12-04: "put … 1+ near the circles … as a blanket, and show
+     all interactions with the album — review, fav, listen later etc — and if
+     u click on the bubbles a popup … shows a list of what the friend did,
+     similar to the homepage, and u can see the review as well"). The curved
+     words are gone; a "N+" chip follows the faces. friendsOn(a) gathers every
+     friend who touched the album: reviewed / rated (FRIEND_ACTIVITY), listened
+     and favourited (wallFriendsFor), saved for later (seeded from the rest). */
+  function friendsOn(a) {
+    let F = { reviewed: [], listened: [], favorited: [] };
+    try { if (typeof wallFriendsFor === 'function') F = wallFriendsFor(a); } catch (e) {}
+    const src = (window.FRIEND_ACTIVITY || []).filter(f => f && f.album === a.album && f.artist === a.artist);
+    const roster = [...new Set((window.FRIEND_ACTIVITY || []).map(f => f.user))];
+    const rnd = typeof seedRand === 'function' ? seedRand('dsfr::' + a.album + '::' + a.artist) : Math.random;
+    const later = roster.filter(u => !F.listened.includes(u) && rnd() < 0.22).slice(0, 3);
+    const M = new Map();
+    const get = u => { if (!M.has(u)) M.set(u, { user: u, did: new Set() }); return M.get(u); };
+    src.forEach(f => { const p = get(f.user); if (+f.rating > 0) p.rating = +f.rating; if (f.quote) { p.quote = String(f.quote).replace(/^"|"$/g, ''); p.did.add('review'); } else if (+f.rating > 0) p.did.add('rated'); if (f.ago) p.ago = f.ago; });
+    F.reviewed.forEach(u => get(u).did.add('review'));
+    F.listened.forEach(u => get(u).did.add('listened'));
+    F.favorited.forEach(u => get(u).did.add('fav'));
+    later.forEach(u => get(u).did.add('later'));
+    /* MORE FRIEND REVIEWS (Eric 12-04: "can we have more reviews lmao its
+       devoid of reviews from friends"). FRIEND_ACTIVITY only reviews a handful
+       of albums, so about half the friends who listened (at least two) get a
+       review, seeded per album: the words and score are the album's own
+       review list (revsFor), each used once. MOCK. */
+    let pool = [];
+    try { pool = typeof revsFor === 'function' ? revsFor(a).filter(r => r && r.text) : []; } catch (e) {}
+    const AGO = ['2h', '5h', '9h', '1d', '2d', '3d', '5d', '1w', '2w'];
+    let used = 0;
+    [...M.values()].filter(p => p.did.has('listened') && !p.quote).forEach((p, n) => {
+      if (used >= pool.length || (n >= 2 && rnd() >= 0.5)) return;
+      const r = pool[used++];
+      p.quote = String(r.text).replace(/^"|"$/g, '');
+      p.rating = p.rating || +r.rating || 0;
+      p.ago = p.ago || AGO[Math.floor(rnd() * AGO.length)];
+      p.did.add('review');
+    });
+    const rank = p => p.did.has('review') ? 0 : p.did.has('rated') ? 1 : p.did.has('fav') ? 2 : p.did.has('listened') ? 3 : 4;
+    return [...M.values()].sort((x, y) => rank(x) - rank(y));
+  }
+  const frPic = u => { try { return typeof feedFace === 'function' ? feedFace(u) : ''; } catch (e) { return ''; } };
+  function friendsColHtml(a, i) {
+    const P = friendsOn(a);
+    if (!P.length) return '';
+    const shown = P.slice(0, 4), more = P.length - shown.length;
+    return `<div class="ds-friends" data-i="${i}">
+      ${shown.map((p, k) => `<button class="ds-fr-face${p.did.has('review') ? ' is-rev' : ''}" style="z-index:${10 - k};background-image:url('${esc(frPic(p.user))}')" aria-label="${esc(p.user)}" onclick="event.stopPropagation(); sdDoomFriends(${i})"></button>`).join('')}
+      ${more > 0 ? `<button class="ds-fr-face ds-fr-more" aria-label="${more} more friends" onclick="event.stopPropagation(); sdDoomFriends(${i})">${more}+</button>` : ''}
+    </div>`;
+  }
+  /* THE FRIENDS POPUP: Swipe's sheet chrome (the reviews sheet's classes, plus
+     .ds-fsheet), one row per friend — face, name, what they did as chips (the
+     score if they rated), and their review under it, clamped, tap to open. */
+  const DID = { review: 'Reviewed', rated: 'Rated', fav: 'Favorited', listened: 'Listened', later: 'Listen later' };
+  window.sdDoomFriends = function (i) {
+    const a = DS.list[i]; if (!a || !DS.root) return;
+    let sh = DS.root.querySelector('.ds-fsheet');
+    if (!sh) {
+      DS.root.insertAdjacentHTML('beforeend', `<div class="ds-rsheet ds-fsheet" hidden>
+        <div class="ds-rscrim" onclick="event.stopPropagation(); sdDoomFriendsClose()"></div>
+        <div class="ds-rpanel">
+          <div class="ds-gnub" onclick="sdDoomFriendsClose()"></div>
+          <div class="ds-rhd"><div class="ds-rhd-t"><b>Friends</b><span class="v3-rev-count"></span></div></div>
+          <div class="ds-rbody ds-fbody"></div>
+        </div></div>`);
+      sh = DS.root.querySelector('.ds-fsheet');
+    }
+    /* REVIEWS AS THE ALBUM PAGE DRAWS THEM (Eric 12-04: "have the reviews look
+       like the ones in the album page"): each friend's review is
+       populateReviewList's card — revCardHtml with the same flags, a REV_INDEX
+       entry under its own key so the like, the thread and the review popup all
+       work. Friends who didn't write one follow as compact rows (face, name,
+       what they did). */
+    const P = friendsOn(a), rec = { image: a.image, album: a.album, artist: a.artist, year: a.year };
+    const revs = P.filter(p => p.quote), rest = P.filter(p => !p.quote);
+    sh.querySelector('.v3-rev-count').textContent = `on ${a.album}`;   // the album, no count (Eric 12-04)
+    const seed = typeof seedRand === 'function' ? k => seedRand(k)() : () => Math.random();
+    const cards = revs.map(p => {
+      const key = 'dsfr::' + a.album + '::' + p.user;
+      const likes = 2 + Math.floor(seed('dsfrl::' + key) * 40), comments = Math.floor(seed('dsfrc::' + key) * 6);
+      if (typeof REV_INDEX !== 'undefined') REV_INDEX[key] = { key, album: a, name: p.user, rating: p.rating || 4, text: p.quote, ago: p.ago || '', likes, comments };
+      return typeof revCardHtml === 'function' ? revCardHtml({
+        key, cls: 'v3-rev-card--page v3-rev-card--split', split: true, record: rec, name: p.user, face: frPic(p.user), ago: p.ago || '',
+        rating: p.rating || 4, text: p.quote, likes, comments, timeRight: true, actsTop: true,
+        previewTotal: comments && typeof cmtCount === 'function' ? cmtCount(key, comments) : 0,
+      }) : '';
+    }).join('');
+    const rows = rest.map(p => `
+      <div class="ds-fr-row">
+        <span class="ds-fr-av" style="background-image:url('${esc(frPic(p.user))}')"></span>
+        <div class="ds-fr-tx">
+          <div class="ds-fr-top"><b>${esc(p.user)}</b>${p.rating ? `<span class="ds-fr-score">${(+p.rating).toFixed(1)}</span>` : ''}</div>
+          <div class="ds-fr-chips">${[...p.did].map(d => `<span class="ds-fr-chip ds-fr-chip--${d}">${DID[d]}</span>`).join('')}</div>
+        </div>
+      </div>`).join('');
+    sh.querySelector('.ds-rpanel')._album = a;   // as the reviews sheet does, for anything that reads the host's album
+    const body = sh.querySelector('.ds-fbody');
+    body.innerHTML = `<div class="v3-rev-list">${cards}</div>` + (rows ? `<div class="ds-fr-also">Also on this album</div>${rows}` : '');
+    if (typeof markLongReviews === 'function') { const l = body.querySelector('.v3-rev-list'); markLongReviews(l); setTimeout(() => markLongReviews(l), 320); }
+    sh.querySelector('.ds-fbody').scrollTop = 0;
+    sh.hidden = false;
+    requestAnimationFrame(() => sh.classList.add('open'));
+    haptic();
+  };
+  window.sdDoomFriendsClose = function () {
+    const sh = DS.root && DS.root.querySelector('.ds-fsheet');
+    if (!sh || sh.hidden) return;
+    sh.classList.remove('open');
+    setTimeout(() => { if (!sh.classList.contains('open')) sh.hidden = true; }, 280);
+  };
+  function placeFriends(card, c, k, scale) {
+    const fr = card.querySelector('.ds-friends'); if (!fr || !c.width) return;
+    const FACE = 26, GAP = 25, STEP = 21;   // FACE 30 → 26, GAP 18 → 21 → 25, STEP to match (Eric 12-04)              // face size, disc → face gap, face-to-face along the ring (px)
+    const cx = (c.left - k.left + c.width / 2) / scale, cy = (c.top - k.top + c.height / 2) / scale;
+    const R = c.width / 2 / scale + GAP + FACE / 2;     // ring through the faces' centres
+    const left = DS.side !== 'left';                    // icons on the right → friends on the upper left
+    const dir = left ? -1 : 1;                          // angle direction (screen degrees, 0 = right, -90 = top)
+    // first face: just clear of the score's side
+    let a0 = -112;
+    const sc = card.querySelector('.ds-score');
+    if (sc) {
+      const sr = sc.getBoundingClientRect();
+      const edge = left ? (sr.left - k.left) / scale - 11 - FACE / 2 : (sr.right - k.left) / scale + 11 + FACE / 2;   // 11px clear of the score (6 → 11, Eric 12-04)
+      const top = (sr.bottom - k.top) / scale;
+      for (let t = 95; t <= 150; t += 1) {
+        const ang = left ? -t : -180 + t;
+        const x = cx + R * Math.cos(ang * Math.PI / 180), y = cy + R * Math.sin(ang * Math.PI / 180);
+        if ((left ? x <= edge : x >= edge) || y - FACE / 2 > top) { a0 = ang; break; }
+      }
+    }
+    const dA = STEP / R * 180 / Math.PI;
+    const faces = [...fr.querySelectorAll('.ds-fr-face')];
+    fr._ring = { cx, cy, R, FACE };
+    /* the "N+" is NOT a face: it sits 4px past the last face's edge, by its own
+       width (Eric 12-04: "the number is still fully inside the prev bubble …
+       4px of space between them"), not at the faces' overlapping pitch */
+    const deg = px => px / R * 180 / Math.PI;
+    let lastAng = a0;
+    faces.forEach((f, n) => {
+      const more = f.classList.contains('ds-fr-more');
+      f._ang = more ? lastAng + dir * deg(FACE / 2 + 8 + f.offsetWidth / 2) : a0 + dir * n * dA;
+      if (!more) lastAng = f._ang;
+      const ang = f._ang * Math.PI / 180;
+      f.style.left = (cx + R * Math.cos(ang) - f.offsetWidth / 2).toFixed(1) + 'px';
+      f.style.top = (cy + R * Math.sin(ang) - FACE / 2).toFixed(1) + 'px';
+    });
+  }
+
   function cardHtml(a, i) {
     const d = draftOf(a);
     return `
@@ -602,6 +762,7 @@
           <ol class="ds-tracks"><li class="ds-tr-msg">Loading songs…</li></ol>
         </div>
         ${railHtml(i, d)}
+        ${friendsColHtml(a, i)}
         <canvas class="ds-viz" aria-hidden="true"></canvas>
       </section>`;
   }
@@ -683,6 +844,7 @@
           const dy = (c.top + c.height / 2 - mid) / scale0;
           btns.forEach(b => { if (b) b.style.top = (parseFloat(b.style.top) + dy).toFixed(1) + 'px'; });
         }
+        placeFriends(card, c, k, scale0);   // the friends' ring round the disc (12-04)
       }
     }
     const lr = card.querySelector('.ds-lrail'), lis = card.querySelector('.ds-listened'), rv = lr && lr.querySelector('.ds-cmt');
@@ -717,8 +879,10 @@
     const lbl = DS.root.querySelector('.ds-sidebtn span'); if (lbl) lbl.textContent = DS.side === 'left' ? 'Left' : 'Right';
     const live = cardAt(DS.active);
     const was = live ? railSpots(live) : null;     // where the column stood, before it moves
+    const wasF = live ? [...live.querySelectorAll('.ds-fr-face')].map(f => f._ang) : null;
     if (DS.scroller) DS.scroller.querySelectorAll('.ds-card').forEach(c => { if (c._prep) alignRail(c); });
     if (live && was) flyRail(live, was);
+    if (live && wasF) orbitFriends(live, wasF);
     haptic();
   };
   /* V-FORMATION CROSSING (csharpdeveloper, Eric 11-30: "slides behind the cd in
@@ -729,6 +893,38 @@
      two, so the column flies as a V with Later at the point. Done with
      transforms on top of the new left/top that alignRail already set, so the
      end state is exactly the normal layout. */
+  /* THE FRIENDS ORBIT (Eric 12-04: "a transition animation for when it
+     switches sides … the bubbles slide over around the cd in a natural
+     manner"). Each face rides the ring over the TOP of the disc from its old
+     angle to its new one (placeFriends set both, `_ang`), eased in-out, the
+     one nearest the score leaving first and the rest following 50ms apart. */
+  function orbitFriends(card, from) {
+    const fr = card.querySelector('.ds-friends'), g = fr && fr._ring;
+    if (!g || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    const faces = [...fr.querySelectorAll('.ds-fr-face')];
+    const DUR = 620, LAG = 50, t0 = performance.now();
+    const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    const put = (f, deg) => { const r = deg * Math.PI / 180;
+      f.style.left = (g.cx + g.R * Math.cos(r) - f.offsetWidth / 2).toFixed(1) + 'px';
+      f.style.top = (g.cy + g.R * Math.sin(r) - g.FACE / 2).toFixed(1) + 'px'; };
+    faces.forEach((f, n) => { if (from[n] != null) put(f, from[n]); });
+    /* BEHIND THE SCORE (Eric 12-04: "when u do the transition i want it to be
+       behind the large number rating and vinyl cds"): for the trip the layer
+       drops under .ds-main (z 1), so the big number and the discs cover the
+       faces as they pass over the top; back on top once they land. */
+    fr.classList.add('is-orbit');
+    const step = now => {
+      let busy = false;
+      faces.forEach((f, n) => {
+        const a = from[n], b = f._ang; if (a == null || b == null) return;
+        const t = Math.min(1, Math.max(0, (now - t0 - n * LAG) / DUR));
+        if (t < 1) busy = true;
+        put(f, a + (b - a) * ease(t));             // both angles sit above the disc (-180…0), so this runs over the top
+      });
+      if (busy) requestAnimationFrame(step); else fr.classList.remove('is-orbit');
+    };
+    requestAnimationFrame(step);
+  }
   const RAIL_ORDER = ['.ds-fav', '.ds-listened', '.ds-later', '.ds-share', '.ds-cmt'];
   function railSpots(card) {
     return RAIL_ORDER.map(sel => { const b = card.querySelector('.ds-rail ' + sel);
@@ -1832,7 +2028,7 @@
      _album and a .v3-rev-list inside), so likes, threads and the review popup
      (z 220, above this overlay) all work. "Album page ›" is the old route. */
   window.sdDoomReviews = function (i) {
-    const a = DS.list[i], sh = DS.root && DS.root.querySelector('.ds-rsheet');
+    const a = DS.list[i], sh = DS.root && DS.root.querySelector('.ds-rsheet:not(.ds-fsheet)');
     if (!a || !sh || typeof populateReviewList !== 'function') return;
     const panel = sh.querySelector('.ds-rpanel');
     panel._album = a;
@@ -1845,7 +2041,7 @@
     haptic();
   };
   window.sdDoomReviewsClose = function () {
-    const sh = DS.root && DS.root.querySelector('.ds-rsheet');
+    const sh = DS.root && DS.root.querySelector('.ds-rsheet:not(.ds-fsheet)');
     if (!sh || sh.hidden) return;
     sh.classList.remove('open');
     setTimeout(() => { if (!sh.classList.contains('open')) sh.hidden = true; }, 280);
@@ -1857,7 +2053,7 @@
     const i = DS.rsheetI;
     if (i == null) return;
     window.sdDoomReview(btn, i);
-    const sh = DS.root && DS.root.querySelector('.ds-rsheet');
+    const sh = DS.root && DS.root.querySelector('.ds-rsheet:not(.ds-fsheet)');
     clearInterval(DS.rwatch);
     DS.rwatch = setInterval(() => {
       if (document.querySelector('.sd-log-overlay.open')) return;

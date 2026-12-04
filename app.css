@@ -8,7 +8,7 @@
   --font-main: 'DM Sans', system-ui, -apple-system, sans-serif;
   --font-head: 'DM Sans', system-ui, -apple-system, sans-serif;
   --font-sub:  'DM Sans', system-ui, -apple-system, sans-serif;
-  --font-mono: 'SUSE Mono', 'Courier New', monospace;
+  --font-mono: 'DM Sans', system-ui, -apple-system, sans-serif;   /* ONE TYPEFACE (Eric 12-04: "homogenize the font usages") — was 'SUSE Mono'; every var(--font-mono) is DM Sans now */
 
   /* ── Dark charcoal theme ── */
   --accent:   #c8c2b8;
@@ -3079,7 +3079,7 @@ html.sd-reduce-motion .s-auth .auth-appname { animation: none; opacity: 1; }
   overflow: hidden;
   font-size: 11.5px;
   /* Roboto Flex, width axis at its minimum (25) to pack in more info; opsz raised */
-  font-family: 'Roboto Flex', var(--font-main);
+  font-family: var(--font-main);
   font-variation-settings: 'wdth' 25, 'opsz' 25;
   /* fade the right edge so long lines don't hard-clip against the wave */
   -webkit-mask-image: linear-gradient(90deg, #000 84%, transparent);
@@ -3739,7 +3739,7 @@ body.sd-skin-furry .v3-body { padding-top: 40px; }
   position: relative; top: -2.5px;   /* nudge the album/artist/date line up */
   overflow: visible;   /* was hidden — clipped artist descenders (g/y/p). .v3-blue still clips. */
   line-height: 1.05;
-  font-family: 'Roboto Flex', var(--font-main);
+  font-family: var(--font-main);
   font-size: 10.5px;
 }
 .v3-blue-artist {
@@ -6886,7 +6886,7 @@ body.sd-return .s-home-v3--review .v3-body { animation: rvpIn .34s ease-out back
   background: #333 center/cover no-repeat;
   box-shadow: 0 4px 16px rgba(0,0,0,0.5);
 }
-.sd-log-meta { width: 100%; min-width: 0; font-family: 'Roboto Flex', var(--font-main); }
+.sd-log-meta { width: 100%; min-width: 0; font-family: var(--font-main); }
 .sd-log-title { line-height: 1.12; }
 .sd-log-album {
   display: inline; font-size: 22px; font-weight: 400;
@@ -8745,7 +8745,7 @@ body.sd-return .s-home-v3--review .v3-body { animation: rvpIn .34s ease-out back
 .ob-hole-t {
   --lwdth: 100;   /* per label, set by mixDialFitLabels() */
   --lwght: 420;
-  font-family: 'Roboto Flex', var(--font-main);
+  font-family: var(--font-main);
   /* ⚠ 13 units, set for the SHORT names and condensed down for the long ones —
      that is the whole point of using a variable face here. A fixed face had to
      sit at 10 so "Alternative" would fit, which left Pop, Jazz and R&B three
@@ -9018,7 +9018,7 @@ body.sd-return .s-home-v3--review .v3-body { animation: rvpIn .34s ease-out back
 
 /* The record's label arrives WITH the ring, not ahead of it. */
 .ob-hub-t {
-  font-family: 'Roboto Flex', var(--font-main);
+  font-family: var(--font-main);
   font-size: calc(9px * var(--lsize, 1));
   font-variation-settings: 'wdth' var(--lwdth, 100), 'wght' 600;
   letter-spacing: .02em; fill: var(--text2);
@@ -11384,7 +11384,7 @@ body.sd-return .s-home-v3--review .v3-body { animation: rvpIn .34s ease-out back
    Fixed min-width so the labels stay on one left edge as the digits change. */
 .shop-pick-n {
   flex-shrink: 0; min-width: 22px; text-align: right;
-  font-family: 'Crimson Text', Georgia, serif; font-style: italic;
+  font-family: var(--font-main);
   font-size: 12px; font-weight: 400;
   color: inherit; opacity: .5;
 }
@@ -11764,7 +11764,7 @@ body.sd-pro .shop-tile--event.is-pro .shop-ev-art { filter: none; opacity: 1; }
    with the year inline beside it at 14px light, the artist 14.5px bold on
    its own line under — `.s-home-v3--review .v3-blue-*`'s numbers. */
 .v3-fb-title {
-  font-family: 'Roboto Flex', var(--font-main);
+  font-family: var(--font-main);
   font-size: 22px; font-weight: 400; line-height: 1.12;
   color: var(--sd-ink, #e8e2d6);
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
@@ -11780,7 +11780,7 @@ body.sd-pro .shop-tile--event.is-pro .shop-ev-art { filter: none; opacity: 1; }
 .v3-fb-artist:hover { text-decoration: underline; text-underline-offset: 3px; }
 .v3-fb-artist {
   margin-top: 5px;               /* 5 more under the title (Eric) */
-  font-family: 'Roboto Flex', var(--font-main);
+  font-family: var(--font-main);
   font-size: 14.5px; font-weight: 700; line-height: 1.15;
   color: var(--sd-ink, #e8e2d6);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -12055,7 +12055,7 @@ body.sd-pro .shop-tile--event.is-pro .shop-ev-art { filter: none; opacity: 1; }
    the gate, so the nav drops back under the sheet the moment it closes. */
 .s-home-v3--console:has(.v3-rsh-ov) .v3-bottom-nav { z-index: 230; }
 @media (prefers-reduced-motion: reduce) { .v3-rsh-cd { animation: none; } }
-.v3-rsh-rec-album  { font-family: 'Roboto Flex', var(--font-main); font-size: 14px; font-weight: 500; color: var(--sd-ink, #e8e2d6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v3-rsh-rec-album  { font-family: var(--font-main); font-size: 14px; font-weight: 500; color: var(--sd-ink, #e8e2d6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .v3-rsh-rec-artist { font-size: 11.5px; color: var(--sd-ink2, rgba(232,226,214,0.55)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .v3-rsh-body .rvp-cmts { margin-top: 6px; }
 .v3-rsh-body .rvp-cmts-hd { color: var(--sd-ink3, rgba(232,226,214,0.45)); }
@@ -14858,3 +14858,40 @@ html.sd-reduce-motion .v3-bottom-nav.is-quick .v3-nav-dots i { animation: none; 
 .v3-live-card b { font: 700 13px/1.2 var(--font-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .v3-live-card i { font-style: normal; font: 500 11.5px/1.2 var(--font-main); opacity: .6; }
 .v3-live-wait { padding: 40px 0; text-align: center; opacity: .6; font: 500 13px/1 var(--font-main); }
+/* round 3 (Eric 12-01): margins — the Live tab sits 14px in from the screen's
+   edges like a card list; the rails still scroll edge to edge, their first
+   card lined up with the margin. */
+.v3-live { padding: 6px 14px 120px; }
+.v3-live-rail { margin: 0 -14px; padding: 0 14px 4px; scroll-padding: 0 14px; }
+.v3-live-hd, .v3-live-sec, .v3-live-more { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
+
+/* RATE ALBUM: a + under the words, and the letters hop one after another
+   every 5s, 4px (Eric 12-04). Only while nothing is rated or written —
+   syncRevCta only builds .v3-rg-hop in that state. */
+.v3-rg-plus { width: 22px; height: 22px; margin-top: 2px; color: rgba(232,226,214,0.92); }
+.s-home-v3--light.s-home-v3--album .v3-rg-plus { color: #1a1208; }
+.v3-rg-hop { display: inline-block; animation: v3RgHop 5s ease-in-out infinite; animation-delay: calc(var(--i) * 55ms); }
+@keyframes v3RgHop {
+  0%, 9%, 100% { transform: none; }
+  4.5% { transform: translateY(-4px); }
+}
+html.sd-reduce-motion .v3-rg-hop { animation: none; }
+
+/* THE RATING DOT (Eric 12-04) — ratingdot.js rebuilds every "4.5" as
+   4 · .sd-dot · .sd-dot-t(".") · 5: a round dot on the baseline with a
+   hair of space before it; the real period stays in the text at size 0. */
+sd-n { display: inline; white-space: nowrap; }
+.sd-dot {
+  display: inline-block; width: .15em; height: .15em; border-radius: 50%;
+  background: currentColor; vertical-align: baseline; margin: 0 .05em 0 .09em;
+}
+.sd-dot-t { display: inline; font-size: 0; }
+svg .sd-dot-s { font-family: 'DM Sans', sans-serif; }
+
+/* the + page rows: the album's rating under its name (12-04, sdsPickRowHtml) */
+.sds-row-rate { margin-top: 3px; }
+.sds-fcard-rate { margin-top: 4px; }
+
+/* Popular songs (artist page + its page): no Song / Comments / Rating labels
+   over the rows (Eric 12-04). The album page's tracklist keeps its header. */
+.v3-ap-head { display: none !important; }

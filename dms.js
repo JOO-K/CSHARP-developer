@@ -115,8 +115,9 @@
   const AGO_MIN = { m: 1, h: 60, d: 1440, w: 10080 };
   function seedActs() {
     const S = load();
-    if (S.actsV === 1) return;
+    if (S.actsV === 2) return;
     S.acts = S.acts || {}; S.actSeen = S.actSeen || {};
+    if (S.actsV === 1) { seedViral(S); S.actsV = 2; save(); return; }
     let items = [];
     try { items = typeof ntfItems === 'function' ? ntfItems() : []; } catch (e) {}
     items.forEach((it, n) => {
@@ -128,19 +129,63 @@
       (S.acts[user] = S.acts[user] || []).push(act);
       if (!it.unread) S.actSeen[act.id] = 1;
     });
-    S.actsV = 1;
+    seedViral(S);
+    S.actsV = 2;
     save();
   }
+  /* RECENT ACTIVITY (Eric 12-03: "take out the dm bubbles … update that
+     spindeck updates thing to be above messages and rename it to recent
+     activity … a music note … instead of a chat … batch updates on your
+     recent activity, like if your post goes viral it tells u there").
+     The Spindeck chat is gone. Every activity (likes, replies, follows, story
+     likes, milestones) lands in ONE feed above Messages, BATCHED: same kind on
+     the same album in the same window (today / this week / earlier) is one
+     card ("velvetblast and 3 others liked your review of Loveless"). Reach
+     updates ('viral' / 'rising', from OFFICIAL) are cards of their own with
+     numbers. Friend chats are conversation only now. MOCK numbers. */
+  function seedViral(S) {
+    const H = 36e5;
+    (S.acts[OFFICIAL] = S.acts[OFFICIAL] || []).push(
+      { id: 'v1', at: Date.now() - 2 * H, kind: 'viral', album: 'Punisher', stats: { likes: 1240, views: 18300, replies: 86, shares: 41 } },
+      { id: 'v2', at: Date.now() - 3 * 24 * H, kind: 'rising', album: 'Blonde', stats: { likes: 212, views: 3400, replies: 14 } });
+    S.actSeen.v2 = 1;
+  }
+  const ACTIVITY = '__activity';
+  const kindOf = a => a.kind === 'viral' || a.kind === 'rising' ? 'milestone' : a.kind === 'storylike' ? 'like' : a.kind;
   const actsOf = user => {
     seedActs();
-    return ((load().acts || {})[user] || []).filter(a => !window.sdNtfAllowed || window.sdNtfAllowed({ type: a.kind === 'storylike' ? 'like' : a.kind }));
+    return ((load().acts || {})[user] || []).filter(a => !window.sdNtfAllowed || window.sdNtfAllowed({ type: kindOf(a) }));
   };
-  const viewOf = user => threadOf(user).concat(actsOf(user).map(a => ({ me: false, at: a.at, act: a }))).sort((x, y) => x.at - y.at);
-  // everyone with a chat: friends, then anyone who has interacted with you, then Spindeck
-  function people() {
+  function allActs() {
     seedActs();
-    const fs = friends().map(f => f.user), extra = Object.keys(load().acts || {}).filter(u => !fs.includes(u) && u !== OFFICIAL);
-    return [OFFICIAL].concat(fs, extra);              // Spindeck's updates first (Eric 12-01)
+    const out = [];
+    Object.keys(load().acts || {}).forEach(u => actsOf(u).forEach(a => out.push(Object.assign({ user: u }, a))));
+    return out.sort((x, y) => y.at - x.at);
+  }
+  const SOLO = { viral: 1, rising: 1, milestone: 1 };
+  function batches() {
+    const groups = new Map();
+    allActs().forEach(a => {
+      const h = (Date.now() - a.at) / 36e5, bucket = h < 24 ? 0 : h < 168 ? 1 : 2;
+      const key = SOLO[a.kind] ? a.id : bucket + '|' + a.kind + '|' + (a.kind === 'follow' ? '' : a.album);
+      let g = groups.get(key);
+      if (!g) groups.set(key, g = { key, bucket, kind: a.kind, album: a.album, image: a.image, artist: a.artist, at: a.at, acts: [] });
+      if (!g.image && a.image) g.image = a.image;
+      g.acts.push(a);
+    });
+    return [...groups.values()];   // newest first: allActs is sorted
+  }
+  const actUnseen = () => { const seen = load().actSeen || {}; return allActs().filter(a => !seen[a.id]).length; };
+  function markActsSeen() {
+    const S = load(); S.actSeen = S.actSeen || {};
+    allActs().forEach(a => { S.actSeen[a.id] = 1; });
+    save(); paintBadge();
+  }
+  const viewOf = user => threadOf(user).slice().sort((x, y) => x.at - y.at);
+  // everyone with a chat: friends, then anyone you've written to
+  function people() {
+    const fs = friends().map(f => f.user), extra = Object.keys(load().threads || {}).filter(u => !fs.includes(u) && u !== OFFICIAL);
+    return fs.concat(extra);
   }
   window.sdDmActivity = function (user, act) {
     const S = load();
@@ -148,12 +193,12 @@
     act.id = 'l' + Date.now() + Math.floor(Math.random() * 1e3);
     act.at = Date.now();
     (S.acts[user] = S.acts[user] || []).push(act);
-    if (OV && CUR === user) S.actSeen[act.id] = 1;
+    if (OV && CUR === ACTIVITY) S.actSeen[act.id] = 1;
     save();
     paintBadge();
     if (!OV) return;
     paintInbox();
-    if (CUR === user) rerenderThread(user);
+    if (CUR === ACTIVITY) paintActivity(true);
   };
   const ACT_ICON = {
     like: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>',
@@ -161,47 +206,83 @@
     follow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="8" r="4"/><path d="M3 20a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg>',
     milestone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>'
   };
+  ACT_ICON.viral = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.5 2.5c.6 3.2-1 5-2.5 6.6C8.6 10.6 7 12.3 7 15a5 5 0 0 0 10 0c0-1.6-.6-3-1.4-4.1-.2 1.2-.9 2.1-1.9 2.4.6-2.9-.2-6.9-1.2-10.8z"/></svg>';
+  ACT_ICON.rising = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>';
+  const NOTE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>';
   const isKo = () => !!(window.sdLang && window.sdLang.get() === 'ko');
   const KO_TAIL = { 'passed 100 upvotes': '추천 100개를 넘었어요', 'is the top review this week': '이번 주 인기 리뷰예요' };
-  function actLineKo(a) {
-    if (a.kind === 'follow') return '회원님을 팔로우하기 시작했어요';
-    if (a.kind === 'storylike') return '회원님의 스토리를 좋아해요';
-    if (a.kind === 'milestone') return a.album + ' 리뷰가 ' + (KO_TAIL[a.tail] || a.tail || '');
-    if (a.kind === 'comment') return a.album + ' 리뷰에 답글을 남겼어요';
-    return a.album + ' 리뷰를 좋아해요';
+  const num = n => n >= 10000 ? (n / 1000).toFixed(0) + 'k' : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : String(n);
+  function whoOf(g) {   // unique people, newest first
+    const us = [...new Set(g.acts.map(a => a.user))];
+    const b = u => `<b>${esc(u)}</b>`;
+    if (isKo()) return us.length === 1 ? b(us[0]) + '님이' : `${b(us[0])}님 외 ${us.length - 1}명이`;
+    if (us.length === 1) return b(us[0]);
+    if (us.length === 2) return b(us[0]) + ' and ' + b(us[1]);
+    return `${b(us[0])}, ${b(us[1])} and ${us.length - 2} other${us.length === 3 ? '' : 's'}`;
   }
-  function actLine(a) {
-    if (isKo()) return actLineKo(a);
-    if (a.kind === 'follow') return 'started following you';
-    if (a.kind === 'storylike') return 'liked your story' + (a.album ? ' · ' + a.album : '');
-    if (a.kind === 'milestone') return (a.text || 'Your review of') + ' ' + a.album + ' ' + (a.tail || '');
-    return (a.text || (a.kind === 'comment' ? 'replied to your review of' : 'liked your review of')) + ' ' + a.album;
+  // one line of a batch, HTML (names / albums bold)
+  function batchText(g) {
+    const A = `<b>${esc(g.album)}</b>`, a = g.acts[0], ko = isKo();
+    if (g.kind === 'viral') return ko ? `${A} 리뷰가 화제예요` : `Your review of ${A} is going viral`;
+    if (g.kind === 'rising') return ko ? `${A} 리뷰가 주목받고 있어요` : `Your review of ${A} is picking up`;
+    if (g.kind === 'milestone') return ko ? `${A} 리뷰가 ${esc(KO_TAIL[a.tail] || a.tail || '')}` : `${esc(a.text || 'Your review of')} ${A} ${esc(a.tail || '')}`;
+    const W = whoOf(g);
+    if (g.kind === 'follow') return ko ? `${W} 회원님을 팔로우하기 시작했어요` : `${W} started following you`;
+    if (g.kind === 'storylike') return ko ? `${W} 회원님의 스토리를 좋아해요` : `${W} liked your story`;
+    if (g.kind === 'comment') return ko ? `${W} ${A} 리뷰에 답글을 남겼어요` : `${W} replied to your review of ${A}`;
+    return ko ? `${W} ${A} 리뷰를 좋아해요` : `${W} liked your review of ${A}`;
   }
-  function actHtml(m, gap) {
-    const a = m.act, arc = window.ARCHIVE || [];
-    const rec = a.album ? arc.find(x => x.album === a.album) : null;
-    const img = a.image || (rec && rec.image) || '';
-    const kind = a.kind === 'storylike' ? 'like' : a.kind;
-    const followed = a.kind === 'follow' && !!(load().followBack || {})[CUR];
-    const words = isKo()
-      ? (a.kind === 'follow' || a.kind === 'storylike' ? esc(actLineKo(a))
-        : a.kind === 'milestone' ? `<b>${esc(a.album)}</b> 리뷰가 ${esc(KO_TAIL[a.tail] || a.tail || '')}`
-        : a.kind === 'comment' ? `<b>${esc(a.album)}</b> 리뷰에 답글을 남겼어요`
-        : `<b>${esc(a.album)}</b> 리뷰를 좋아해요`)
-      : a.kind === 'milestone'
-      ? `${esc(a.text || 'Your review of')} <b>${esc(a.album)}</b> ${esc(a.tail || '')}`
-      : a.kind === 'follow' ? 'started following you'
-      : a.kind === 'storylike' ? 'liked your story'
-      : `${esc(a.text || '')} <b>${esc(a.album)}</b>`;
-    return `${gap}<div class="sd-dm-msg them tail sd-dm-actmsg">
-      <div class="sd-dm-act sd-dm-act--${kind}">
-        <span class="sd-dm-actic">${ACT_ICON[kind] || ACT_ICON.like}</span>
-        <span class="sd-dm-acttx">${words}</span>
-        ${img ? `<button class="sd-dm-actimg" data-alb="${esc(a.album)}" data-art="${esc((rec && rec.artist) || a.artist || '')}" style="background-image:url('${esc(img)}')" aria-label="Open ${esc(a.album)}"></button>` : ''}
-        ${a.kind === 'follow' ? `<button class="sd-dm-followback${followed ? ' on' : ''}" data-act="followback">${followed ? 'Following' : 'Follow back'}</button>` : ''}
+  const plain = h => h.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
+  function batchHtml(g) {
+    const arc = window.ARCHIVE || [], rec = g.album ? arc.find(x => x.album === g.album) : null;
+    const img = g.image || (rec && rec.image) || '', seen = load().actSeen || {};
+    const unread = g.acts.some(a => !seen[a.id]), reach = g.kind === 'viral' || g.kind === 'rising';
+    const us = [...new Set(g.acts.map(a => a.user))].filter(u => u !== OFFICIAL);
+    const lead = us.length && !SOLO[g.kind]
+      ? `<span class="sd-ra-faces${us.length > 1 ? ' is-two' : ''}">${us.slice(0, 2).map(u => `<span class="sd-dm-av" data-prof="${esc(u)}" style="background-image:url('${esc(face(u))}')"></span>`).join('')}<span class="sd-ra-kind sd-ra-kind--${g.kind === 'storylike' ? 'like' : g.kind}">${ACT_ICON[g.kind === 'storylike' ? 'like' : g.kind] || ''}</span></span>`
+      : `<span class="sd-ra-tile sd-ra-tile--${g.kind}">${ACT_ICON[g.kind] || NOTE_ICON}</span>`;
+    const st = g.acts[0].stats, ko = isKo();
+    const stats = reach && st ? `<span class="sd-ra-stats">${[
+      ['likes', ko ? '좋아요' : 'likes'], ['views', ko ? '조회' : 'views'], ['replies', ko ? '답글' : 'replies'], ['shares', ko ? '공유' : 'shares']
+    ].filter(([k]) => st[k]).map(([k, w]) => `<span><b>${num(st[k])}</b>${w}</span>`).join('')}</span>` : '';
+    const q = g.kind === 'comment' ? g.acts.find(a => a.quote) : null;
+    const one = g.kind === 'follow' && us.length === 1 ? us[0] : '';
+    const followed = one && !!(load().followBack || {})[one];
+    return `<div class="sd-ra-card${reach ? ' is-reach sd-ra-card--' + g.kind : ''}${unread ? ' is-unread' : ''}">
+      <div class="sd-ra-main">
+        ${lead}
+        <span class="sd-ra-tx">${batchText(g)} <i>${ago(g.at)}</i></span>
+        ${img ? `<button class="sd-dm-actimg" data-alb="${esc(g.album)}" data-art="${esc((rec && rec.artist) || g.artist || '')}" style="background-image:url('${esc(img)}')" aria-label="Open ${esc(g.album)}"></button>` : ''}
+        ${one ? `<button class="sd-dm-followback${followed ? ' on' : ''}" data-act="followback" data-fu="${esc(one)}">${followed ? (ko ? '팔로잉' : 'Following') : (ko ? '맞팔로우' : 'Follow back')}</button>` : ''}
       </div>
-      ${a.quote ? `<span class="sd-dm-bub sd-dm-actq">${esc(a.quote)}</span>` : ''}
+      ${stats}
+      ${q ? `<span class="sd-ra-quote">“${esc(q.quote)}”</span>` : ''}
     </div>`;
+  }
+  function activityHtml() {
+    const bs = batches(), ko = isKo();
+    const LBL = ko ? ['오늘', '이번 주', '이전'] : ['Today', 'This week', 'Earlier'];
+    let out = '', last = -1;
+    bs.forEach(g => {
+      if (g.bucket !== last) { out += `<div class="sd-dm-lbl sd-ra-when">${LBL[g.bucket]}</div>`; last = g.bucket; }
+      out += batchHtml(g);
+    });
+    return `
+      <header class="sd-dm-hd">
+        <button class="sd-dm-ic" data-act="thread-back" aria-label="Back">${I.back}</button>
+        <span class="sd-dm-title">${ko ? '최근 활동' : 'Recent activity'}</span>
+        <span class="sd-dm-ic"></span>
+      </header>
+      <div class="sd-ra-list">${out || `<div class="sd-dm-empty">${ko ? '아직 활동이 없어요.' : 'Nothing yet. Post a review and it shows up here.'}</div>`}</div>`;
+  }
+  function activityRowHtml() {
+    const bs = batches(), un = actUnseen(), ko = isKo();
+    const line = bs.length ? plain(batchText(bs[0])) + ' · ' + ago(bs[0].at) : (ko ? '새 활동이 없어요' : "You're all caught up");
+    return `<button class="sd-dm-row sd-ra-row${un ? ' is-unread' : ''}" data-act="activity">
+      <span class="sd-ra-ico">${NOTE_ICON}</span>
+      <span class="sd-dm-rowtx"><b>${ko ? '최근 활동' : 'Recent activity'}</b><i>${esc(line)}</i></span>
+      ${un ? `<span class="sd-ra-n">${un}</span>` : ''}
+    </button>`;
   }
   /* MOCK reactions to what you post: a friend likes your review / story a few
      seconds later, and now and then one replies. */
@@ -217,6 +298,9 @@
       setTimeout(() => window.sdDmActivity(other, { kind: 'comment', text: 'replied to your review of', album: title, image,
         quote: REPLY_LINES[Math.floor(Math.random() * REPLY_LINES.length)] }), 16000 + Math.random() * 8000);
     }
+    // the reach update: half a minute on, the review is picking up (MOCK numbers)
+    if (kind === 'review') setTimeout(() => window.sdDmActivity(OFFICIAL, { kind: 'rising', album: title, image,
+      stats: { likes: 18 + Math.floor(Math.random() * 40), views: 300 + Math.floor(Math.random() * 900), replies: 2 + Math.floor(Math.random() * 6) } }), 30000 + Math.random() * 10000);
   }
   window.sdDmReactLater = reactLater;
   (function hookPosts() {
@@ -234,15 +318,14 @@
 
   const unreadOf = user => {
     const t = threadOf(user), S = load();
-    return Math.max(0, t.length - (S.read[user] || 0)) + actsOf(user).filter(a => !(S.actSeen || {})[a.id]).length;
+    return Math.max(0, t.length - (S.read[user] || 0));
   };
   function markRead(user) {
     const S = load(); S.read[user] = threadOf(user).length;
-    S.actSeen = S.actSeen || {}; actsOf(user).forEach(a => { S.actSeen[a.id] = 1; });
     save(); paintBadge();
   }
   function paintBadge() {
-    const n = people().reduce((s, u) => s + (unreadOf(u) ? 1 : 0), 0);
+    const n = people().reduce((s, u) => s + (unreadOf(u) ? 1 : 0), 0) + (actUnseen() ? 1 : 0);
     const h = document.documentElement;
     h.style.setProperty('--sd-dm-n', n ? `"${n}"` : '""');
     h.classList.toggle('sd-dm-has', n > 0);
@@ -256,7 +339,7 @@
     if (m < 10080) return Math.round(m / 1440) + 'd';
     return Math.round(m / 10080) + 'w';
   }
-  const preview = m => !m ? '' : m.act ? (isKo() ? actLine(m.act) : actLine(m.act).replace(/^./, c => c.toUpperCase())) : (m.me ? 'You: ' : '') + (m.album ? (m.album.mine && m.me ? 'Rated ' + fmt(m.album.mine) + ' · ' : 'Sent ') + m.album.title : m.artist ? 'Sent ' + m.artist.name : m.text);
+  const preview = m => !m ? '' : (m.me ? 'You: ' : '') + (m.album ? (m.album.mine && m.me ? 'Rated ' + fmt(m.album.mine) + ' · ' : 'Sent ') + m.album.title : m.artist ? 'Sent ' + m.artist.name : m.text);
   const fmt = r => (+r).toFixed(1).replace(/\.0$/, '');
   function discs(r) {   // the app's vinyl discs, as text glyphs: full · half · empty
     const f = Math.floor(r), h = r - f >= 0.5;
@@ -276,13 +359,13 @@
     const fs = people().map(user => ({ user }));
     const rows = fs.map(f => ({ f, t: viewOf(f.user) }))
       .filter(x => !q || x.f.user.toLowerCase().includes(q))
-      .sort((a, b) => (b.f.user === OFFICIAL) - (a.f.user === OFFICIAL) || (b.t[b.t.length - 1] || {}).at - (a.t[a.t.length - 1] || {}).at);   // Spindeck pinned on top
+      .sort((a, b) => ((b.t[b.t.length - 1] || {}).at || 0) - ((a.t[a.t.length - 1] || {}).at || 0));
     return rows.map(({ f, t }) => {
       const last = t[t.length - 1], un = unreadOf(f.user) > 0;
       if (!last) return '';
-      return `<button class="sd-dm-row${un ? ' is-unread' : ''}${f.user === OFFICIAL ? ' is-official' : ''}" data-u="${esc(f.user)}">
+      return `<button class="sd-dm-row${un ? ' is-unread' : ''}" data-u="${esc(f.user)}">
         <span class="sd-dm-av" style="background-image:url('${esc(face(f.user))}')"></span>
-        <span class="sd-dm-rowtx"><b>${esc(f.user === OFFICIAL ? 'Spindeck' : f.user)}${f.user === OFFICIAL ? '<em class="sd-dm-badge">Updates</em>' : ''}</b><i>${esc(preview(last))} · ${ago(last ? last.at : Date.now())}</i></span>
+        <span class="sd-dm-rowtx"><b>${esc(f.user)}</b><i>${esc(preview(last))} · ${ago(last ? last.at : Date.now())}</i></span>
         ${un ? '<span class="sd-dm-dot"></span>' : ''}
       </button>`;
     }).join('') || '<div class="sd-dm-empty">No one by that name.</div>';
@@ -297,11 +380,11 @@
           <button class="sd-dm-ic" data-act="new" aria-label="New message">${I.pen}</button>
         </header>
         <label class="sd-dm-search">${I.search}<input type="search" placeholder="Search friends" autocomplete="off"></label>
-        ${window.sdStoryRowHtml ? window.sdStoryRowHtml() : `<div class="sd-dm-faces">${fs.map(f => `
-          <button class="sd-dm-face" data-u="${esc(f.user)}"><span class="sd-dm-av" style="background-image:url('${esc(face(f.user))}')"></span><span>${esc(f.user)}</span></button>`).join('')}
-        </div>`}
-        <div class="sd-dm-lbl">Messages</div>
-        <div class="sd-dm-list"></div>
+        <div class="sd-dm-list">
+          <div class="sd-ra-slot"></div>
+          <div class="sd-dm-lbl">Messages</div>
+          <div class="sd-dm-chats"></div>
+        </div>
       </section>
       <section class="sd-dm-view sd-dm-new" aria-hidden="true">
         <header class="sd-dm-hd">
@@ -314,7 +397,8 @@
             <span class="sd-dm-rowtx"><b>${esc(f.user)}</b><i>${f.acts.length} review${f.acts.length === 1 ? '' : 's'}</i></span></button>`).join('')}
         </div>
       </section>
-      <section class="sd-dm-view sd-dm-thread" aria-hidden="true"></section>`;
+      <section class="sd-dm-view sd-dm-thread" aria-hidden="true"></section>
+      <section class="sd-dm-view sd-dm-activity" aria-hidden="true"></section>`;
   }
 
   /* THE BENTO CARD (Eric 12-01: "use the old bento design … with the cd and the
@@ -469,7 +553,6 @@
     const tail = !next || next.me !== m.me || next.at - m.at > 600000;
     const gap = prev && m.at - prev.at > 3600000 ? `<div class="sd-dm-when">${ago(m.at)} ago</div>` : '';
     const cls = `sd-dm-msg ${m.me ? 'me' : 'them'}${tail ? ' tail' : ''}`;
-    if (m.act) return actHtml(m, gap);
     if (m.album) {
       /* A shared album (11-30): the cover, then the sender's rating if they've
          rated it, their words, or the review they passed on (with its author). */
@@ -517,7 +600,8 @@
   }
   function paintInbox() {
     const q = (OV.querySelector('.sd-dm-search input').value || '').trim().toLowerCase();
-    OV.querySelector('.sd-dm-inbox .sd-dm-list').innerHTML = inboxHtml(q);
+    OV.querySelector('.sd-dm-inbox .sd-ra-slot').innerHTML = q ? '' : activityRowHtml();
+    OV.querySelector('.sd-dm-inbox .sd-dm-chats').innerHTML = inboxHtml(q);
   }
   function scrollEnd(smooth) {
     const box = OV && OV.querySelector('.sd-dm-msgs');
@@ -541,6 +625,20 @@
       inp.value = ''; btn.disabled = true;
       send(user, text);
     });
+  }
+  function paintActivity(fresh) {
+    const v = OV && OV.querySelector('.sd-dm-activity'); if (!v) return;
+    const top = fresh ? 0 : (v.querySelector('.sd-ra-list') || {}).scrollTop || 0;
+    v.innerHTML = activityHtml();
+    const l = v.querySelector('.sd-ra-list'); if (l) l.scrollTop = top;
+    if (fresh && l && l.querySelector('.sd-ra-card')) l.querySelector('.sd-ra-card').classList.add('is-new');
+  }
+  function openActivity() {
+    CUR = ACTIVITY;
+    paintActivity(false);
+    show('activity');
+    markActsSeen();
+    paintInbox();
   }
   function appendMsg(user, m) {
     const t = threadOf(user);
@@ -613,7 +711,7 @@
     const host = [...document.querySelectorAll('.app-screen')].find(e => e.offsetParent !== null && e.getBoundingClientRect().width);
     if (!host) { if (tries < 30) setTimeout(() => reopen(st, tries + 1), 60); return; }
     window.sdDmOpen(host.querySelector('.v3-bubble--dm') || host);
-    if (st.user) openThread(st.user);
+    if (st.user === ACTIVITY) openActivity(); else if (st.user) openThread(st.user);
   }
   const _goBack = window.goBack;
   if (typeof _goBack === 'function') {
@@ -714,6 +812,8 @@
         swipeAlbum(alb.dataset.artist ? { artistOnly: alb.dataset.artist } : { title: alb.dataset.alb, artist: alb.dataset.art, dz: +alb.dataset.dz || 0 });
         return;
       }
+      const pf = e.target.closest('[data-prof]');
+      if (pf) { const who = pf.dataset.prof; close(); if (window.openFriendProfile) openFriendProfile(who); return; }
       const ai = e.target.closest('.sd-dm-actimg');
       if (ai) { openAlbumAny(ai.dataset.alb, ai.dataset.art, 0); return; }
       if (alb && alb.dataset.artist) { openArtistAny(alb.dataset.artist, +alb.dataset.dz || 0); return; }
@@ -722,12 +822,15 @@
         const act = a.dataset.act;
         if (act === 'close') close();
         else if (act === 'new') show('new');
+        else if (act === 'activity') openActivity();
         else if (act === 'new-back' || act === 'thread-back') { CUR = null; clearTimeout(typingT); show('inbox'); paintInbox(); }
-        else if (act === 'profile' && CUR && CUR !== OFFICIAL) { const who = CUR; close(); if (window.openFriendProfile) openFriendProfile(who); }
-        else if (act === 'followback' && CUR) {
+        else if (act === 'profile' && CUR && CUR !== OFFICIAL && CUR !== ACTIVITY) { const who = CUR; close(); if (window.openFriendProfile) openFriendProfile(who); }
+        else if (act === 'followback') {
+          const who = a.dataset.fu || CUR; if (!who) return;
           const S = load(); S.followBack = S.followBack || {};
-          S.followBack[CUR] = !S.followBack[CUR]; save(); buzz();
-          OV.querySelectorAll('.sd-dm-followback').forEach(b => { b.classList.toggle('on', !!S.followBack[CUR]); b.textContent = S.followBack[CUR] ? 'Following' : 'Follow back'; });
+          S.followBack[who] = !S.followBack[who]; save(); buzz();
+          const ko = isKo();
+          OV.querySelectorAll(`.sd-dm-followback[data-fu="${who}"]`).forEach(b => { b.classList.toggle('on', !!S.followBack[who]); b.textContent = S.followBack[who] ? (ko ? '팔로잉' : 'Following') : (ko ? '맞팔로우' : 'Follow back'); });
         }
         return;
       }

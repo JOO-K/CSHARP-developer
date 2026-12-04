@@ -176,3 +176,19 @@ html.sd-light .sd-share-dm-story .sd-share-dm-av b,
 html.sd-light .sd-share-dm-av i { background: #1e90ff; color: #fff; }
 html.sd-light .sd-sp-app[data-app="save"] .sd-sp-appic { background: #1e90ff; color: #fff; }
 html.sd-light .sd-dm-corner.on { color: #1e90ff; }
+/* ── Recent activity (12-03) ── */
+html.sd-light .sd-dm-activity .sd-dm-hd { border-bottom-color: var(--sdl-line); }
+html.sd-light .sd-ra-ico, html.sd-light .sd-ra-n, html.sd-light .sd-ra-card.is-unread::before { background: #1e90ff; color: #fff; }
+html.sd-light .sd-ra-card { background: var(--sdl-card); border-color: var(--sdl-line); }
+html.sd-light .sd-ra-tx { color: rgba(26,18,8,.75); }
+html.sd-light .sd-ra-tx b { color: var(--sdl-ink); }
+html.sd-light .sd-ra-tx i { color: var(--sdl-ink3); }
+html.sd-light .sd-ra-faces.is-two .sd-dm-av { box-shadow: 0 0 0 2px var(--sdl-card); }
+html.sd-light .sd-ra-kind { background: var(--sdl-card); }
+html.sd-light .sd-ra-tile { background: rgba(30,144,255,.12); color: #1e90ff; }
+html.sd-light .sd-ra-tile--viral { background: linear-gradient(135deg, #ff7a3c, #ff3b5c); color: #fff; }
+html.sd-light .sd-ra-tile--rising { background: rgba(47,156,92,.14); color: #2f9c5c; }
+html.sd-light .sd-ra-card--viral { background: linear-gradient(160deg, rgba(255,122,60,.18), rgba(255,59,92,.08) 55%, var(--sdl-card)); border-color: rgba(255,92,80,.3); }
+html.sd-light .sd-ra-stats > span { background: rgba(26,18,8,.07); color: var(--sdl-ink2); }
+html.sd-light .sd-ra-stats b { color: var(--sdl-ink); }
+html.sd-light .sd-ra-quote { background: rgba(26,18,8,.06); color: rgba(26,18,8,.82); }

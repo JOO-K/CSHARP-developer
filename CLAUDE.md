@@ -155,6 +155,52 @@
 > answers from `OFFICIAL_REPLIES`. In Swipe's For You page the Lyrics row is
 > gone for `.ds-gmodes`: round 58px icons, centred, evenly spaced — Lyrics
 > (lips, `sdDoomBeta('qs')`) and Player (turntable, `sdDoomBeta('cp')`, back).
+> **RECENT ACTIVITY (12-03)** — SUPERSEDES the two notes above: the inbox's
+> faces row and the Spindeck chat are gone. The inbox list = one **Recent
+> activity** row (music note, `activityRowHtml`, unseen count) above the
+> Messages label, then chats (`.sd-dm-chats`). It opens `.sd-dm-activity`
+> (`openActivity`, CUR = `ACTIVITY`): every act from every user, BATCHED
+> (`batches`: same kind + album within Today / This week / Earlier = one card,
+> "a, b and N others liked…"); `viral` / `rising` / milestone acts (from
+> OFFICIAL) are solo cards, viral/rising with stat chips (`seedViral`,
+> `actsV` 2; `reactLater` adds a `rising` ~30s after you post). Friend chats
+> no longer show activity (`viewOf` = thread only); unread = thread messages
+> + 1 for unseen activity. Faces in a card → profile (`data-prof`).
+> **12-04**: ONE TYPEFACE — `--font-mono` is DM Sans now (was SUSE Mono), the
+> Roboto Flex / Crimson rules use `--font-main`, share.js's canvas MONO is DM
+> Sans. THE RATING DOT — `ratingdot.js` (after i18n.js) rewrites any text node
+> that is exactly `\d.\d+` as ONE inline `<sd-n>` (custom tags sd-n / sd-d / sd-t,
+> so a flex parent sees one item and no `span` rule reaches them): digit · `.sd-dot` (round inline-block on the
+> baseline, .09em gap before) · `.sd-dot-t` (the real "." at font-size 0, so
+> textContent still parses) · digits; SVG text gets a `<tspan class=sd-dot-s
+> dx=.06em>` whose "." is made invisible, and `svgDot` draws a real `<circle
+> class=sd-dot-c>` on its spot (DM Sans's period is SQUARE at 800 — the DM
+> bento showed it), re-placed after `document.fonts.ready`. Canvas share cards not covered. SWIPE FRIENDS — `friendsColHtml`
+> (doomscroll.js, `wallFriendsFor`): stacked faces (reviewers first, gold ring),
+> +N chip; round 2 (`placeFriends`, from alignRail): the faces sit on a RING 18px
+> outside the disc, starting just clear of the score and going round the upper
+> left (upper right when the icons are on the left), and "N listened · N
+> reviewed" runs on down the same ring as SVG textPath text.
+> Round 3: the words are gone; a "N+" chip (friends beyond 4) follows the faces.
+> `friendsOn(a)` (doomscroll.js) = every friend who touched the album: review /
+> rating (FRIEND_ACTIVITY), listened + favorited (wallFriendsFor), listen later
+> (seeded). A face → `sdDoomFriends(i)`: a sheet in the reviews sheet's chrome
+> (`.ds-rsheet.ds-fsheet`; sdDoomReviews now selects `.ds-rsheet:not(.ds-fsheet)`),
+> one row per friend: face, name, time, score, chips (Reviewed · Rated ·
+> Favorited · Listened · Listen later), their review clamped to 4 lines (tap = full).
+> Round 4: ring GAP 21px; about half the listening friends (≥2) get a seeded
+> review from the album's own `revsFor` list (MOCK); on the side switch
+> `orbitFriends` rides each face over the top of the disc from its old angle
+> (`_ang`, stored by placeFriends with `fr._ring`) to the new, 620ms, 50ms stagger.
+> Round 5: in the friends sheet each review is the ALBUM PAGE's card
+> (revCardHtml, populateReviewList's flags, REV_INDEX key `dsfr::<album>::<user>`,
+> seeded likes / comments); friends with no review follow under "Also on this
+> album" as compact chip rows.
+> Round 6: faces 26px, ring GAP 25, STEP 21; the "N+" is bare text (no
+> bubble); during `orbitFriends` the layer gets `.is-orbit` (z 0, under
+> `.ds-main`'s z 1) so the faces pass BEHIND the big score and its discs. RATE
+> ALBUM — `syncRevCta` builds the words as `.v3-rg-hop` letters (5s hop, 4px,
+> 55ms stagger; off under reduce-motion) with a `.v3-rg-plus` under them.
 > **WAVY SCRUBBER EVERYWHERE (12-01)** — `wavebar.js` (`sdWaveBar(root, getAudio,
 > {color})`): Swipe's bottom ribbon + seek strip for any audio element, 26px under
 > the nav. Levels are MEASURED like Swipe's: `sdWaveBar.wake(el)` builds an
