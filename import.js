@@ -363,7 +363,33 @@
     if (SP_BACK.error || !SP_BACK.code || !SP_BACK.ver) { ui.error(SP_BACK.error === 'access_denied' ? 'Spotify connect was cancelled.' : 'Spotify sign-in did not complete.'); return; }
     spFinish(SP_BACK.code, SP_BACK.ver, ui).catch(e => { IMP.busy = false; ui.error(e && e.message ? e.message : 'Spotify import failed.'); });
   }
-  if (SP_BACK) setTimeout(() => resumeSpotify(0), 1200);
+  /* RETURN DIAGNOSTICS (12-04: Eric saw a white page after Spotify's email
+     code and nothing else). The moment the page knows it's back from Spotify
+     it says so in a banner over everything, and any script error after that
+     is printed in it — so a white page with no banner means Spotify never
+     sent us back, and a banner with an error says what broke here. */
+  function spBanner(msg, bad) {
+    let b = document.getElementById('sd-sp-banner');
+    if (!b) {
+      b = document.createElement('div'); b.id = 'sd-sp-banner';
+      b.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:2147483647;padding:12px 14px;border-radius:14px;font:600 14px/1.35 "DM Sans",system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.4);';
+      (document.body || document.documentElement).appendChild(b);
+    }
+    b.style.background = bad ? '#3a1416' : '#123a26'; b.style.color = '#fff';
+    b.textContent = msg;
+    clearTimeout(b._t); if (!bad) b._t = setTimeout(() => b.remove(), 6000);
+  }
+  if (SP_BACK) {
+    window.addEventListener('error', e => spBanner('Error after Spotify: ' + (e.message || e) + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : ''), true));
+    window.addEventListener('unhandledrejection', e => spBanner('Error after Spotify: ' + ((e.reason && e.reason.message) || e.reason), true));
+    const say = () => spBanner(SP_BACK.error ? 'Spotify said: ' + SP_BACK.error : !SP_BACK.ver ? 'Back from Spotify, but this browser lost the sign-in (start it again here).' : 'Back from Spotify, finishing the import…', !!SP_BACK.error || !SP_BACK.ver);
+    if (document.body) say(); else document.addEventListener('DOMContentLoaded', say);
+    setTimeout(() => resumeSpotify(0), 1200);
+  } else if (/[?&](code|error)=/.test(location.search)) {
+    // came back from Spotify but the sign-in started somewhere else (another browser / the home-screen app)
+    const msg = () => spBanner('Back from Spotify, but the sign-in started in a different browser or app. Open Import your music here and tap Connect Spotify again.', true);
+    if (document.body) msg(); else document.addEventListener('DOMContentLoaded', msg);
+  }
 
   /* ── the page ── */
   const I = {
