@@ -394,16 +394,21 @@
   /* ── the page ── */
   const I = {
     back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+    out: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
     up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>',
   };
+  const SHOW_CONNECT = false;   // Connect Spotify button (12-04: off until the app can let everyone in)
   const SP_MARK = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.6 14.4a.6.6 0 0 1-.9.2c-2.4-1.5-5.4-1.8-9-1a.6.6 0 1 1-.3-1.2c3.9-.9 7.2-.5 9.9 1.1.3.2.4.6.3.9zm1.2-2.7a.8.8 0 0 1-1 .3c-2.7-1.7-6.9-2.2-10.2-1.2a.8.8 0 0 1-.4-1.5c3.7-1.1 8.3-.6 11.4 1.4.3.2.4.7.2 1zm.1-2.8C14.6 9 9.2 8.8 6.1 9.7a.9.9 0 1 1-.5-1.8c3.6-1.1 9.5-.9 13.3 1.4a.9.9 0 0 1-1 1.6z"/></svg>';
   const SOURCES = [
     { id: 'rym', name: 'Rate Your Music', color: '#2c7be5', mark: 'RYM', what: 'Your ratings and reviews',
-      how: 'On rateyourmusic.com, open your profile, scroll to the bottom and choose <b>Export your data</b>. Pick the .csv file it gives you.' },
+      url: 'https://rateyourmusic.com/', when: 'Ready right away',
+      how: 'Log in, open your profile, scroll to the bottom and tap <b>Export your data</b>. Then upload the .csv here.' },
     { id: 'spotify', name: 'Spotify', color: '#1db954', mark: 'S', what: 'Saved albums, liked songs, followed artists, what you played',
-      how: 'In Spotify: <b>Account → Privacy → Download your data</b>. When the email arrives (a few days), pick <b>YourLibrary.json</b> or a <b>Streaming_History</b> file.' },
+      url: 'https://www.spotify.com/account/privacy/', when: 'Arrives by email in a few days',
+      how: 'Tick <b>Account data</b> under Download your data and request it. When the email comes, upload <b>YourLibrary.json</b> (or a <b>Streaming_History</b> file).' },
     { id: 'apple', name: 'Apple Music', color: '#fa2d48', mark: '♪', what: 'Your library and what you played',
-      how: 'At <b>privacy.apple.com</b>, choose <b>Get a copy of your data → Apple Media Services</b>. Pick <b>Apple Music Library Tracks.json</b> or the <b>Play Activity</b> .csv.' },
+      url: 'https://privacy.apple.com/', when: 'Arrives in up to a week',
+      how: 'Choose <b>Get a copy of your data → Apple Media Services</b>. When it’s ready, upload <b>Apple Music Library Tracks.json</b> or the <b>Play Activity</b> .csv.' },
   ];
   function pageHtml() {
     const log = (() => { try { return JSON.parse(localStorage.getItem('sd-import-log') || '[]'); } catch (e) { return []; } })();
@@ -413,23 +418,32 @@
         <b>Import your music</b><span class="sd-imp-ic"></span>
       </header>
       <div class="sd-imp-body">
-        <p class="sd-imp-lead">Bring your ratings, reviews and listening from other apps. Files are read on your phone; nothing is uploaded.</p>
+        <p class="sd-imp-lead">Bring your ratings, reviews and listening from other apps: tap <b>Get your data</b> to request it, then <b>Upload file</b> once it arrives.</p>
         ${SOURCES.map(s => `
           <section class="sd-imp-card" data-src="${s.id}">
             <div class="sd-imp-top">
               <span class="sd-imp-mark" style="background:${s.color}">${s.mark}</span>
               <span class="sd-imp-tx"><b>${s.name}</b><i>${s.what}</i></span>
             </div>
-            ${s.id === 'spotify' && spId() ? `<button class="sd-imp-btn sd-imp-btn--sp" data-act="spotify">${SP_MARK}<span>Connect Spotify</span></button>
-            <p class="sd-imp-how sd-imp-or">Or, from your Spotify data download:</p>` : ''}
+            <!-- TWO STEPS (Eric 12-04: "have it open the app to where u can
+                 download info for now, and an upload info button for when u do
+                 get it"): Get your data opens the service's own download page,
+                 Upload file reads it when it comes. Connect Spotify is OFF
+                 (SHOW_CONNECT) — Spotify's Development Mode only lets
+                 allow-listed accounts in; the code is kept. -->
+            ${SHOW_CONNECT && s.id === 'spotify' && spId() ? `<button class="sd-imp-btn sd-imp-btn--sp" data-act="spotify">${SP_MARK}<span>Connect Spotify</span></button>` : ''}
             <p class="sd-imp-how">${s.how}</p>
-            <label class="sd-imp-btn${s.id === 'spotify' && spId() ? ' sd-imp-btn--ghost' : ''}">${I.up}<span>Choose file</span><input type="file" accept=".csv,.json,text/csv,application/json"></label>
+            <div class="sd-imp-steps">
+              <a class="sd-imp-btn sd-imp-btn--ghost" href="${s.url}" target="_blank" rel="noopener">${I.out}<span>Get your data</span></a>
+              <label class="sd-imp-btn">${I.up}<span>Upload file</span><input type="file" accept=".csv,.json,text/csv,application/json"></label>
+            </div>
+            <span class="sd-imp-when">${s.when}</span>
           </section>`).join('')}
         <div class="sd-imp-status" hidden></div>
         ${localStorage.getItem('sd-import-last') ? `<button class="sd-imp-btn sd-imp-btn--ghost sd-imp-last" data-act="results">See your last import</button>` : ''}
         ${log.length ? `<div class="sd-imp-lbl">Past imports</div>${log.map(l => `
           <div class="sd-imp-past"><b>${esc(l.source)}</b><i>${new Date(l.at).toLocaleDateString()} · ${l.review} reviews · ${l.rating} ratings · ${l.listened} listened${l.artist ? ` · ${l.artist} artists` : ''}${l.missed ? ` · ${l.missed} not found` : ''}</i></div>`).join('')}` : ''}
-        <p class="sd-imp-note">Apple Music sign-in needs a paid Apple developer account, so for Apple it's the file for now.</p>
+        <p class="sd-imp-note">Your file is read on your phone; nothing is uploaded anywhere.</p>
       </div>`;
   }
   let OV = null;

@@ -215,6 +215,13 @@
 > marks them); a log in `sd-import-log`. Live Spotify / Apple sign-in isn't
 > here: Spotify needs SPOTIFY_CLIENT_ID (25-user dev mode), Apple a paid
 > developer token. The screens re-render when the page CLOSES (not mid-page).
+> Later 12-04: each card = **Get your data** (opens the service's download page:
+> rateyourmusic.com, spotify.com/account/privacy, privacy.apple.com) + **Upload
+> file**. Connect Spotify (PKCE, SPOTIFY_CLIENT_ID = Eric's Premium app) is built
+> but OFF (`SHOW_CONNECT`): Dev Mode lets only allow-listed accounts in, and
+> other users' playlists / playlist contents are closed to Dev Mode since Feb
+> 2026. A finished import shows a tick card then **Just imported**
+> (`sd-import-last`); the page re-attaches itself if a screen rebuild drops it.
 > **WAVY SCRUBBER EVERYWHERE (12-01)** — `wavebar.js` (`sdWaveBar(root, getAudio,
 > {color})`): Swipe's bottom ribbon + seek strip for any audio element, 26px under
 > the nav. Levels are MEASURED like Swipe's: `sdWaveBar.wake(el)` builds an
