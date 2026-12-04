@@ -1575,7 +1575,7 @@ window.sdSeg = function (btn) {
 
    ⚠ The taste is saved (`spindeck-taste`) and re-registered by initPersonas
    before it re-applies the saved persona, so a reload keeps you on it. */
-const SPOTIFY_CLIENT_ID = '';   // developer.spotify.com → your app → Client ID
+const SPOTIFY_CLIENT_ID = '9f10b881a2dc40f796d0c9b70b40ad85';   // developer.spotify.com → your app → Client ID (Eric's app, 12-04; a client ID is public, PKCE has no secret)
 const LASTFM_KEY        = '';   // last.fm/api/account/create → API key
 const TASTE_KEY = 'spindeck-taste';
 const TASTE_MAX = 36;           // albums a connect brings in

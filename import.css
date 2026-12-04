@@ -81,3 +81,7 @@ html.sd-light .sd-imp-btn, html.sd-light .sd-imp-bar i { background: #1e90ff; co
 html.sd-light .sd-imp-bar { background: rgba(26,18,8,.1); }
 html.sd-light .sd-imp-past { border-bottom-color: rgba(26,18,8,.08); }
 html.sd-light .sd-imp-sum { color: #2f9c5c; }
+.sd-imp-btn--sp { width: 100%; background: #1db954 !important; color: #0b0b0b !important; margin-top: 12px; }
+.sd-imp-btn--ghost { background: rgba(255,255,255,.08) !important; color: inherit !important; }
+html.sd-light .sd-imp-btn--ghost { background: rgba(26,18,8,.08) !important; }
+.sd-imp-or { margin-bottom: 4px !important; }

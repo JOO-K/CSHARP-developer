@@ -205,6 +205,10 @@
       ui.error("That file doesn't look like an export we can read. Try the RYM ratings CSV, Spotify's YourLibrary.json or streaming history, or Apple's Library Tracks file.");
       return;
     }
+    return runGot(got, file.name, ui);
+  }
+  async function runGot(got, label, ui) {
+    const file = { name: label };
     IMP.busy = true; IMP.source = got.source;
     const counts = { review: 0, rating: 0, listened: 0, artist: 0, missed: [] };
     try {
@@ -247,11 +251,111 @@
     }
   }
 
+  /* ── CONNECT SPOTIFY (Eric 12-04: "there isn't like a button that opens the
+     app up and allows permission to share?"). OAuth with PKCE — no secret, so
+     it runs from this static page: the button leaves for Spotify's consent
+     screen, Spotify sends you back with ?code=, and the code is traded for a
+     token right here. Its own state keys (not app.js's taste connect,
+     svcSpotify*), so the two flows can't pick up each other's return.
+     Reads: saved albums (listened + heart), liked songs (→ their albums),
+     followed artists and top artists (→ the artist heart), recently played
+     (→ albums). Then the same pipeline as a file (runGot).
+     ⚠ On an iPhone home-screen app the sign-in may come back in Safari, whose
+     storage is separate from the home-screen app's — test in Safari first.
+     ⚠ Spotify's Development Mode: the app OWNER needs Premium, and only users
+     added under the app's User Management can sign in. The redirect URI must
+     be registered exactly (location.origin + pathname). */
+  const SPI_VER = 'sd-imp-sp-ver', SPI_STATE = 'sd-imp-sp-state';
+  const spId = () => { try { return typeof SPOTIFY_CLIENT_ID !== 'undefined' ? SPOTIFY_CLIENT_ID : ''; } catch (e) { return ''; } };
+  const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const redirect = () => location.origin + location.pathname;
+  async function spStart() {
+    const verifier = b64u(crypto.getRandomValues(new Uint8Array(48)));
+    const challenge = b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+    const state = 'imp' + b64u(crypto.getRandomValues(new Uint8Array(12)));
+    try { localStorage.setItem(SPI_VER, verifier); localStorage.setItem(SPI_STATE, state); } catch (e) {}
+    location.href = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({
+      client_id: spId(), response_type: 'code', redirect_uri: redirect(), state,
+      scope: 'user-library-read user-follow-read user-top-read user-read-recently-played',
+      code_challenge_method: 'S256', code_challenge: challenge,
+    });
+  }
+  async function spGet(tok, path) {
+    const r = await fetch('https://api.spotify.com/v1/' + path, { headers: { Authorization: 'Bearer ' + tok } });
+    if (r.status === 403) throw new Error("Spotify said no (403). In Development Mode only accounts added under the app's User Management can sign in, and the app owner needs Premium.");
+    if (!r.ok) return null;
+    return r.json();
+  }
+  async function spPages(tok, path, key, max, ui, what) {
+    const out = [];
+    let url = path, n = 0;
+    while (url && out.length < max) {
+      ui.progress(out.length, max, what);
+      const d = await spGet(tok, url).catch(e => { throw e; });
+      const box = d && (key ? d[key] : d);
+      if (!box || !box.items) break;
+      out.push(...box.items);
+      url = box.next ? box.next.replace('https://api.spotify.com/v1/', '') : '';
+      if (++n > 20) break;
+    }
+    return out.slice(0, max);
+  }
+  async function spFinish(code, verifier, ui) {
+    ui.progress(0, 0, 'Signing in to Spotify');
+    const tok = await fetch('https://accounts.spotify.com/api/token', {
+      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redirect(), client_id: spId(), code_verifier: verifier }),
+    }).then(r => r.json()).catch(() => null);
+    if (!tok || !tok.access_token) throw new Error('Spotify sign-in did not complete' + (tok && tok.error_description ? ': ' + tok.error_description : '.'));
+    const T = tok.access_token;
+    const got = { source: 'Spotify', albums: [], tracks: [], artists: [] };
+    const albumOf = al => al && al.name && (al.artists || [])[0] ? { artist: al.artists[0].name, album: al.name } : null;
+    (await spPages(T, 'me/albums?limit=50', null, 300, ui, 'Reading your saved albums')).forEach(it => {
+      const a = albumOf(it.album); if (a) got.albums.push(Object.assign(a, { listened: true, fav: true }));
+    });
+    (await spPages(T, 'me/tracks?limit=50', null, 500, ui, 'Reading your liked songs')).forEach(it => {
+      const a = albumOf(it.track && it.track.album); if (a && it.track.album.album_type !== 'single') got.albums.push(Object.assign(a, { listened: true }));
+    });
+    (await spPages(T, 'me/following?type=artist&limit=50', 'artists', 200, ui, 'Reading the artists you follow')).forEach(a => a && a.name && got.artists.push(a.name));
+    ui.progress(0, 0, 'Reading what you play most');
+    const top = await spGet(T, 'me/top/artists?limit=30&time_range=medium_term').catch(() => null);
+    ((top && top.items) || []).forEach(a => a && a.name && !got.artists.includes(a.name) && got.artists.push(a.name));
+    const rec = await spGet(T, 'me/player/recently-played?limit=50').catch(() => null);
+    ((rec && rec.items) || []).forEach(it => { const a = albumOf(it.track && it.track.album); if (a) got.albums.push(Object.assign(a, { listened: true })); });
+    if (!got.albums.length && !got.artists.length) throw new Error('Nothing came back from Spotify for this account.');
+    return runGot(got, 'Spotify account', ui);
+  }
+  // Back from Spotify: take the code off the URL at once, then finish on the profile's import page.
+  const SP_BACK = (() => {
+    const q = new URLSearchParams(location.search);
+    let st = null; try { st = localStorage.getItem(SPI_STATE); } catch (e) {}
+    if (!st || q.get('state') !== st) return null;
+    let ver = ''; try { ver = localStorage.getItem(SPI_VER) || ''; localStorage.removeItem(SPI_VER); localStorage.removeItem(SPI_STATE); } catch (e) {}
+    history.replaceState(null, '', redirect());
+    return { code: q.get('code'), error: q.get('error'), ver };
+  })();
+  function resumeSpotify(tries) {
+    if (!SP_BACK) return;
+    const vis = e => e && e.offsetParent !== null;
+    const row = [...document.querySelectorAll('.sd-imp-row')].find(vis);
+    if (!row) {
+      if (tries === 0) { try { if (typeof navigate === 'function') navigate('profile'); } catch (e) {} }
+      if (tries < 60) setTimeout(() => resumeSpotify(tries + 1), 250);
+      return;
+    }
+    window.sdImportOpen(row);
+    const ui = OV && OV._ui; if (!ui) return;
+    if (SP_BACK.error || !SP_BACK.code || !SP_BACK.ver) { ui.error(SP_BACK.error === 'access_denied' ? 'Spotify connect was cancelled.' : 'Spotify sign-in did not complete.'); return; }
+    spFinish(SP_BACK.code, SP_BACK.ver, ui).catch(e => { IMP.busy = false; ui.error(e && e.message ? e.message : 'Spotify import failed.'); });
+  }
+  if (SP_BACK) setTimeout(() => resumeSpotify(0), 1200);
+
   /* ── the page ── */
   const I = {
     back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
     up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>',
   };
+  const SP_MARK = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.6 14.4a.6.6 0 0 1-.9.2c-2.4-1.5-5.4-1.8-9-1a.6.6 0 1 1-.3-1.2c3.9-.9 7.2-.5 9.9 1.1.3.2.4.6.3.9zm1.2-2.7a.8.8 0 0 1-1 .3c-2.7-1.7-6.9-2.2-10.2-1.2a.8.8 0 0 1-.4-1.5c3.7-1.1 8.3-.6 11.4 1.4.3.2.4.7.2 1zm.1-2.8C14.6 9 9.2 8.8 6.1 9.7a.9.9 0 1 1-.5-1.8c3.6-1.1 9.5-.9 13.3 1.4a.9.9 0 0 1-1 1.6z"/></svg>';
   const SOURCES = [
     { id: 'rym', name: 'Rate Your Music', color: '#2c7be5', mark: 'RYM', what: 'Your ratings and reviews',
       how: 'On rateyourmusic.com, open your profile, scroll to the bottom and choose <b>Export your data</b>. Pick the .csv file it gives you.' },
@@ -275,13 +379,15 @@
               <span class="sd-imp-mark" style="background:${s.color}">${s.mark}</span>
               <span class="sd-imp-tx"><b>${s.name}</b><i>${s.what}</i></span>
             </div>
+            ${s.id === 'spotify' && spId() ? `<button class="sd-imp-btn sd-imp-btn--sp" data-act="spotify">${SP_MARK}<span>Connect Spotify</span></button>
+            <p class="sd-imp-how sd-imp-or">Or, from your Spotify data download:</p>` : ''}
             <p class="sd-imp-how">${s.how}</p>
-            <label class="sd-imp-btn">${I.up}<span>Choose file</span><input type="file" accept=".csv,.json,text/csv,application/json"></label>
+            <label class="sd-imp-btn${s.id === 'spotify' && spId() ? ' sd-imp-btn--ghost' : ''}">${I.up}<span>Choose file</span><input type="file" accept=".csv,.json,text/csv,application/json"></label>
           </section>`).join('')}
         <div class="sd-imp-status" hidden></div>
         ${log.length ? `<div class="sd-imp-lbl">Past imports</div>${log.map(l => `
           <div class="sd-imp-past"><b>${esc(l.source)}</b><i>${new Date(l.at).toLocaleDateString()} · ${l.review} reviews · ${l.rating} ratings · ${l.listened} listened${l.artist ? ` · ${l.artist} artists` : ''}${l.missed ? ` · ${l.missed} not found` : ''}</i></div>`).join('')}` : ''}
-        <p class="sd-imp-note">Signing in straight to Spotify or Apple Music needs a registered app on their side, so for now it's the file route.</p>
+        <p class="sd-imp-note">Apple Music sign-in needs a paid Apple developer account, so for Apple it's the file for now.</p>
       </div>`;
   }
   let OV = null;
@@ -311,9 +417,14 @@
       },
       error(msg) { status.hidden = false; status.className = 'sd-imp-status is-err'; status.innerHTML = esc(msg); },
     };
+    OV._ui = ui;
     OV.addEventListener('click', e => {
       const a = e.target.closest('[data-act]');
       if (a && a.dataset.act === 'close') window.sdImportClose();
+      if (a && a.dataset.act === 'spotify') {
+        if (IMP.busy) { ui.error('An import is already running.'); return; }
+        ui.progress(0, 0, 'Opening Spotify'); spStart();
+      }
     });
     OV.addEventListener('change', e => {
       const inp = e.target.closest('input[type=file]');
