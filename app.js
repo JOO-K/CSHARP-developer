@@ -1724,7 +1724,9 @@ const SP_VERIFIER = 'sd-sp-verifier', SP_STATE = 'sd-sp-state';
 function svcB64url(buf) {
   return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
-function svcRedirect() { return location.origin + location.pathname; }
+function svcRedirect() {   // the registered address, byte for byte, on the live site (12-04)
+  return /\.github\.io$/i.test(location.hostname) ? 'https://joo-k.github.io/CSHARP-developer/' : location.origin + location.pathname;
+}
 async function svcSpotifyStart() {
   const rnd = crypto.getRandomValues(new Uint8Array(48));
   const verifier = svcB64url(rnd);

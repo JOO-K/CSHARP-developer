@@ -268,7 +268,14 @@
   const SPI_VER = 'sd-imp-sp-ver', SPI_STATE = 'sd-imp-sp-state';
   const spId = () => { try { return typeof SPOTIFY_CLIENT_ID !== 'undefined' ? SPOTIFY_CLIENT_ID : ''; } catch (e) { return ''; } };
   const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  const redirect = () => location.origin + location.pathname;
+  /* ONE FIXED RETURN ADDRESS on the live site (12-04: Spotify answered
+     "redirect_uri: Not matching configuration" on Eric's phone). The page can
+     be open as /CSHARP-developer/, /csharp-developer/, …/index.html, and
+     Spotify wants the registered string byte for byte — so on github.io it's
+     always the canonical one. Local servers use their own address. */
+  const redirect = () => /\.github\.io$/i.test(location.hostname)
+    ? 'https://joo-k.github.io/CSHARP-developer/'
+    : location.origin + location.pathname;
   async function spStart() {
     const verifier = b64u(crypto.getRandomValues(new Uint8Array(48)));
     const challenge = b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
