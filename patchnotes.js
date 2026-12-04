@@ -24,6 +24,7 @@ const PATCH_NOTES = [
     date: '4 Dec 2026',
     title: 'One typeface, friends in Swipe',
     items: [
+      'Import your music, at the bottom of your profile: your Rate Your Music ratings and reviews, and your Spotify or Apple Music library and listening, from the files those apps let you download.',
       'The whole app uses one typeface now, including the labels under your profile counts.',
       'Ratings use a round dot with a little more room after the first number.',
       'Swipe shows which friends listened to the album (and who reviewed it, in gold) beside the CD. Tap them for the reviews.',

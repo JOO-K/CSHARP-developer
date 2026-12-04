@@ -2382,6 +2382,15 @@ function profileHtml(light) {
                  is now each box's page). No backticks here: template. -->
             ${profListsHtml(P)}
 
+            <!-- IMPORT YOUR MUSIC (12-04, import.js): RYM / Spotify / Apple
+                 exports → your ratings, reviews and listens. Own profile
+                 only (hidden on a guest profile in import.css). -->
+            <button class="sd-imp-row" type="button" onclick="event.stopPropagation(); sdImportOpen(this)">
+              <span class="sd-imp-row-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>
+              <span class="sd-imp-row-tx"><b>Import your music</b><i>Rate Your Music, Spotify, Apple Music</i></span>
+              <span class="sd-imp-row-go">›</span>
+            </button>
+
             <!-- Review history is OFF the profile (Eric 11-23: "below the three
                  icons can we not have review history"). logHtml is still built
                  (it registers each card in REV_INDEX); put the prof-feed block

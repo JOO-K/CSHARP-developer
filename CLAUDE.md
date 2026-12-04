@@ -201,6 +201,20 @@
 > `.ds-main`'s z 1) so the faces pass BEHIND the big score and its discs. RATE
 > ALBUM — `syncRevCta` builds the words as `.v3-rg-hop` letters (5s hop, 4px,
 > 55ms stagger; off under reduce-motion) with a `.v3-rg-plus` under them.
+> **IMPORT YOUR MUSIC (12-04)** — `import.js` + `import.css`; a row at the bottom
+> of your own profile (`.sd-imp-row`, screens.js, hidden on guests) →
+> `sdImportOpen`, a page inside the phone. FILES only (read in the browser):
+> RYM ratings CSV (First/Last Name + Title + Rating 0–10 → /2, Review text,
+> bbcode stripped), Spotify YourLibrary.json (albums = listened + fav, liked
+> tracks' albums, followed artists → artist fav), Spotify extended / basic
+> streaming history (basic has no album: songs → album via Deezer track
+> search, ≤120), Apple Library Tracks JSON / Play Activity CSV, any CSV with
+> artist + album. `readFile` (exposed as `sdImportRead`) parses; albums merge
+> (reviews → ratings → most played), ≤300 matched via `svcFindOnDeezer`,
+> `dzAdopt`ed, written with `putDraft` ONLY into empty fields (`imported`
+> marks them); a log in `sd-import-log`. Live Spotify / Apple sign-in isn't
+> here: Spotify needs SPOTIFY_CLIENT_ID (25-user dev mode), Apple a paid
+> developer token. The screens re-render when the page CLOSES (not mid-page).
 > **WAVY SCRUBBER EVERYWHERE (12-01)** — `wavebar.js` (`sdWaveBar(root, getAudio,
 > {color})`): Swipe's bottom ribbon + seek strip for any audio element, 26px under
 > the nav. Levels are MEASURED like Swipe's: `sdWaveBar.wake(el)` builds an

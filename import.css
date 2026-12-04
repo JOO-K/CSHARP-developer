@@ -1,0 +1,83 @@
+/* IMPORT YOUR MUSIC (csharpdeveloper, Eric 12-04) — import.js. A full page
+   inside the phone screen, Messages' look; the entry row sits at the bottom
+   of your own profile (.sd-imp-row, screens.js). */
+.sd-imp-row {
+  display: flex; align-items: center; gap: 12px; width: calc(100% - 20px); margin: 22px 10px 30px;
+  padding: 14px 14px; border-radius: 16px; border: 1px solid rgba(255,255,255,.1);
+  background: rgba(255,255,255,.04); color: inherit; font-family: 'DM Sans', var(--font-main), sans-serif;
+  text-align: left; cursor: pointer;
+}
+.sd-imp-row:active { transform: scale(.98); }
+.sd-imp-row-ic { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: #e8a83c; color: #121214; }
+.sd-imp-row-ic svg { width: 21px; height: 21px; }
+.sd-imp-row-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sd-imp-row-tx b { font-size: 15px; font-weight: 700; }
+.sd-imp-row-tx i { font-style: normal; font-size: 12.5px; opacity: .6; }
+.sd-imp-row-go { flex: 0 0 auto; opacity: .45; font-size: 20px; line-height: 1; }
+.s-prof2--guest .sd-imp-row { display: none; }
+.s-home-v3--light .sd-imp-row { border-color: rgba(26,18,8,.12); background: rgba(26,18,8,.04); }
+.s-home-v3--light .sd-imp-row-ic { background: #1e90ff; color: #fff; }
+
+.sd-imp {
+  position: absolute; inset: 0; z-index: 9050; display: flex; flex-direction: column;
+  padding-top: env(safe-area-inset-top, 0px);
+  background: #0f0f11; color: #ececec; font-family: 'DM Sans', var(--font-main), sans-serif;
+  opacity: 0; transform: translateX(24px);
+  transition: opacity .22s ease, transform .26s cubic-bezier(.22, 1, .36, 1);
+}
+.sd-imp.open { opacity: 1; transform: none; }
+.sd-imp button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.sd-imp-hd { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; padding: 6px 10px 8px; flex: 0 0 auto; }
+.sd-imp-hd b { text-align: center; font-size: 17px; }
+.sd-imp-ic { width: 36px; height: 36px; border-radius: 50%; display: grid !important; place-items: center; }
+.sd-imp-ic svg { width: 22px; height: 22px; }
+.sd-imp-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px 48px; }
+.sd-imp-lead { margin: 2px 2px 16px; font-size: 14px; line-height: 1.45; color: #a9a9b0; }
+.sd-imp-card { margin-bottom: 12px; padding: 14px; border-radius: 16px; background: #18181c; border: 1px solid rgba(255,255,255,.06); }
+.sd-imp-top { display: flex; align-items: center; gap: 12px; }
+.sd-imp-mark {
+  flex: 0 0 auto; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
+  color: #fff; font-size: 13px; font-weight: 800; letter-spacing: -.02em;
+}
+.sd-imp-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sd-imp-tx b { font-size: 15.5px; }
+.sd-imp-tx i { font-style: normal; font-size: 12.5px; color: #8f8f96; }
+.sd-imp-how { margin: 12px 0; font-size: 13px; line-height: 1.45; color: #b8b8be; }
+.sd-imp-how b { color: #ececec; }
+.sd-imp-btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px; height: 42px; border-radius: 12px;
+  background: #e8a83c; color: #121214; font-size: 14.5px; font-weight: 700; cursor: pointer;
+}
+.sd-imp-btn svg { width: 19px; height: 19px; }
+.sd-imp-btn input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.sd-imp-btn:active { transform: scale(.98); }
+.sd-imp-status {
+  display: flex; flex-direction: column; gap: 8px; margin: 4px 0 14px; padding: 14px; border-radius: 16px;
+  background: #1d1d22; border: 1px solid rgba(232,168,60,.35); font-size: 13.5px; line-height: 1.4;
+}
+.sd-imp-status[hidden] { display: none; }
+.sd-imp-status b { font-size: 14.5px; }
+.sd-imp-status em { font-style: normal; color: #a9a9b0; font-size: 12.5px; }
+.sd-imp-status.is-err { border-color: rgba(255,92,92,.45); color: #ffb3b3; }
+.sd-imp-status.is-done { border-color: rgba(79,209,139,.45); }
+.sd-imp-sum { font-weight: 700; color: #4fd18b; }
+.sd-imp-status details summary { cursor: pointer; color: #d0d0d5; }
+.sd-imp-status details div { margin-top: 6px; max-height: 160px; overflow-y: auto; font-size: 12px; color: #9a9aa2; }
+.sd-imp-bar { display: block; height: 6px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; }
+.sd-imp-bar i { display: block; height: 100%; background: #e8a83c; transition: width .2s; }
+.sd-imp-lbl { margin: 18px 2px 6px; font-size: 13px; font-weight: 700; color: #8f8f96; }
+.sd-imp-past { display: flex; flex-direction: column; gap: 2px; padding: 8px 2px; border-bottom: 1px solid rgba(255,255,255,.06); }
+.sd-imp-past b { font-size: 13.5px; }
+.sd-imp-past i { font-style: normal; font-size: 12px; color: #8f8f96; }
+.sd-imp-note { margin: 18px 2px 0; font-size: 12px; line-height: 1.45; color: #75757c; }
+
+/* light */
+html.sd-light .sd-imp { background: #e4ddd0; color: #1a1208; }
+html.sd-light .sd-imp-lead, html.sd-light .sd-imp-how { color: rgba(26,18,8,.65); }
+html.sd-light .sd-imp-how b { color: #1a1208; }
+html.sd-light .sd-imp-card, html.sd-light .sd-imp-status { background: #d8d0c1; border-color: rgba(26,18,8,.1); }
+html.sd-light .sd-imp-tx i, html.sd-light .sd-imp-past i, html.sd-light .sd-imp-lbl, html.sd-light .sd-imp-note, html.sd-light .sd-imp-status em { color: rgba(26,18,8,.5); }
+html.sd-light .sd-imp-btn, html.sd-light .sd-imp-bar i { background: #1e90ff; color: #fff; }
+html.sd-light .sd-imp-bar { background: rgba(26,18,8,.1); }
+html.sd-light .sd-imp-past { border-bottom-color: rgba(26,18,8,.08); }
+html.sd-light .sd-imp-sum { color: #2f9c5c; }
