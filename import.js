@@ -440,6 +440,20 @@
     OV.className = 'sd-imp';
     OV.innerHTML = pageHtml();
     host.appendChild(OV);
+    /* KEPT ON SCREEN (12-04: Eric "I don't see the import after it imports").
+       The app rebuilds its screens on its own a few seconds after load (the
+       persona / rec deal), and this page lives INSIDE a screen, so a rebuild
+       mid-import threw it away and the import finished out of sight. Every
+       300ms: if the page has been detached, it moves into whichever phone
+       screen is showing now — same node, so the progress, the tick card and
+       Just imported carry on. */
+    clearInterval(window._sdImpKeep);
+    window._sdImpKeep = setInterval(() => {
+      if (!OV) { clearInterval(window._sdImpKeep); return; }
+      if (OV.isConnected) return;
+      const scr = [...document.querySelectorAll('.app-screen')].find(e => e.offsetParent !== null && e.getBoundingClientRect().width);
+      if (scr) scr.appendChild(OV);
+    }, 300);
     buzz();
     requestAnimationFrame(() => OV && OV.classList.add('open'));
     const status = OV.querySelector('.sd-imp-status');
