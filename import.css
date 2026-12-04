@@ -85,3 +85,53 @@ html.sd-light .sd-imp-sum { color: #2f9c5c; }
 .sd-imp-btn--ghost { background: rgba(255,255,255,.08) !important; color: inherit !important; }
 html.sd-light .sd-imp-btn--ghost { background: rgba(26,18,8,.08) !important; }
 .sd-imp-or { margin-bottom: 4px !important; }
+
+/* CONFIRMATION + JUST IMPORTED (12-04) */
+.sd-imp-confirm {
+  position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 30px;
+  background: rgba(0,0,0,0); transition: background .22s ease; cursor: pointer;
+}
+.sd-imp-confirm.open { background: rgba(0,0,0,.55); }
+.sd-imp-confirm-card {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; max-width: 300px;
+  padding: 26px 20px 22px; border-radius: 22px; background: #1d1d22; text-align: center;
+  box-shadow: 0 20px 60px rgba(0,0,0,.5);
+  opacity: 0; transform: translateY(14px) scale(.96); transition: opacity .22s ease, transform .3s cubic-bezier(.22, 1, .36, 1);
+}
+.sd-imp-confirm.open .sd-imp-confirm-card { opacity: 1; transform: none; }
+.sd-imp-tick { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: #4fd18b; color: #0f0f11; margin-bottom: 6px; }
+.sd-imp-tick svg { width: 30px; height: 30px; stroke-dasharray: 24; stroke-dashoffset: 24; }
+.sd-imp-confirm.open .sd-imp-tick svg { animation: sdImpTick .45s .15s ease-out forwards; }
+@keyframes sdImpTick { to { stroke-dashoffset: 0; } }
+.sd-imp-confirm-card b { font-size: 19px; }
+.sd-imp-confirm-card i { font-style: normal; font-size: 14px; color: #b8b8be; }
+.sd-imp-confirm-card em { font-style: normal; font-size: 12.5px; color: #75757c; margin-top: 6px; }
+.sd-imp-last { margin: 4px 0 6px; }
+
+.sd-imp-rev { display: flex !important; align-items: flex-start; gap: 12px; width: 100%; padding: 10px 2px !important; text-align: left; border-bottom: 1px solid rgba(255,255,255,.06) !important; }
+.sd-imp-cover { display: block; flex: 0 0 auto; aspect-ratio: 1; border-radius: 8px; background: #2a2a2e center / cover no-repeat; }
+.sd-imp-cover.sm { width: 54px; }
+.sd-imp-rev-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sd-imp-rev-tx b { font-size: 14.5px; }
+.sd-imp-rev-tx i { font-style: normal; font-size: 12.5px; color: #8f8f96; }
+.sd-imp-rev-tx q { margin-top: 4px; font-size: 13.5px; line-height: 1.4; color: #d6d6da; quotes: none;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.sd-imp-score { flex: 0 0 auto; font-size: 20px; font-weight: 800; color: #e8a83c; }
+.sd-imp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; }
+.sd-imp-tile { display: flex !important; flex-direction: column; gap: 3px; min-width: 0; text-align: left; }
+.sd-imp-tile .sd-imp-cover { width: 100%; margin-bottom: 3px; }
+.sd-imp-tile b { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sd-imp-tile i { font-style: normal; font-size: 11.5px; color: #8f8f96; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sd-imp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sd-imp-chip { padding: 7px 12px !important; border-radius: 999px; background: rgba(255,255,255,.08) !important; font-size: 13px !important; font-weight: 600; }
+
+html.sd-light .sd-imp-confirm-card { background: #ece6da; }
+html.sd-light .sd-imp-confirm-card i { color: rgba(26,18,8,.65); }
+html.sd-light .sd-imp-rev { border-bottom-color: rgba(26,18,8,.08) !important; }
+html.sd-light .sd-imp-rev-tx i, html.sd-light .sd-imp-tile i { color: rgba(26,18,8,.5); }
+html.sd-light .sd-imp-rev-tx q { color: rgba(26,18,8,.8); }
+html.sd-light .sd-imp-score { color: #1e90ff; }
+html.sd-light .sd-imp-chip { background: rgba(26,18,8,.08) !important; }
+/* a <button> .sd-imp-btn: the page's button reset (.sd-imp button) would blank it */
+.sd-imp .sd-imp-btn { background: #e8a83c; color: #121214; width: 100%; }
+html.sd-light .sd-imp .sd-imp-btn { background: #1e90ff; color: #fff; }

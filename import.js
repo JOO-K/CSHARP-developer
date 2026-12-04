@@ -229,19 +229,27 @@
         rec._rec = false; recs.push([rec, a]);
       })));
       if (recs.length && typeof dzAdopt === 'function') dzAdopt(recs.map(x => x[0]));
-      recs.forEach(([rec, a]) => { const k = writeAlbum(rec, a); if (k) counts[k]++; });
+      const added = { albums: [], artists: [] };   // what this import changed, for the "Just imported" page
+      recs.forEach(([rec, a]) => {
+        const k = writeAlbum(rec, a); if (!k) return;
+        counts[k]++;
+        const d = logDrafts()[logKey({ title: rec.album, subtitle: rec.artist })] || {};
+        added.albums.push({ album: rec.album, artist: rec.artist, image: rec.image, year: rec.year || 0, deezerId: rec.deezerId || 0,
+          rating: d.rating || 0, text: d.text || '', fav: !!d.fav, kind: k });
+      });
       // followed artists → the heart on their artist page
       got.artists.slice(0, MAX_ARTISTS).forEach(name => {
         try {
           const key = logKey({ title: name, isArtist: true });
           if ((logDrafts()[key] || {}).fav) return;
           writeDraftFlag({ title: name, isArtist: true }, 'fav', true);
-          counts.artist++;
+          counts.artist++; added.artists.push(name);
         } catch (e) {}
       });
       const log = (() => { try { return JSON.parse(localStorage.getItem('sd-import-log') || '[]'); } catch (e) { return []; } })();
       log.unshift({ at: Date.now(), source: got.source, file: file.name, review: counts.review, rating: counts.rating, listened: counts.listened, artist: counts.artist, missed: counts.missed.length });
       try { localStorage.setItem('sd-import-log', JSON.stringify(log.slice(0, 10))); } catch (e) {}
+      try { localStorage.setItem('sd-import-last', JSON.stringify({ at: Date.now(), source: got.source, albums: added.albums.slice(0, 300), artists: added.artists })); } catch (e) {}
       ui.done(got.source, counts, got.albums.length > MAX_ALBUMS || got.tracks.length > MAX_TRACKS);
       IMP.dirty = true;   // the profile is rebuilt when the page closes (a rebuild now would take this page with it)
     } catch (e) {
@@ -392,6 +400,7 @@
             <label class="sd-imp-btn${s.id === 'spotify' && spId() ? ' sd-imp-btn--ghost' : ''}">${I.up}<span>Choose file</span><input type="file" accept=".csv,.json,text/csv,application/json"></label>
           </section>`).join('')}
         <div class="sd-imp-status" hidden></div>
+        ${localStorage.getItem('sd-import-last') ? `<button class="sd-imp-btn sd-imp-btn--ghost sd-imp-last" data-act="results">See your last import</button>` : ''}
         ${log.length ? `<div class="sd-imp-lbl">Past imports</div>${log.map(l => `
           <div class="sd-imp-past"><b>${esc(l.source)}</b><i>${new Date(l.at).toLocaleDateString()} · ${l.review} reviews · ${l.rating} ratings · ${l.listened} listened${l.artist ? ` · ${l.artist} artists` : ''}${l.missed ? ` · ${l.missed} not found` : ''}</i></div>`).join('')}` : ''}
         <p class="sd-imp-note">Apple Music sign-in needs a paid Apple developer account, so for Apple it's the file for now.</p>
@@ -419,8 +428,10 @@
           <span class="sd-imp-sum">${c.review} reviews · ${c.rating} ratings · ${c.listened} listened${c.artist ? ` · ${c.artist} artists` : ''}</span>
           ${c.missed.length ? `<details><summary>${c.missed.length} couldn't be found</summary><div>${c.missed.slice(0, 80).map(esc).join('<br>')}</div></details>` : ''}
           ${capped ? `<em>Big file: the first ${MAX_ALBUMS} albums came in. Import it again later for more.</em>` : ''}
-          <em>They're on your profile under Listened and Favorites, and your reviews are on Home under Your reviews.</em>`;
+          <em>They're on your profile under Listened and Favorites, and your reviews are on Home under Your reviews.</em>
+          <button class="sd-imp-btn" data-act="results">See what came in</button>`;
         buzz();
+        confirmThenShow(src, c);
       },
       error(msg) { status.hidden = false; status.className = 'sd-imp-status is-err'; status.innerHTML = esc(msg); },
     };
@@ -428,6 +439,19 @@
     OV.addEventListener('click', e => {
       const a = e.target.closest('[data-act]');
       if (a && a.dataset.act === 'close') window.sdImportClose();
+      if (a && a.dataset.act === 'results') { showResults(); return; }
+      const t = e.target.closest('[data-alb]');
+      if (t) {
+        const title = t.dataset.alb, artist = t.dataset.art, dzId = +t.dataset.dz || 0;
+        leaveFor(() => openAlbum(title, artist, dzId));
+        return;
+      }
+      const ar = e.target.closest('[data-artist]');
+      if (ar) {
+        const name = ar.dataset.artist;
+        leaveFor(() => openArtist(name));
+        return;
+      }
       if (a && a.dataset.act === 'spotify') {
         if (IMP.busy) { ui.error('An import is already running.'); return; }
         ui.progress(0, 0, 'Opening Spotify'); spStart();
@@ -442,6 +466,87 @@
       run(f, ui);
     });
   };
+  /* CONFIRMATION, THEN WHAT CAME IN (Eric 12-04: "a confirmation when u
+     return to the app and then it takes you to the newly added stuff"). A card
+     drops over the import page — a tick, "Spotify connected" / "Import
+     complete", the counts — and 2.6s later (or on a tap) the page turns into
+     JUST IMPORTED: your imported reviews (score + words), the albums as a
+     cover grid, the artists. Taps open the album / artist page; it's kept in
+     sd-import-last, so "See what came in" works again later. */
+  let confirmT = 0;
+  function confirmThenShow(src, c) {
+    if (!OV) return;
+    const n = c.review + c.rating + c.listened + c.artist;
+    const card = document.createElement('div');
+    card.className = 'sd-imp-confirm';
+    card.innerHTML = `<div class="sd-imp-confirm-card">
+        <span class="sd-imp-tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+        <b>${/^Spotify$/.test(src) ? 'Spotify connected' : 'Import complete'}</b>
+        <i>${n ? `${n} thing${n === 1 ? '' : 's'} added from ${esc(src)}` : `Everything from ${esc(src)} was already here`}</i>
+        ${n ? '<em>Taking you to them…</em>' : ''}
+      </div>`;
+    OV.appendChild(card);
+    requestAnimationFrame(() => card.classList.add('open'));
+    const go = () => { clearTimeout(confirmT); card.classList.remove('open'); setTimeout(() => card.remove(), 220); if (n) showResults(); };
+    card.addEventListener('click', go);
+    clearTimeout(confirmT); confirmT = setTimeout(go, 2600);
+  }
+  function showResults() {
+    if (!OV) return;
+    let L = null; try { L = JSON.parse(localStorage.getItem('sd-import-last') || 'null'); } catch (e) {}
+    if (!L) return;
+    const revs = L.albums.filter(a => a.text || a.rating), rest = L.albums.filter(a => !(a.text || a.rating));
+    const fmt = r => (+r).toFixed(1);
+    const tile = a => `<button class="sd-imp-tile" data-alb="${esc(a.album)}" data-art="${esc(a.artist)}" data-dz="${+a.deezerId || ''}">
+        <span class="sd-imp-cover" style="background-image:url('${esc(a.image)}')"></span><b>${esc(a.album)}</b><i>${esc(a.artist)}</i></button>`;
+    OV.innerHTML = `
+      <header class="sd-imp-hd">
+        <button class="sd-imp-ic" data-act="close" aria-label="Back">${I.back}</button>
+        <b>Just imported</b><span class="sd-imp-ic"></span>
+      </header>
+      <div class="sd-imp-body">
+        <p class="sd-imp-lead">From ${esc(L.source)} · ${new Date(L.at).toLocaleDateString()}</p>
+        ${revs.length ? `<div class="sd-imp-lbl">Your reviews and ratings · ${revs.length}</div>${revs.map(a => `
+          <button class="sd-imp-rev" data-alb="${esc(a.album)}" data-art="${esc(a.artist)}" data-dz="${+a.deezerId || ''}">
+            <span class="sd-imp-cover sm" style="background-image:url('${esc(a.image)}')"></span>
+            <span class="sd-imp-rev-tx"><b>${esc(a.album)}</b><i>${esc(a.artist)}</i>${a.text ? `<q>${esc(a.text)}</q>` : ''}</span>
+            ${a.rating ? `<span class="sd-imp-score">${fmt(a.rating)}</span>` : ''}
+          </button>`).join('')}` : ''}
+        ${rest.length ? `<div class="sd-imp-lbl">Listened · ${rest.length}</div><div class="sd-imp-grid">${rest.map(tile).join('')}</div>` : ''}
+        ${L.artists.length ? `<div class="sd-imp-lbl">Artists · ${L.artists.length}</div><div class="sd-imp-chips">${L.artists.map(n => `<button class="sd-imp-chip" data-artist="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
+      </div>`;
+    OV.querySelector('.sd-imp-body').scrollTop = 0;
+  }
+  // open an imported album / artist (the record may not be loaded after a reload: fetched from Deezer then)
+  function openAlbum(title, artist, dzId) {
+    const have = typeof albumByTitle === 'function' ? albumByTitle(title, artist) : null;
+    if (have) { window.openAlbumPage(have); return; }
+    if (typeof dz !== 'function' || typeof dzRecord !== 'function') return;
+    (dzId ? dz('album/' + dzId) : svcFindOnDeezer(artist, title).then(r => r ? { _rec: r } : null)).then(al => {
+      if (!al || al.error) return;
+      const rec = al._rec || dzRecord(al, al.artist);
+      if (typeof dzAdopt === 'function') dzAdopt([rec]);
+      window.openAlbumPage((typeof albumByTitle === 'function' && albumByTitle(rec.album, rec.artist)) || rec);
+    }).catch(() => {});
+  }
+  function openArtist(name) {
+    if ((window.ARCHIVE || []).some(a => a.artist === name)) { openArtistPageFor(name); return; }
+    if (typeof dz !== 'function' || typeof dzRecord !== 'function') return;
+    dz('search/artist?limit=5&q=' + encodeURIComponent(name)).then(r => {
+      const hit = (((r || {}).data) || []).find(x => norm(x.name) === norm(name)) || (((r || {}).data) || [])[0];
+      return hit && dz('artist/' + hit.id + '/albums?limit=40').then(d => {
+        const raw = ((d || {}).data) || [], good = typeof dzGoodAlbum === 'function' ? raw.filter(dzGoodAlbum) : raw;
+        if (typeof dzAdopt === 'function') dzAdopt((good.length ? good : raw).slice(0, 12).map(al => dzRecord(al, { name: hit.name, id: hit.id })));
+        if ((window.ARCHIVE || []).some(a => a.artist === hit.name)) openArtistPageFor(hit.name);
+      });
+    }).catch(() => {});
+  }
+  function leaveFor(fn) {
+    // rebuild the screens (the import changed the profile) BEFORE leaving, then go
+    const ov = OV; OV = null; if (ov) ov.remove();
+    if (IMP.dirty && !IMP.busy) { IMP.dirty = false; try { if (typeof sdRerender === 'function') sdRerender(); } catch (e) {} }
+    setTimeout(fn, 60);
+  }
   window.sdImportClose = function () {
     if (!OV) return;
     const ov = OV; OV = null;
