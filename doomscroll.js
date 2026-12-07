@@ -636,7 +636,11 @@
     return [...M.values()].sort((x, y) => rank(x) - rank(y));
   }
   const frPic = u => { try { return typeof feedFace === 'function' ? feedFace(u) : ''; } catch (e) { return ''; } };
+  /* Friend bubbles off (Eric 12-07: get rid of the small friend bubbles next to
+     the big score). Flip to true to bring the ring back. */
+  const SHOW_FRIENDS_RING = false;
   function friendsColHtml(a, i) {
+    if (!SHOW_FRIENDS_RING) return '';
     const P = friendsOn(a);
     if (!P.length) return '';
     const shown = P.slice(0, 4), more = P.length - shown.length;

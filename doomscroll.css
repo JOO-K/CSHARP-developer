@@ -10,7 +10,7 @@
   width: calc(100% - 20px); margin: 10px 10px 4px; padding: 11px 14px;
   border: 1px solid rgba(255,255,255,.12); border-radius: 14px;
   background: linear-gradient(120deg, rgba(255,255,255,.07), rgba(255,255,255,.02));
-  color: inherit; font: 600 14px/1.2 var(--font-main); text-align: left; cursor: pointer;
+  color: inherit; font: 500 14px/1.2 var(--font-main); text-align: left; cursor: pointer;
 }
 .ds-entry-ico {
   flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%;
@@ -24,7 +24,7 @@
 .ds-swipe { position: relative; }                          /* a tab like the others */
 .ds-beta {                                                    /* centred UNDER the word (round 21) */
   position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: -1px;
-  font: 800 7px/1 var(--font-main); letter-spacing: .05em; text-transform: uppercase;
+  font: 700 7px/1 var(--font-main); letter-spacing: .05em; text-transform: uppercase;
   padding: 2px 3px; border-radius: 999px; background: var(--star, #e8a83c); color: #111;
 }
 /* coming back from the album page: no fade, the cover glides into the CD */
@@ -70,14 +70,14 @@
 .ds-fybtn {
   height: 32px; padding: 0 13px; border: 0; border-radius: 999px; cursor: pointer; color: #fff;
   background: rgba(0,0,0,.28); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-  font: 700 12.5px/1 var(--font-main);
+  font: 600 12.5px/1 var(--font-main);
 }
 .ds-fybtn.on { background: rgba(255,255,255,.92); color: #111; }
 .ds-genbtn {
   display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
   border: 0; border-radius: 999px; cursor: pointer; color: #fff;
   background: rgba(0,0,0,.28); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-  font: 600 11.5px/1 var(--font-main);
+  font: 500 11.5px/1 var(--font-main);
 }
 .ds-genbtn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ds-genbtn svg { width: 16px; height: 16px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
@@ -97,27 +97,27 @@
 .ds-gnub { width: 38px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.22); margin: 0 auto 10px; flex: 0 0 auto; }
 .ds-ghd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex: 0 0 auto; }
 .ds-ghd b { font-size: 17px; }
-.ds-gclear { border: 0; background: none; color: rgba(255,255,255,.65); font: 600 13px/1 var(--font-main); cursor: pointer; padding: 4px 0; }
+.ds-gclear { border: 0; background: none; color: rgba(255,255,255,.65); font: 500 13px/1 var(--font-main); cursor: pointer; padding: 4px 0; }
 .ds-glist { display: flex; flex-wrap: wrap; gap: 8px; overflow-y: auto; min-height: 0; padding-bottom: 6px; scrollbar-width: none; }
 .ds-glist::-webkit-scrollbar { display: none; }
 .ds-gb {
   border: 1px solid rgba(255,255,255,.16); border-radius: 999px; background: rgba(255,255,255,.05);
-  color: #fff; padding: 8px 14px; cursor: pointer; font: 600 13.5px/1 var(--font-main);
+  color: #fff; padding: 8px 14px; cursor: pointer; font: 500 13.5px/1 var(--font-main);
 }
 .ds-gb.lit { border-color: rgba(255,255,255,.45); }
 .ds-gb.on { background: rgba(255,255,255,.92); color: #111; border-color: transparent; }
-.ds-gb-fy { font-weight: 800; }
+.ds-gb-fy { font-weight: 700; }
 .ds-gbreak { flex: 0 0 100%; height: 1px; background: rgba(255,255,255,.1); margin: 4px 0; }
 .ds-gsubs { flex: 0 0 100%; display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 8px 10px; }
 .ds-gsubs .ds-gb { padding: 6px 11px; font-size: 12.5px; font-weight: 500; }
-.ds-gsubs .ds-gb.on { font-weight: 700; }
+.ds-gsubs .ds-gb.on { font-weight: 600; }
 .ds-ggo {
   flex: 0 0 auto; margin-top: 12px; height: 46px; border: 0; border-radius: 14px; cursor: pointer;
-  background: #fff; color: #111; font: 700 15px/1 var(--font-main);
+  background: #fff; color: #111; font: 600 15px/1 var(--font-main);
 }
 .ds-ggo[hidden] { display: none; }
 .ds-empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; opacity: .8; font-size: 14px; }
-.ds-empty button { border: 0; border-radius: 999px; padding: 9px 16px; background: rgba(255,255,255,.92); color: #111; font: 600 13px/1 var(--font-main); cursor: pointer; }
+.ds-empty button { border: 0; border-radius: 999px; padding: 9px 16px; background: rgba(255,255,255,.92); color: #111; font: 500 13px/1 var(--font-main); cursor: pointer; }
 .ds-volpop {
   display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px;
   border-radius: 999px; background: rgba(0,0,0,.4);
@@ -125,7 +125,7 @@
 }
 .ds-volpop[hidden] { display: none; }
 .ds-vol { width: 120px; accent-color: #fff; margin: 0; }
-.ds-vol-n { font-size: 12px; font-weight: 600; width: 34px; text-align: right; font-variant-numeric: tabular-nums; opacity: .85; }
+.ds-vol-n { font-size: 12px; font-weight: 500; width: 34px; text-align: right; font-variant-numeric: tabular-nums; opacity: .85; }
 
 /* ── the feed ── */
 .ds-scroll {
@@ -162,9 +162,9 @@
 .ds-score.is-mine { --vinyl-gold: #4fd18b; }
 .ds-score { position: relative; top: -8px; }      /* 8px higher, nothing else moves (round 18) */
 .ds-score-row { display: flex; gap: 10px; align-items: flex-end; align-items: last baseline; }   /* "ratings" sits on the number's baseline */
-.ds-big { font-size: 58px; font-weight: 800; line-height: .9; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.ds-big { font-size: 58px; font-weight: 700; line-height: .9; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .ds-side { display: flex; flex-direction: column; line-height: 1.15; text-align: left; white-space: nowrap; }
-.ds-side b { font-size: 15px; font-weight: 700; }
+.ds-side b { font-size: 15px; font-weight: 600; }
 .ds-side span { font-size: 12px; opacity: .65; }
 .ds-score.is-mine .ds-big { color: #4fd18b; }
 .ds-discs { display: flex; gap: 0; margin-top: 6px; }
@@ -229,7 +229,7 @@
    clamped at two lines with an ellipsis — never three, never under an icon. */
 .ds-title { text-align: center; margin: 14px 0 8px; width: calc(100% - 96px); max-width: calc(100% - 96px); }
 .ds-album {
-  font-size: 20px; font-weight: 700; line-height: 1.2; overflow: hidden; overflow-wrap: anywhere;
+  font-size: 20px; font-weight: 600; line-height: 1.2; overflow: hidden; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
 }
 .ds-year { font-weight: 400; opacity: .55; font-size: 13px; margin-left: 7px; }
@@ -239,11 +239,11 @@
 .ds-songs-hd, .ds-tracks { position: relative; top: 25px; }   /* 25px lower, layout untouched (rounds 5-6) */
 .ds-songs-hd, .ds-tracks { margin-right: 54px; }   /* the song list keeps clear of the rail */
 .ds-songs-hd { align-self: stretch; display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
-.ds-songs-lbl { font-size: 13px; font-weight: 700; }
+.ds-songs-lbl { font-size: 13px; font-weight: 600; }
 .ds-ssw { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; background: rgba(0,0,0,.25); }
 .ds-ss {
   border: 0; border-radius: 999px; background: none; padding: 4px 9px; cursor: pointer;
-  color: rgba(255,255,255,.6); font: 600 11px/1 var(--font-main);
+  color: rgba(255,255,255,.6); font: 500 11px/1 var(--font-main);
 }
 .ds-ss.on { background: rgba(255,255,255,.92); color: #111; }
 .ds-tracks {
@@ -263,7 +263,7 @@
 .ds-tr-n { width: 18px; flex: 0 0 auto; text-align: left; opacity: .5; font-variant-numeric: tabular-nums; }
 .ds-tr-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ds-tr-d { opacity: .5; font-variant-numeric: tabular-nums; font-size: 13px; }
-.ds-tr.on .ds-tr-t { font-weight: 700; color: var(--ds-star); }
+.ds-tr.on .ds-tr-t { font-weight: 600; color: var(--ds-star); }
 .ds-tr.on .ds-tr-n { opacity: 1; color: var(--ds-star); }
 /* the song's heart + likes, left of its length */
 .ds-tr-like {
@@ -285,7 +285,7 @@
 .ds-rbtn {
   display: flex; flex-direction: column; align-items: center; gap: 3px;
   border: 0; background: none; color: #fff; cursor: pointer; padding: 0;
-  font: 600 9px/1 var(--font-main);
+  font: 500 9px/1 var(--font-main);
 }
 .ds-rbtn svg {
   width: 28px; height: 28px; padding: 2px;          /* 34 → 28 (round 24) */
@@ -315,7 +315,7 @@ html.sd-bigphone .ds-rail, html.sd-bigphone .ds-lrail { gap: 20px; }
 .ds-fav { position: relative; }
 .ds-likes {
   position: absolute; left: 50%; bottom: 100%; margin-bottom: 2px; transform: translate(-50%, 4px);
-  font: 700 11px/1 var(--font-main); color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums;
+  font: 600 11px/1 var(--font-main); color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 3px rgba(0,0,0,.5); opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none;
 }
 .ds-fav.on .ds-likes { opacity: 1; transform: translate(-50%, 0); }
@@ -376,16 +376,16 @@ html.sd-reduce-motion .ds-disc, html.sd-reduce-motion .ds-fx { animation: none !
 .ds-rhd-t { display: flex; align-items: baseline; gap: 8px; }
 .ds-rhd-t b { font-size: 17px; }
 .ds-rhd-t .v3-rev-count { font: 500 12px/1 var(--font-main); letter-spacing: 0; opacity: .55; }
-.ds-rpage { border: 0; background: none; color: rgba(255,255,255,.7); font: 600 13px/1 var(--font-main); cursor: pointer; padding: 4px 0; }
+.ds-rpage { border: 0; background: none; color: rgba(255,255,255,.7); font: 500 13px/1 var(--font-main); cursor: pointer; padding: 4px 0; }
 .ds-rbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 24px; scrollbar-width: none; }
 .ds-rbody::-webkit-scrollbar { display: none; }
 .ds-rbody .v3-rev-list { margin: 0; }
 
 /* csharpdeveloper (2026-11-09): Comments / Player in the Genres sheet */
 .ds-gmodes { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.1); }
-.ds-gmodes-hd { font: 600 12.5px/1 var(--font-main); color: rgba(255,255,255,.55); margin-right: auto; }
+.ds-gmodes-hd { font: 500 12.5px/1 var(--font-main); color: rgba(255,255,255,.55); margin-right: auto; }
 .ds-gmode { display: inline-flex; align-items: center; gap: 6px; }
-.ds-gmode-b { font: 800 8px/1 var(--font-main); letter-spacing: .05em; text-transform: uppercase; padding: 2px 4px; border-radius: 999px; background: var(--star, #e8a83c); color: #111; }
+.ds-gmode-b { font: 700 8px/1 var(--font-main); letter-spacing: .05em; text-transform: uppercase; padding: 2px 4px; border-radius: 999px; background: var(--star, #e8a83c); color: #111; }
 
 /* SHORT SCREENS (csharpdeveloper 11-09): with the nav back, .ds-main is ~170px
    shorter on a 667px phone. The CD gives way first (never under 150px), and
@@ -423,7 +423,7 @@ html.sd-reduce-motion .ds-disc, html.sd-reduce-motion .ds-fx { animation: none !
   display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px 0 9px;
   border: 0; border-radius: 999px; cursor: pointer; color: #fff;
   background: rgba(0,0,0,.28); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-  font: 700 12px/1 var(--font-main);
+  font: 600 12px/1 var(--font-main);
 }
 .ds-modebtn svg { width: 16px; height: 16px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ds-modebtn:active { transform: scale(.94); }
@@ -435,7 +435,7 @@ html.sd-reduce-motion .ds-disc, html.sd-reduce-motion .ds-fx { animation: none !
    Everything), Lyrics mode on the right, credit back in the middle. */
 .ds-genbtn {
   display: inline-flex; align-items: center; gap: 6px; width: auto; max-width: 140px;
-  padding: 0 12px 0 9px; font: 700 12px/1 var(--font-main);
+  padding: 0 12px 0 9px; font: 600 12px/1 var(--font-main);
 }
 .ds-credit { left: 50%; right: auto; transform: translateX(-50%); top: 23px; }
 
@@ -488,7 +488,7 @@ html.sd-bigphone .ds-rail-svcs { gap: 6px; }
 .ds-glyr:active { background: rgba(255,255,255,.14); }
 .ds-glyr svg { width: 20px; height: 20px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ds-glyr span { flex: 1 1 auto; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.ds-glyr b { font-size: 14px; font-weight: 700; }
+.ds-glyr b { font-size: 14px; font-weight: 600; }
 .ds-glyr small { font-size: 12px; color: rgba(255,255,255,.6); }
 .ds-glyr i { font-style: normal; font-size: 20px; line-height: 1; color: rgba(255,255,255,.5); }
 
@@ -525,7 +525,7 @@ html.sd-bigphone .ds-rbtn.ds-orbit { font-size: 8.5px; }
 .ds-rcount { opacity: 0; transition: opacity .2s; }
 .ds-cmt.on .ds-rcount { opacity: 1; }
 .ds-rcount {
-  font: 700 11px/1 var(--font-main); color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums;
+  font: 600 11px/1 var(--font-main); color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 3px rgba(0,0,0,.5);
 }
 
@@ -589,7 +589,7 @@ html.sd-bigphone .ds-rbtn.ds-orbit svg { width: 31.5px; height: 31.5px; }
 .ds-glist[hidden], .ds-glyr[hidden], .ds-sres[hidden] { display: none; }
 .ds-sres { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0 -16px; padding-bottom: 20px; overscroll-behavior: contain; scrollbar-width: none; }
 .ds-sres::-webkit-scrollbar { display: none; }
-.ds-slbl { padding: 12px 16px 6px; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; opacity: .55; }
+.ds-slbl { padding: 12px 16px 6px; font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; opacity: .55; }
 .ds-srow {
   display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; padding: 8px 16px;
   border: 0; background: none; color: #fff; font: inherit; text-align: left; cursor: pointer;
@@ -601,9 +601,9 @@ html.sd-bigphone .ds-rbtn.ds-orbit svg { width: 31.5px; height: 31.5px; }
 .ds-stx b, .ds-stx i { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ds-stx b { font-size: 14.5px; }
 .ds-stx i { font-style: normal; font-size: 12.5px; opacity: .6; }
-.ds-sgo { flex: 0 0 auto; padding: 6px 11px; border-radius: 999px; background: rgba(255,255,255,.1); font: 700 11.5px/1 var(--font-main); }
+.ds-sgo { flex: 0 0 auto; padding: 6px 11px; border-radius: 999px; background: rgba(255,255,255,.1); font: 600 11.5px/1 var(--font-main); }
 .ds-sempty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 40px 16px; opacity: .7; font-size: 14px; text-align: center; }
-.ds-sback { margin: 4px 16px 0; padding: 6px 0; border: 0; background: none; color: rgba(255,255,255,.7); font: 600 13px/1 var(--font-main); cursor: pointer; }
+.ds-sback { margin: 4px 16px 0; padding: 6px 0; border: 0; background: none; color: rgba(255,255,255,.7); font: 500 13px/1 var(--font-main); cursor: pointer; }
 .ds-srow.is-song .ds-simg { border-radius: 5px; width: 46px; height: 46px; margin: 3px; }
 .ds-gsp { width: 40px; }
 
@@ -613,7 +613,7 @@ html.sd-bigphone .ds-rbtn.ds-orbit svg { width: 31.5px; height: 31.5px; }
 .ds-gmodes[hidden] { display: none; }
 .ds-gmode {
   display: flex; flex-direction: column; align-items: center; gap: 7px; width: 84px;
-  border: 0; background: none; padding: 0; color: #fff; cursor: pointer; font: 600 12.5px/1 var(--font-main);
+  border: 0; background: none; padding: 0; color: #fff; cursor: pointer; font: 500 12.5px/1 var(--font-main);
 }
 .ds-gmode-ic {
   width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center;
@@ -655,7 +655,7 @@ html.sd-bigphone .ds-rbtn.ds-orbit svg { width: 31.5px; height: 31.5px; }
 .ds-fr-more {
   width: auto !important; padding: 0 1px !important;   /* as wide as the number: placeFriends spaces it 4px off the last face */
   background: none; box-shadow: none; color: #fff;
-  font: 800 12px/26px 'DM Sans', var(--font-main), sans-serif; text-align: center;
+  font: 700 12px/26px 'DM Sans', var(--font-main), sans-serif; text-align: center;
   text-shadow: 0 1px 4px rgba(0,0,0,.55);
 }
 .ds-fr-more { letter-spacing: -.01em; }   /* just the number, no bubble (Eric 12-04) */
@@ -666,7 +666,7 @@ html.sd-bigphone .ds-rbtn.ds-orbit svg { width: 31.5px; height: 31.5px; }
 .ds-fbody { padding: 0 10px 28px; }   /* the reviews sheet's own gutter, so the cards match it */
 .ds-fbody .v3-rev-list { margin: 0; }
 .ds-fbody .ds-fr-row { margin: 0 6px; }
-.ds-fr-also { padding: 18px 6px 4px; font-size: 13px; font-weight: 700; color: rgba(255,255,255,.55); }
+.ds-fr-also { padding: 18px 6px 4px; font-size: 13px; font-weight: 600; color: rgba(255,255,255,.55); }
 .ds-fr-row { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
 .ds-fr-row:last-child { border-bottom: 0; }
 .ds-fr-av {
@@ -676,12 +676,12 @@ html.sd-bigphone .ds-rbtn.ds-orbit svg { width: 31.5px; height: 31.5px; }
 .ds-fr-av.is-rev { box-shadow: 0 0 0 2px #e8a83c; }
 .ds-fr-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .ds-fr-top { display: flex; align-items: baseline; gap: 8px; }
-.ds-fr-top b { font-size: 14.5px; font-weight: 700; }
+.ds-fr-top b { font-size: 14.5px; font-weight: 600; }
 .ds-fr-top i { font-style: normal; font-size: 12px; color: rgba(255,255,255,.45); }
-.ds-fr-score { margin-left: auto; font-size: 17px; font-weight: 800; color: #e8a83c; }
+.ds-fr-score { margin-left: auto; font-size: 17px; font-weight: 700; color: #e8a83c; }
 .ds-fr-chips { display: flex; flex-wrap: wrap; gap: 5px; }
 .ds-fr-chip {
-  padding: 4px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+  padding: 4px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
   background: rgba(255,255,255,.08); color: rgba(255,255,255,.82);
 }
 .ds-fr-chip--review, .ds-fr-chip--rated { background: rgba(232,168,60,.16); color: #e8a83c; }
@@ -703,8 +703,8 @@ html.sd-bigphone .ds-rbtn.ds-orbit svg { width: 31.5px; height: 31.5px; }
    run five classes deep. */
 .ds-fsheet .v3-rev-card--split .v3-rsp-rec { display: flex !important; gap: 3px; max-width: 55%; }
 .ds-fsheet .v3-rev-card--split .v3-rsp-art { display: none !important; }
-.ds-fsheet .v3-rev-card--split .v3-rev-record-album { font-size: 14px !important; font-weight: 700 !important; color: #fff !important; }
-.ds-fsheet .v3-rev-card--split .v3-rev-record-artist { font-size: 12.5px !important; font-weight: 600 !important; color: rgba(255,255,255,.72) !important; }
+.ds-fsheet .v3-rev-card--split .v3-rev-record-album { font-size: 14px !important; font-weight: 600 !important; color: #fff !important; }
+.ds-fsheet .v3-rev-card--split .v3-rev-record-artist { font-size: 12.5px !important; font-weight: 500 !important; color: rgba(255,255,255,.72) !important; }
 .ds-fsheet .v3-rev-card--split .v3-rev-record-year { font-size: 12px !important; color: rgba(255,255,255,.5) !important; }
 .ds-fsheet .v3-rev-card { --sd-ink: #f2f0ea; --sd-ink2: rgba(242,240,234,.72); --sd-ink3: rgba(242,240,234,.48); color: #f2f0ea; }
 .ds-fsheet .v3-rev-name, .ds-fsheet .v3-rev-big-n { color: #fff !important; }
