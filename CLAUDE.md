@@ -44,6 +44,49 @@
 > by `pageY`; the Figma specimen in this view is laid out page → component →
 > part. Sweep also opens the album page and the artist page.
 
+> **ARTIST PROMOS IN SWIPE (2026-12-10, experimental)** — `promos.js` + `promos.css`
+> (load before doomscroll.js). The website portal's five marketing themes
+> (spindeck_website_proto web/themes.js: twenty one pilots Paper Wings, The Marías
+> agua lenta, Nina Jirachi HEARTWARE, Aerosmith Night Train to Boston, Burial
+> sodium; all MOCK releases) rebuilt as full-screen phone cards. Off by default;
+> the **Artist promos** switch on Swipe's Genres page (`sdDoomPromos`,
+> `sd-doom-promos`). `sprinkle()` (doomscroll.js) puts one after every 4th album
+> card, only ahead of the card on screen; a shuffled bag (`SDPromo.pick`) never
+> repeats back to back. A promo at 60% (DS.obs) → `promoOn`: album audio paused,
+> fixed CD + seek strip hidden (`.ds-on-promo`), `DS.active = -2` so any album
+> card takes over again. Cards are `touch-action: pan-y`: vertical swipes always
+> scroll (skip), only taps and SIDEWAYS drags reach the card (`sideways()`).
+> Canvases run only while visible (one rAF loop, `live`). Photos / previews from
+> Deezer (`dz`); images/mk/aero-logo.png + burial-mark.png are Eric's downloads
+> (demo only — swap before public). First round; Eric will make them cooler.
+> ROUND 2 (12-10, Eric: "u didnt even try and port over the effects"): promos.js
+> is now a PORT of the portal's themes.js code (wings + drum/mic flight + idle,
+> WATER pond + Hydra + plants + weather, NINA dither/mycelium/heart/terminal +
+> GAME, CLOTH tearable paper + rope lanyard + pass, BURIAL view shader under
+> raindrop-fx + LISTEN rain/crackle) and promos.css the desk.css theme block,
+> refitted into one phone card. Each module is a FACTORY per card, BUILT when it
+> nears the screen and TORN DOWN (WebGL contexts lost) when it leaves. The
+> desktop's SCROLL = a sideways drag here (`ctx.prog` 0–1 kept, `ctx.sv`
+> velocity incl. the swipe in/out; written as --sp / --sv on the card). Only
+> the pass and the rhythm game's canvas are touch-action: none. Vendored:
+> vendor/hydra-synth.js (AGPL-3.0) + vendor/raindrop-fx.js (MIT) with licences,
+> images/mk/aero-paper.jpg (CC0) + aero-logo-ink.png, fonts/bookish-2.otf
+> (Eric's font), Google fonts DM Mono / Saira Stencil One / Barlow Condensed.
+> ROUND 3 = START OVER (12-10, Eric: "these are pretty bad, start from scratch"):
+> promos.js/.css are now ONE promo ('aero') = a beige (#e9dcc0) card with only the
+> Aerosmith ink logo centred, no tag / hint / entry animation, to be built up
+> piece by piece with Eric. Rounds 1–2 are parked unloaded in promos-old/ (the
+> vendored hydra / raindrop-fx / fonts / paper are unused for now). Back up from
+> a promo to the same album = no spin-in, the song resumes (`DS.lastAlbum`).
+> THE CD OPENS INTO THE PROMO (`promoVeil`, doomscroll.js, Eric's pick): driven by
+> the scroll position (k = how far the promo is on screen), `.ds-veil` (a copy of
+> the promo's face, over the feed, under the CD) is clipped to a circle at the
+> CD's centre: CD size → the farthest corner (smoothstep from k .12), the CD fades
+> into it (k .03–.2) swelling 8%, the logo fades up (k .62–.95). While swiping, the
+> promo card wears its neighbour album's colours and hides its face; fully on
+> screen it gets `.is-on` (face shown, veil hidden) so interactive bits can live
+> in the card. Reverses with the finger; leaving downward closes onto the next CD.
+
 > **MESSAGES / DMs (2026-11-30)** — `dms.js` + `dms.css` (self-contained, load
 > after app.js / doomscroll). The header's feedback bubble is now a paper plane
 > (`.v3-bubble--dm`, both headers in screens.js) → `sdDmOpen`: Instagram-style

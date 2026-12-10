@@ -168,7 +168,7 @@
 .ds-side span { font-size: 12px; opacity: .65; }
 .ds-score.is-mine .ds-big { color: #4fd18b; }
 .ds-discs { display: flex; gap: 0; margin-top: 6px; }
-.ds-star { border: 0; background: none; padding: 2px 1px; cursor: pointer; line-height: 0; }
+.ds-star { border: 0; background: none; padding: 2px 1px; line-height: 0; }
 .ds-star .hstar { width: 24px; height: 24px; }
 
 /* the CD */

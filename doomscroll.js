@@ -140,6 +140,7 @@
     gpick: new Set(), gopen: new Set(),     // the sheet's working picks / expanded mains
     resume: null,                           // where to land when Back returns from the album page
     gfTok: 0, fxTok: 0,                               // the latest genre pick (a slow fetch for an older one is dropped)
+    promos: (() => { try { return localStorage.getItem('sd-doom-promos') === '1'; } catch (e) { return false; } })(),   // artist promos every 4th card (12-10, promos.js)
   };
 
   const esc = s => String(s == null ? '' : s)
@@ -488,6 +489,7 @@
           <div class="ds-rbody"><div class="v3-rev-list"></div></div>
         </div>
       </div>
+      <div class="ds-veil" aria-hidden="true" hidden></div>
       <div class="ds-fixcd" aria-hidden="true">
         <div class="ds-fx cur"><div class="ds-disc"><span class="ds-hole"></span></div></div>
         <div class="ds-fx"><div class="ds-disc"><span class="ds-hole"></span></div></div>
@@ -512,6 +514,8 @@
             <button class="ds-gmode" onclick="sdDoomGenreClose(); sdDoomBeta('qs')"><span class="ds-gmode-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 11.5C4.7 8.6 7.3 6.8 9.3 6.8c1.1 0 2 .5 2.7 1.2.7-.7 1.6-1.2 2.7-1.2 2 0 4.6 1.8 6.8 4.7-2.2 3.6-5.6 5.9-9.5 5.9s-7.3-2.3-9.5-5.9z"/><path d="M2.5 11.5c3.1.9 6.3 1.3 9.5 1.3s6.4-.4 9.5-1.3"/></svg></span><span>Lyrics</span></button>
             <button class="ds-gmode" onclick="sdDoomGenreClose(); sdDoomBeta('cp')"><span class="ds-gmode-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="13" r="7.5"/><circle cx="10.5" cy="13" r="1.6"/><path d="M19.5 3.5v7.5l-3.5 3.5"/><circle cx="19.5" cy="3.5" r=".6" fill="currentColor"/></svg></span><span>Player</span></button>
           </div>
+          <!-- ARTIST PROMOS (Eric 12-10: "turn this on in the genres tab to keep it experimental") -->
+          <label class="ds-gpromo" onclick="event.stopPropagation()"><span><b>Artist promos</b><em>Experimental · a mock album ad every 4 swipes</em></span><input type="checkbox" switch ${DS.promos ? 'checked' : ''} onchange="sdDoomPromos(this.checked)"><i></i></label>
           <div class="ds-glist"></div>
           <button class="ds-ggo" onclick="sdDoomGenreCommit()" hidden>Pick genres</button>
         </div>
@@ -522,7 +526,7 @@
     let s = '';
     for (let i = 1; i <= 5; i++) {
       const cls = r >= i ? 'full' : r >= i - 0.5 ? 'half' : 'empty';
-      s += `<button class="ds-star" data-v="${i}" aria-label="Rate ${i}"><span class="hstar ${cls}"></span></button>`;
+      s += `<span class="ds-star" data-v="${i}"><span class="hstar ${cls}"></span></span>`;   // display only (Eric 12-07: no rating from the vinyls)
     }
     return s;
   }
@@ -753,7 +757,7 @@
       <section class="ds-card" data-i="${i}">
         <div class="ds-bg" data-bg="${esc(a.image)}"></div>
         <div class="ds-main">
-          <div class="ds-score${d.rating > 0 ? ' is-mine' : ''}" onclick="event.stopPropagation(); sdDoomRate(event, ${i})">${scoreInner(a, d)}</div>
+          <div class="ds-score${d.rating > 0 ? ' is-mine' : ''}" onclick="event.stopPropagation()">${scoreInner(a, d)}</div>
           <div class="ds-cd" onclick="event.stopPropagation(); sdDoomToggle(${i})">
             <div class="ds-disc" style="background-image:url('${esc(a.image)}')"><span class="ds-hole"></span></div>
             <span class="ds-pause" aria-hidden="true"></span>
@@ -1042,6 +1046,7 @@
     DS.scroller.appendChild(frag);
     cards.forEach(card => { DS.obs.observe(card); if (DS.prepObs) DS.prepObs.observe(card); else prep(card); });
     DS.shown = to;
+    sprinkle();
     if (DS.active >= 0) cullBgs(DS.scroller, '.ds-bg', DS.active);
     // warm the next couple of tracklists so the songs are there on arrival
     /* NO PREVIEW, NO CARD (round 23: "its weird to get recommended something
@@ -1324,12 +1329,23 @@
 
   function setActive(i) {
     if (i === DS.active) return;
+    const fromPromo = !!(DS.root && DS.root.classList.contains('ds-on-promo'));
+    if (fromPromo) { DS.root.classList.remove('ds-on-promo'); if (window.SDPromo) SDPromo.blur(); }
+    /* back up from a promo to the album you were on: it simply carries on —
+       same disc, no spin-in, the song resumes where it paused (12-10) */
+    if (fromPromo && i === DS.lastAlbum && DS.audio && DS.track >= 0) {
+      DS.active = i; cullBgs(DS.scroller, '.ds-bg', i); placeFixCd(); promoVeil();
+      DS.audio.play().catch(() => {}); paintPlaying(true);
+      return;
+    }
+    DS.lastAlbum = i;
     const first = DS.active === -1;                // a fresh deal (-2 = a pruned card handing over)
     DS.active = i;
     cullBgs(DS.scroller, '.ds-bg', i);
     window.sdFresh.seen(DS.list[i]);
     swapFixCd(DS.list[i], first);
     placeFixCd();
+    promoVeil();
     DS.track = -1;
     const r = DS.landing;
     if (r && r.i === i) { DS.landing = null; playTrack(i, r.n, r.t, r.id); }
@@ -1361,6 +1377,95 @@
     const ol = card.querySelector('.ds-tracks'), li = ol && ol.querySelector(`.ds-tr[data-n="${t.n}"]`);
     if (li) ol.scrollTo({ top: Math.max(0, li.offsetTop - 32), behavior: 'smooth' });
   }
+
+  /* ── ARTIST PROMOS (12-10, promos.js) ─────────────────────────────────────
+     With the Genres page's switch on, a promo card goes in after every 4th
+     album card. sprinkle() walks the feed in order and only ever inserts
+     AHEAD of the card on screen (never above you: the page would jump), so it
+     is safe to call after each batch and when the switch is turned on. A
+     promo on screen (DS.obs, 60%) pauses the album and hides the fixed CD;
+     DS.active = -2 so any album card, even the one you came from, takes over
+     again on the way out (setActive). */
+  const PROMO_EVERY = 4;
+  function sprinkle() {
+    if (!DS.promos || !window.SDPromo || !DS.scroller) return;
+    const kids = [...DS.scroller.children];
+    const here = kids.findIndex(k => k.classList.contains('ds-promo') ? k.classList.contains('pm-focus') : +k.dataset.i === DS.active);
+    let run = 0;
+    kids.forEach((k, at) => {
+      if (k.classList.contains('ds-promo')) { run = 0; return; }
+      if (!k.classList.contains('ds-card')) return;
+      run++;
+      const nx = k.nextElementSibling;
+      if (run < PROMO_EVERY || !nx || nx.classList.contains('ds-promo') || at < here) return;   // only between two cards, ahead of you
+      const t = document.createElement('div');
+      t.innerHTML = SDPromo.html(SDPromo.pick());
+      const pr = t.firstElementChild;
+      k.after(pr);
+      if (DS.obs) DS.obs.observe(pr);
+      SDPromo.observe(pr, DS.scroller);
+      run = 0;
+    });
+  }
+  /* THE CD OPENS INTO THE PROMO (12-10, Eric picked "the CD opens into the
+     page"). A promo has no CD, so the swipe to it is a circle that grows out
+     of the CD: the disc stays where it is, a beige disc of the same size takes
+     its place under it (the CD fades into it, swelling a touch), then the
+     circle opens out to fill the screen and the promo's logo comes up last.
+     Driven by the SCROLL POSITION, so it follows the finger and runs
+     backwards if you swipe back (or down out of a promo into the next album:
+     the circle closes onto that album's CD).
+     · .ds-veil = a copy of the promo's face, laid over the feed (under the
+       CD), clipped to circle(r at the CD's centre);
+     · the promo card itself wears its neighbour album's colours during the
+       swipe (so outside the circle the album's page just carries on) and
+       shows its own face only once it's fully on screen (.is-on) — then the
+       veil hides, so anything interactive later lives in the card. */
+  const smooth01 = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  function promoVeil() {
+    const root = DS.root, sc = DS.scroller;
+    const veil = root && root.querySelector('.ds-veil'), fx = root && root.querySelector('.ds-fixcd');
+    if (!veil || !fx || !sc) return;
+    const H = sc.clientHeight || 1, st = sc.scrollTop;
+    let pr = null, d = 2;
+    sc.querySelectorAll('.ds-promo').forEach(p => { const dd = (p.offsetTop - st) / H; if (Math.abs(dd) < Math.abs(d)) { d = dd; pr = p; } });
+    const k = pr ? Math.max(0, 1 - Math.abs(d)) : 0;
+    sc.querySelectorAll('.ds-promo.is-on').forEach(p => { if (p !== pr || k < 0.999) p.classList.remove('is-on'); });
+    if (!pr || k <= 0.001) { veil.hidden = true; fx.style.opacity = ''; fx.style.scale = ''; return; }
+    // outside the circle the album's page carries on: the promo card wears its neighbour's colours
+    const nb = d > 0 ? pr.previousElementSibling : pr.nextElementSibling;
+    if (nb && nb.classList.contains('ds-card')) ['--ds-base', '--ds-accent'].forEach(v => { const x = nb.style.getPropertyValue(v); if (x) pr.style.setProperty(v, x); });
+    if (k >= 0.999) { pr.classList.add('is-on'); veil.hidden = true; fx.style.opacity = '0'; return; }
+    if (veil.dataset.promo !== pr.dataset.promo) { veil.dataset.promo = pr.dataset.promo; veil.className = 'ds-veil pm-' + pr.dataset.promo; veil.innerHTML = pr.innerHTML; }
+    veil.hidden = false;
+    // the circle: centred on the CD; starts the CD's size, opens to the farthest corner
+    const cw = parseFloat(fx.style.width) || 0, cx = (parseFloat(fx.style.left) || 0) + cw / 2, cy = (parseFloat(fx.style.top) || 0) + cw / 2;
+    const W = root.clientWidth, Hr = root.clientHeight;
+    const r0 = cw / 2, r1 = Math.hypot(Math.max(cx, W - cx), Math.max(cy, Hr - cy)) + 2;
+    const t = smooth01(0.12, 1, k), r = r0 + (r1 - r0) * t;
+    veil.style.clipPath = `circle(${r.toFixed(1)}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`;
+    veil.style.setProperty('--k', k.toFixed(3));
+    veil.style.setProperty('--logo', smooth01(0.62, 0.95, k).toFixed(3));
+    fx.style.opacity = (1 - smooth01(0.03, 0.2, k)).toFixed(3);       // the CD melts into the beige disc under it
+    fx.style.scale = (1 + 0.08 * smooth01(0, 0.2, k)).toFixed(3);
+  }
+  function promoOn(el) {
+    if (!DS.root) return;
+    DS.active = -2;
+    if (DS.audio) DS.audio.pause();
+    paintPlaying(false);
+    DS.root.classList.add('ds-on-promo');
+    if (window.SDPromo) { SDPromo.blur(); SDPromo.focus(el); }
+  }
+  window.sdDoomPromos = function (on) {
+    DS.promos = !!on;
+    store.set('sd-doom-promos', on ? '1' : '0');
+    haptic();
+    if (!DS.scroller) return;
+    if (on) sprinkle();
+    else DS.scroller.querySelectorAll('.ds-promo:not(.pm-focus)').forEach(p => { if (p.offsetTop < DS.scroller.scrollTop) return; if (DS.obs) DS.obs.unobserve(p); p.remove(); });   // the ones above stay, or the page would jump
+    promoVeil();
+  };
 
   /* ── open / close ─────────────────────────────────────────────────────── */
   window.sdDoomOpen = function (btn, resume) {
@@ -1406,6 +1511,7 @@
     });
     wireScrub(root.querySelector('.ds-scrub'));
     DS.scroller.addEventListener('scroll', e => {     // scroll doesn't bubble: catch the song lists' own
+      if (e.target === DS.scroller) { promoVeil(); return; }
       if (e.target.classList && e.target.classList.contains('ds-tracks')) fadeTracks(e.target);
     }, true);
     deal(resume);
@@ -1481,7 +1587,7 @@
       '<div class="ds-empty">No albums in these genres yet.<br><button onclick="event.stopPropagation(); sdDoomGenreSheet()">Pick other genres</button></div>';
     DS.scroller.scrollTop = 0;
     DS.obs = new IntersectionObserver(entries => {
-      entries.forEach(en => { if (en.isIntersecting) setActive(+en.target.dataset.i); });
+      entries.forEach(en => { if (!en.isIntersecting) return; if (en.target.classList.contains('ds-promo')) promoOn(en.target); else setActive(+en.target.dataset.i); });
     }, { root: DS.scroller, threshold: 0.6 });
     if (DS.prepObs) DS.prepObs.disconnect();
     DS.prepObs = new IntersectionObserver(entries => {
@@ -1509,6 +1615,7 @@
     cancelAnimationFrame(DS.raf);
     if (DS.audio) { DS.audio.pause(); DS.audio.removeAttribute('src'); }
     if (DS.obs) { DS.obs.disconnect(); DS.obs = null; }
+    if (window.SDPromo) SDPromo.blur();
     clearInterval(DS.watch);
     document.querySelectorAll('.ds-host').forEach(h => h.classList.remove('ds-host'));
     if (DS.root) DS.root.remove();
