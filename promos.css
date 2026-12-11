@@ -20,12 +20,15 @@
 
 /* THE CIRCLE out of the CD (doomscroll.js promoVeil): the promo's face laid
    over the feed, under the CD, clipped to a circle that opens from the disc */
-.ds-veil { position: absolute; z-index: 2; inset: 0; pointer-events: none; display: flex; align-items: center; justify-content: center; will-change: clip-path; }
+.ds-veil { position: absolute; z-index: 2; inset: 0; pointer-events: none; overflow: hidden; }
 .ds-veil[hidden] { display: none; }
-.ds-veil .pm-logo { opacity: var(--logo, 0); transform: scale(calc(.94 + .06 * var(--logo, 0))); }
+/* round 2 (12-10, smoother): a plain disc grown with transform (composited), not a clip-path repaint */
+.ds-veil-disc { position: absolute; left: 0; top: 0; border-radius: 50%; will-change: transform; transform-origin: 50% 50%; }
+.ds-veil-face { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; will-change: opacity; }
 
 /* ── Aerosmith: the logo alone on beige ── */
-.pm-aero.is-on, .ds-veil.pm-aero { background: #e9dcc0; }
+.pm-aero.is-on, .ds-veil.pm-aero .ds-veil-disc { background: #e9dcc0; }
+.ds-veil.pm-aero .pm-logo { width: min(78%, 340px); height: auto; display: block; }
 .pm-aero .pm-logo { width: min(78%, 340px); height: auto; display: block; pointer-events: none; }
 /* the seek strip under the nav has nothing to seek on a promo */
 .ds-root.ds-on-promo .ds-scrub { opacity: 0; pointer-events: none; }

@@ -489,7 +489,7 @@
           <div class="ds-rbody"><div class="v3-rev-list"></div></div>
         </div>
       </div>
-      <div class="ds-veil" aria-hidden="true" hidden></div>
+      <div class="ds-veil" aria-hidden="true" hidden><i class="ds-veil-disc"></i><div class="ds-veil-face"></div></div>
       <div class="ds-fixcd" aria-hidden="true">
         <div class="ds-fx cur"><div class="ds-disc"><span class="ds-hole"></span></div></div>
         <div class="ds-fx"><div class="ds-disc"><span class="ds-hole"></span></div></div>
@@ -1421,31 +1421,55 @@
        swipe (so outside the circle the album's page just carries on) and
        shows its own face only once it's fully on screen (.is-on) — then the
        veil hides, so anything interactive later lives in the card. */
+  /* SMOOTHER (12-10, Eric: "the frames are a bit laggy when the CD expands
+     and goes back"). Round 1 animated a clip-path circle on a full-screen
+     layer — a repaint of the whole screen on every scroll event — and read
+     layout + rewrote styles each time. Now: the circle is a plain round
+     DISC (.ds-veil-disc) grown with transform: scale (GPU-composited, no
+     repaint), the logo layer only changes opacity, and everything is batched
+     into ONE rAF per frame; the geometry (CD centre, sizes) and the
+     neighbour's colours are worked out once per promo, not per frame.
+     The disc is laid out at a third of its full size (memory: a full-size
+     layer on a 3× phone is ~70 MB) and scaled from the CD's size up to 3×. */
   const smooth01 = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-  function promoVeil() {
+  let veilRaf = 0, VG = null;   // VG: the geometry for the promo being swiped to
+  function promoVeil() { if (!veilRaf) veilRaf = requestAnimationFrame(veilFrame); }
+  function veilFrame() {
+    veilRaf = 0;
     const root = DS.root, sc = DS.scroller;
     const veil = root && root.querySelector('.ds-veil'), fx = root && root.querySelector('.ds-fixcd');
     if (!veil || !fx || !sc) return;
+    // reads first
     const H = sc.clientHeight || 1, st = sc.scrollTop;
     let pr = null, d = 2;
     sc.querySelectorAll('.ds-promo').forEach(p => { const dd = (p.offsetTop - st) / H; if (Math.abs(dd) < Math.abs(d)) { d = dd; pr = p; } });
     const k = pr ? Math.max(0, 1 - Math.abs(d)) : 0;
-    sc.querySelectorAll('.ds-promo.is-on').forEach(p => { if (p !== pr || k < 0.999) p.classList.remove('is-on'); });
-    if (!pr || k <= 0.001) { veil.hidden = true; fx.style.opacity = ''; fx.style.scale = ''; return; }
-    // outside the circle the album's page carries on: the promo card wears its neighbour's colours
-    const nb = d > 0 ? pr.previousElementSibling : pr.nextElementSibling;
-    if (nb && nb.classList.contains('ds-card')) ['--ds-base', '--ds-accent'].forEach(v => { const x = nb.style.getPropertyValue(v); if (x) pr.style.setProperty(v, x); });
-    if (k >= 0.999) { pr.classList.add('is-on'); veil.hidden = true; fx.style.opacity = '0'; return; }
-    if (veil.dataset.promo !== pr.dataset.promo) { veil.dataset.promo = pr.dataset.promo; veil.className = 'ds-veil pm-' + pr.dataset.promo; veil.innerHTML = pr.innerHTML; }
-    veil.hidden = false;
-    // the circle: centred on the CD; starts the CD's size, opens to the farthest corner
+    if (!pr || k <= 0.001) {
+      if (!veil.hidden) { veil.hidden = true; fx.style.opacity = ''; fx.style.scale = ''; }
+      if (VG && VG.pr) VG.pr.classList.remove('is-on');
+      VG = null; return;
+    }
     const cw = parseFloat(fx.style.width) || 0, cx = (parseFloat(fx.style.left) || 0) + cw / 2, cy = (parseFloat(fx.style.top) || 0) + cw / 2;
-    const W = root.clientWidth, Hr = root.clientHeight;
-    const r0 = cw / 2, r1 = Math.hypot(Math.max(cx, W - cx), Math.max(cy, Hr - cy)) + 2;
-    const t = smooth01(0.12, 1, k), r = r0 + (r1 - r0) * t;
-    veil.style.clipPath = `circle(${r.toFixed(1)}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`;
-    veil.style.setProperty('--k', k.toFixed(3));
-    veil.style.setProperty('--logo', smooth01(0.62, 0.95, k).toFixed(3));
+    const nb = d > 0 ? pr.previousElementSibling : pr.nextElementSibling;
+    // then writes: (re)build the geometry only when the promo, its neighbour or the CD's spot changed
+    if (!VG || VG.pr !== pr || VG.nb !== nb || VG.cx !== cx || VG.cy !== cy || VG.cw !== cw) {
+      const W = root.clientWidth, Hr = root.clientHeight;
+      const r1 = Math.hypot(Math.max(cx, W - cx), Math.max(cy, Hr - cy)) + 2, D = Math.ceil(r1 * 2 / 3);
+      VG = { pr, nb, cx, cy, cw, s0: (cw / 2) / (D / 2), s1: r1 / (D / 2) };
+      if (nb && nb.classList.contains('ds-card')) ['--ds-base', '--ds-accent'].forEach(v => { const x = nb.style.getPropertyValue(v); if (x) pr.style.setProperty(v, x); });
+      if (veil.dataset.promo !== pr.dataset.promo) { veil.dataset.promo = pr.dataset.promo; veil.className = 'ds-veil pm-' + pr.dataset.promo; veil.querySelector('.ds-veil-face').innerHTML = pr.innerHTML; }
+      const disc = veil.querySelector('.ds-veil-disc');
+      disc.style.width = disc.style.height = D + 'px';
+      disc.style.left = (cx - D / 2).toFixed(1) + 'px'; disc.style.top = (cy - D / 2).toFixed(1) + 'px';
+      VG.disc = disc; VG.face = veil.querySelector('.ds-veil-face');
+    }
+    const on = k >= 0.999;
+    pr.classList.toggle('is-on', on);
+    veil.hidden = on;
+    if (on) { fx.style.opacity = '0'; return; }
+    const t = smooth01(0.12, 1, k);
+    VG.disc.style.transform = `translate3d(0,0,0) scale(${(VG.s0 + (VG.s1 - VG.s0) * t).toFixed(4)})`;
+    VG.face.style.opacity = smooth01(0.66, 0.96, k).toFixed(3);
     fx.style.opacity = (1 - smooth01(0.03, 0.2, k)).toFixed(3);       // the CD melts into the beige disc under it
     fx.style.scale = (1 + 0.08 * smooth01(0, 0.2, k)).toFixed(3);
   }
