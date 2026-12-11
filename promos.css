@@ -65,6 +65,16 @@
 .pm-aero .ae-presave { margin-top: 26px; height: 44px; padding: 0 26px; border: 2px solid #120d0a; border-radius: 0; background: #e2a634; color: #120d0a; cursor: pointer; font: 400 17px/1 'Saira Stencil One', 'DM Sans', sans-serif; letter-spacing: .12em; box-shadow: 4px 4px 0 #120d0a; }
 .pm-aero .ae-presave.done { background: #efe2c4; }
 
+/* the hint (12-11): a pressing finger with rings going out — no words; gone after the first tap */
+.pm-aero .ae-hint { position: absolute; z-index: 3; left: 50%; top: 50%; width: 72px; height: 72px; margin: -36px 0 0 -36px; pointer-events: none; color: #1a120d; transition: opacity .35s ease; }
+.ds-promo.pm-aero:not(.ae-ready) .ae-hint, .pm-aero.ae-tapped .ae-hint { opacity: 0; }
+.pm-aero .ae-hint svg { position: absolute; left: 18px; top: 16px; width: 38px; height: 38px; fill: currentColor; opacity: .82; transform-origin: 50% 70%; animation: ae-press 1.8s cubic-bezier(.45,0,.55,1) infinite; }
+.pm-aero .ae-hint i { position: absolute; left: 22px; top: 8px; width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(26,18,13,.5); opacity: 0; animation: ae-ring 1.8s ease-out infinite; }
+.pm-aero .ae-hint i + i { animation-delay: .22s; }
+@keyframes ae-press { 0%, 100% { transform: translateY(0) scale(1); } 30% { transform: translateY(4px) scale(.9); } 42% { transform: translateY(3px) scale(.92); } 70% { transform: translateY(-1px) scale(1.01); } }
+@keyframes ae-ring { 0%, 28% { opacity: 0; transform: scale(.3); } 34% { opacity: .9; } 80%, 100% { opacity: 0; transform: scale(1.9); } }
+@media (prefers-reduced-motion: reduce) { .pm-aero .ae-hint svg, .pm-aero .ae-hint i { animation: none; } }
+
 /* the seek strip under the nav has nothing to seek on a promo */
 .ds-root.ds-on-promo .ds-scrub { opacity: 0; pointer-events: none; }
 

@@ -102,6 +102,15 @@
 > over ~1/4 s, the inside falls away; NO HOLD (Eric: keep hold for something else); torn edges get a light
 > fibre rim (vertex attr `e`). Eric: press is the way for these interactions;
 > horizontal swipes only for something explicitly horizontal and easy to locate.
+> ROUND 6 (12-11, Eric: "higher fidelity … just do holes … bring back the cloth sim,
+> more cloth like without lagging … tour dates on the cloth … a press icon"): CLOTH is a
+> 3D verlet sheet (SP 12, edges pinned, stretch-only links with 1.2% slack, shear
+> links), a rolling breeze in DEPTH, lit by per-vertex normals + mild perspective;
+> runs only while `.is-on`, flat again when it leaves (matches the circle). HOLES are
+> a MASK texture in the cloth's UV space (ragged 72-point polygons + a fibre rim,
+> opening ~1/4 s), not mesh cuts; a tap also dents the cloth (ripple). The print has
+> the NIGHT TRAIN TOUR '27 dates (MOCK) on an 844-tall frame scaled to fit; the
+> hint is `.ae-hint` (Material touch_app icon + rings), hidden after the first tap.
 
 > **MESSAGES / DMs (2026-11-30)** — `dms.js` + `dms.css` (self-contained, load
 > after app.js / doomscroll). The header's feedback bubble is now a paper plane
