@@ -509,12 +509,7 @@
           </div>
           <label class="ds-gsearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" placeholder="Search artists and albums" autocomplete="off" enterkeyhint="search" oninput="sdDoomSearch(this.value)"></label>
           <div class="ds-sres" hidden></div>
-          <!-- THE MODES (Eric 12-01): round icons, centred and evenly spaced —
-               Lyrics (lips) and the CD Player, back again. -->
-          <div class="ds-gmodes">
-            <button class="ds-gmode" onclick="sdDoomGenreClose(); sdDoomBeta('qs')"><span class="ds-gmode-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 11.5C4.7 8.6 7.3 6.8 9.3 6.8c1.1 0 2 .5 2.7 1.2.7-.7 1.6-1.2 2.7-1.2 2 0 4.6 1.8 6.8 4.7-2.2 3.6-5.6 5.9-9.5 5.9s-7.3-2.3-9.5-5.9z"/><path d="M2.5 11.5c3.1.9 6.3 1.3 9.5 1.3s6.4-.4 9.5-1.3"/></svg></span><span>Lyrics</span></button>
-            <button class="ds-gmode" onclick="sdDoomGenreClose(); sdDoomBeta('cp')"><span class="ds-gmode-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="13" r="7.5"/><circle cx="10.5" cy="13" r="1.6"/><path d="M19.5 3.5v7.5l-3.5 3.5"/><circle cx="19.5" cy="3.5" r=".6" fill="currentColor"/></svg></span><span>Player</span></button>
-          </div>
+          <!-- (Eric 12-11: Lyrics + Player taken off the Genres page; sdDoomBeta('qs'/'cp') still exist) -->
           <!-- ARTIST PROMOS (Eric 12-10: "turn this on in the genres tab to keep it experimental") -->
           <label class="ds-gpromo" onclick="event.stopPropagation()"><span><b>Artist promos</b><em>Experimental · a mock album ad every 4 swipes</em></span><input type="checkbox" switch ${DS.promos ? 'checked' : ''} onchange="sdDoomPromos(this.checked)"><i></i></label>
           <div class="ds-glist"></div>
@@ -1879,11 +1874,57 @@
     paintGenres();
     window.sdDoomForYou();                          // applies at once (it closes the sheet)
   };
+  /* BUBBLE TRANSITION (Eric 12-11: "6 bubbles come out of nowhere and offset
+     the text … a small transition so it's not so jarring"). FLIP: note where
+     every bubble is, repaint, then slide each one from its old spot to its new
+     one; new subgenres pop out of the main bubble you tapped, staggered.
+     Closing: the subs shrink back into it first, then the rest slides up. */
+  const gKey = b => (b.closest('.ds-gsubs') ? 's:' : 'm:') + (b.dataset.g || b.textContent);
+  function paintGenresAnimated(from, closing) {
+    const box = DS.root && DS.root.querySelector('.ds-glist');
+    if (!box || matchMedia('(prefers-reduced-motion: reduce)').matches) { paintGenres(); return; }
+    const before = new Map();
+    box.querySelectorAll('.ds-gb').forEach(b => before.set(gKey(b), b.getBoundingClientRect()));
+    const origin = from && [...box.querySelectorAll('.ds-gb')].find(b => !b.closest('.ds-gsubs') && b.dataset.g === from);
+    const o = origin && origin.getBoundingClientRect();
+    const run = () => {
+      paintGenres();
+      const EASE = 'cubic-bezier(.22,1,.36,1)';
+      let n = 0;
+      box.querySelectorAll('.ds-gb').forEach(b => {
+        const r = b.getBoundingClientRect(), was = before.get(gKey(b));
+        if (was) {
+          const dx = was.left - r.left, dy = was.top - r.top;
+          if (Math.abs(dx) > .5 || Math.abs(dy) > .5) b.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 380, easing: EASE });
+        } else if (o) {                                    // a new sub: out of the main bubble
+          const dx = (o.left + o.width / 2) - (r.left + r.width / 2), dy = (o.top + o.height / 2) - (r.top + r.height / 2);
+          b.animate([{ transform: `translate(${dx}px,${dy}px) scale(.3)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
+            { duration: 420, delay: Math.min(n++, 10) * 28, easing: EASE, fill: 'backwards' });
+        }
+      });
+    };
+    if (closing && o) {                                    // tuck the subs back in, then repaint
+      const subs = origin.nextElementSibling && origin.nextElementSibling.classList.contains('ds-gsubs') ? [...origin.nextElementSibling.children] : [];
+      const anims = subs.map((b, i) => {
+        const r = b.getBoundingClientRect(), dx = (o.left + o.width / 2) - (r.left + r.width / 2), dy = (o.top + o.height / 2) - (r.top + r.height / 2);
+        return b.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx}px,${dy}px) scale(.3)`, opacity: 0 }],
+          { duration: 200, delay: (subs.length - 1 - i) * 12, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
+      });
+      if (!anims.length) { run(); return; }
+      Promise.all(anims.map(a => a.finished.catch(() => {}))).then(() => {
+        before.clear(); box.querySelectorAll('.ds-gb').forEach(b => { if (!b.closest('.ds-gsubs')) before.set(gKey(b), b.getBoundingClientRect()); });
+        run();
+      });
+      return;
+    }
+    run();
+  }
   window.sdDoomGenreMain = function (m) {
     DS.gfy = false;
-    if (DS.gopen.has(m)) { DS.gopen.delete(m); DS.gpick.delete(m); }
+    const closing = DS.gopen.has(m);
+    if (closing) { DS.gopen.delete(m); DS.gpick.delete(m); }
     else { DS.gopen.add(m); DS.gpick.add(m); }
-    paintGenres(); haptic();
+    paintGenresAnimated(m, closing); haptic();
   };
   window.sdDoomGenreSub = function (g) {
     DS.gfy = false;

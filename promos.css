@@ -146,6 +146,10 @@
 .ilx-cap span { font: 700 10px/1 var(--font-main); letter-spacing: .3em; opacity: .75; }
 .ilx-cap em { font: 500 11px/1 var(--font-main); font-style: normal; letter-spacing: .08em; opacity: .7; }
 .ilx-tip { position: absolute; z-index: 2; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 28px); text-align: center; color: rgba(255,244,234,.6); font: 600 10.5px/1 var(--font-main); letter-spacing: .12em; pointer-events: none; animation: ilx-tip 6s ease forwards; }
+.ilx-motion { position: absolute; z-index: 3; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 112px); transform: translateX(-50%); max-width: calc(100% - 48px); padding: 11px 18px; border: 1px solid rgba(255,244,234,.35); border-radius: 999px; background: rgba(10,8,12,.55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff4ea; font: 600 12px/1.3 var(--font-main); letter-spacing: .04em; text-align: center; cursor: pointer; animation: ilx-mo .5s ease both; }
+.ilx-motion[hidden] { display: none; }
+.ilx-motion.off { font-weight: 500; opacity: .8; }
+@keyframes ilx-mo { from { opacity: 0; transform: translate(-50%, 8px); } }
 @keyframes ilx-tip { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
 
 /* ── Foo Fighters (12-11): the same burning paper, slower — a gig flyer over the band photo ── */

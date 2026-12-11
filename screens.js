@@ -2233,6 +2233,86 @@ function profListsHtml(P) {
             </div>`;
 }
 
+/* FAVOURITE SONGS + FAVOURITE ARTISTS (csharpdeveloper, Eric 12-11: "on the
+   profile page can we get favorite songs as well as artists below the albums
+   — songs a list of top 5, fav artists horizontal scrolling bubbles").
+   Songs: the songs you hearted (song:: drafts with fav, newest first — your
+   own profile only), then P.favSongs; five, numbered. Artists: P.favArtists,
+   then the artists of your favourite albums and songs; round photos
+   (ARTIST_IMG, else fetched by sdArtistPic after paint) on a sideways rail. */
+function profFavSongsArtistsHtml(P) {
+  const A = window.ARCHIVE || [];
+  const at = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const findAlb = name => A.find(a => a.album === name);
+  const own = !window.PROFILE_GUEST;
+  const songs = [], seenS = {};
+  const addSong = (title, album, artist, image) => {
+    const k = (title + '::' + album).toLowerCase();
+    if (!title || seenS[k] || songs.length >= 5) return;
+    const a = findAlb(album);
+    seenS[k] = 1;
+    songs.push({ title, album, artist: artist || (a && a.artist) || '', image: (a && a.image) || image || '' });
+  };
+  if (own && typeof logDrafts === 'function') {
+    const all = logDrafts();
+    Object.keys(all).filter(k => k.indexOf('song::') === 0 && all[k].fav)
+      .sort((x, y) => (all[y].updated || 0) - (all[x].updated || 0))
+      .forEach(k => { const [, t, al] = k.split('::'); const d = all[k], sn = d.snap || {}; addSong(t, al, sn.artist || d.subtitle, sn.image || d.image); });
+  }
+  (P.favSongs || []).forEach(x => x && addSong(x.title, x.album, x.artist));
+
+  const artists = [], seenA = {};
+  const addArtist = n => { const k = String(n || '').toLowerCase(); if (!n || seenA[k] || artists.length >= 14) return; seenA[k] = 1; artists.push(n); };
+  (P.favArtists || []).forEach(addArtist);
+  try { (profPicksLists(P).albums || []).forEach(r => addArtist(r.artist)); } catch (e) {}
+  songs.forEach(x => addArtist(x.artist));
+
+  const img = n => (window.ARTIST_IMG && ARTIST_IMG[n]) || '';
+  const songRows = songs.map((x, i) => `
+                <button class="prof-song prof-topsong" data-alb="${at(x.album)}" data-artist="${at(x.artist)}" onclick="profPickOpen(this)">
+                  <span class="prof-topsong-n">${i + 1}</span>
+                  <span class="prof-song-art" style="background-image:url('${at(x.image)}')"></span>
+                  <span class="prof-song-meta">
+                    <span class="prof-song-title">${at(x.title)}</span>
+                    <span class="prof-song-sub">${at(x.artist)}${x.album ? ' · ' + at(x.album) : ''}</span>
+                  </span>
+                </button>`).join('');
+  const bubs = artists.map(n => {
+    const u = img(n);
+    return `
+                <button class="prof-artbub" type="button" data-artist="${at(n)}"${u ? '' : ' data-need="1"'} onclick="event.stopPropagation(); window.openArtistPageFor && openArtistPageFor(this.dataset.artist)">
+                  <span class="prof-artbub-img"${u ? ` style="background-image:url('${at(u)}')"` : ''}>${u ? '' : at(n.charAt(0).toUpperCase())}</span>
+                  <span class="prof-artbub-name">${at(n)}</span>
+                </button>`;
+  }).join('');
+  if (artists.length) setTimeout(profArtBubHydrate, 0);
+  return `
+            <div class="prof-sec prof-topsongs">
+              <div class="prof-sec-hd"><span>Favourite songs</span></div>
+              <div class="prof-songs">${songRows || '<div class="prof-pins-empty">No favourite songs yet — tap the heart on a song.</div>'}
+              </div>
+            </div>
+            <div class="prof-sec prof-favartists">
+              <div class="prof-sec-hd"><span>Favourite artists</span></div>
+              ${bubs ? `<div class="prof-artrail">${bubs}
+              </div>` : '<div class="prof-pins-empty">No favourite artists yet.</div>'}
+            </div>`;
+}
+function profArtBubHydrate() {
+  if (typeof sdArtistPic !== 'function') return;
+  document.querySelectorAll('.prof-artbub[data-need]').forEach(b => {
+    b.removeAttribute('data-need');
+    const n = b.dataset.artist;
+    sdArtistPic({ artist: n }).then(u => {
+      if (!u) return;
+      const el = b.querySelector('.prof-artbub-img');
+      const im = new Image();
+      im.onload = () => { el.textContent = ''; el.style.backgroundImage = `url('${u}')`; el.classList.add('ok'); };
+      im.src = u;
+    });
+  });
+}
+
 function profFavsHtml(P) {
   const findAlb = name => (window.ARCHIVE || []).find(a => a.album === name);
   const esc = s2 => String(s2).replace(/'/g, '\'');
@@ -2374,6 +2454,9 @@ function profileHtml(light) {
                  arc (profFavsHtml; profFavBoot lays it out from applyProfColors).
                  No backticks here: template. -->
             ${profFavsHtml(P)}
+
+            <!-- Favourite songs (top 5) + favourite artists (bubbles), 12-11. No backticks here: template. -->
+            ${profFavSongsArtistsHtml(P)}
 
             ${profPinsHtml(P)}
 

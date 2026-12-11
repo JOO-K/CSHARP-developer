@@ -768,10 +768,14 @@ void main(){
      The first tap also asks for the GYROSCOPE (iOS only lets a page ask from
      inside a tap). */
   const GYRO = { x: 0, y: 0, tx: 0, ty: 0, a: null, b: null, g: null, asked: false, on: false };
+  /* askGyro → a promise: 'on' | 'denied' | 'none'. 12-11: no longer a one-shot
+     (a refused / failed ask used to block every later one), and the Illenium
+     room offers its own button when motion isn't live yet (a fresh tap). */
+  let gyroListening = false;
   function askGyro() {
-    if (GYRO.asked) return; GYRO.asked = true;
     const listen = () => {
       GYRO.on = true;
+      if (gyroListening) return; gyroListening = true;
       addEventListener('deviceorientation', e => {
         if (e.gamma == null) return;
         GYRO.a = e.alpha; GYRO.b = e.beta; GYRO.g = e.gamma;
@@ -779,42 +783,88 @@ void main(){
         GYRO.ty = Math.max(-1, Math.min(1, ((e.beta || 45) - 45) / 28));
       });
     };
+    if (GYRO.on) return Promise.resolve('on');
+    GYRO.asked = true;
     try {
       const D = window.DeviceOrientationEvent;
-      if (D && typeof D.requestPermission === 'function') D.requestPermission().then(s => { if (s === 'granted') listen(); }).catch(() => {});
-      else if (D) listen();
+      if (D && typeof D.requestPermission === 'function') return D.requestPermission().then(st => { if (st === 'granted') { listen(); return 'on'; } return 'denied'; }).catch(() => 'denied');
+      if (D) { listen(); return Promise.resolve('on'); }
     } catch (e) {}
+    return Promise.resolve('none');
   }
   window.SDGyro = GYRO; window.SDAskGyro = askGyro;
+  /* 12-11 round 2 (Eric: "is there a more realistic fire effect LOL"): real
+     FLAMES now, not just a glowing line — tongues licking UP from the burning
+     front (the front sampled at several heights below each pixel, broken up by
+     turbulence that scrolls upward), coloured by a blackbody ramp (deep red →
+     orange → yellow-white at the roots), a soft smoke above them, the paper
+     curling brown ahead of it and a glowing char edge. */
   const BURN_FS = `precision highp float;
 uniform sampler2D P;uniform vec2 R;uniform float DPR;uniform float T;uniform vec4 IG[6];uniform vec3 BS;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
 float fbm(vec2 p){return .5*vn(p)+.25*vn(p*2.07+1.7)+.125*vn(p*4.13+3.1)+.0625*vn(p*8.3+5.3);}
-void main(){
-  vec2 px=vec2(gl_FragCoord.x,R.y*DPR-gl_FragCoord.y)/DPR;
+float front(vec2 p){
   float d=1e5;
   for(int i=0;i<6;i++){
     vec4 g=IG[i];
-    if(g.w>.5){float age=max(0.,T-g.z);float r=BS.x*(1.-exp(-age/BS.y))+age*BS.z;d=min(d,length(px-g.xy)-r);}
+    if(g.w>.5){float age=max(0.,T-g.z);float r=BS.x*(1.-exp(-age/BS.y))+age*BS.z;d=min(d,length(p-g.xy)-r);}
   }
-  d+=fbm(px*.021)*58.-29.+(vn(px*.12+vec2(0.,-T*1.3))-.5)*7.;   // a ragged, creeping front
-  vec3 paper=texture2D(P,px/R).rgb;
-  float fl=.75+.5*vn(px*.08+vec2(T*2.3,-T*3.1));                // flicker along the edge
-  if(d<0.){                                                       // burnt through: only a thin glowing fringe
-    float g=smoothstep(-7.,0.,d);
-    vec3 e=mix(vec3(.9,.18,.02),vec3(1.,.62,.16),g)*fl;
-    float a=g*g*.9;
-    gl_FragColor=vec4(e*a,a);return;
+  return d+fbm(p*.021)*58.-29.;
+}
+vec3 fireCol(float t){                                           // blackbody-ish: ember red → orange → yellow → white
+  t=clamp(t,0.,1.);
+  vec3 c=mix(vec3(.35,.03,0.),vec3(1.,.28,.02),smoothstep(0.,.35,t));
+  c=mix(c,vec3(1.,.66,.12),smoothstep(.3,.65,t));
+  return mix(c,vec3(1.,.95,.75),smoothstep(.7,1.,t));
+}
+void main(){
+  vec2 px=vec2(gl_FragCoord.x,R.y*DPR-gl_FragCoord.y)/DPR;
+  float d=front(px)+(vn(px*.12+vec2(0.,T*1.3))-.5)*6.;
+  vec4 base;
+  if(d<0.){                                                      // burnt through: a glowing fringe, then nothing
+    float g=smoothstep(-9.,0.,d);
+    float fl=.7+.6*vn(px*.09+vec2(T*2.,-T*3.));
+    vec3 e=mix(vec3(.6,.08,0.),vec3(1.,.5,.1),g)*fl;
+    float a=g*g*.85;
+    base=vec4(e*a,a);
+  } else {
+    vec3 col=texture2D(P,px/R).rgb;
+    float sc=1.-smoothstep(6.,64.,d);                           // the paper browns ahead of the fire
+    col*=mix(vec3(1.),vec3(.58,.38,.2),sc*.85);
+    col+=vec3(.16,.07,.02)*sc*sc;                               // (shows on black stock too)
+    float ch=1.-smoothstep(1.,12.,d);                            // char
+    col=mix(col,vec3(.05,.035,.025),ch);
+    float glow=exp(-d/3.)*1.1;                                   // the ember line
+    col+=vec3(1.,.42,.08)*glow+vec3(1.,.85,.5)*exp(-d/1.2)*.5;
+    base=vec4(col,1.);
   }
-  vec3 col=paper;
-  float sc=1.-smoothstep(8.,58.,d);                              // scorch ahead of the front
-  col*=mix(vec3(1.),vec3(.62,.42,.24),sc*.9);
-  float ch=1.-smoothstep(1.5,10.,d);                             // char
-  col=mix(col,vec3(.07,.045,.03),ch);
-  float glow=exp(-d/2.6)*1.25*fl;                                // the ember line
-  col+=vec3(1.,.5,.12)*glow+vec3(1.,.85,.5)*exp(-d/1.1)*.6*fl;
-  gl_FragColor=vec4(col,1.);
+  // FLAMES: is the burning front somewhere just below this pixel?
+  float tb=T*2.6;
+  vec2 wq=vec2(fbm(vec2(px.x*.03,px.y*.02+tb))-.5,0.)*34.;        // sway
+  float f=0.,sm=0.;
+  for(int k=0;k<6;k++){
+    float hh=float(k)*11.;
+    float dq=front(px+wq*(hh/55.)+vec2(0.,hh));
+    float band=exp(-abs(dq+5.)/9.);                              // the live edge (just inside the burn)
+    f=max(f,band*(1.-hh/70.));
+  }
+  for(int k=0;k<2;k++){                                          // smoke, higher up
+    float hh=80.+float(k)*36.;
+    float dq=front(px+wq*1.6+vec2(0.,hh));
+    sm=max(sm,exp(-abs(dq+5.)/16.)*(1.-float(k)*.35));
+  }
+  float tu=fbm(vec2(px.x*.045,px.y*.032+tb*1.25));                // turbulence rising
+  float tu2=vn(vec2(px.x*.11,px.y*.08+tb*2.));
+  float fl=f*(.35+tu*1.15)*(.7+.5*tu2);
+  float fa=smoothstep(.22,.75,fl);
+  vec3 fc=fireCol(fl*1.15)*1.25;
+  float sa=smoothstep(.15,.8,sm*(.3+fbm(vec2(px.x*.02,px.y*.015+T*.6))))*.32*(1.-fa);
+  vec4 o=base;
+  o=vec4(vec3(.06,.05,.045)*sa,sa)+o*(1.-sa);                    // smoke over
+  o=vec4(fc*fa,fa)+o*(1.-fa*.85);                                // flames add light over everything
+  o.a=min(1.,o.a);
+  gl_FragColor=o;
 }`;
   let SPARK = null;
   function sparkSprite() {
@@ -848,12 +898,13 @@ void main(){
         painted(cfg.id, W, H, cfg.paint).then(tex => {
           if (!m.alive) return;
           const hint = pr.querySelector('.pm-hint'); if (hint && tex._meta.hintY) hint.style.top = tex._meta.hintY.toFixed(1) + 'px';
-          burn.width = Math.round(W * dpr); burn.height = Math.round(H * dpr);
+          const bd = Math.min(dpr, 1.25);                         // flames are soft: a lower-res burn keeps old phones smooth
+          burn.width = Math.round(W * bd); burn.height = Math.round(H * bd);
           q = glQuad(burn, BURN_FS, { alpha: true, premultipliedAlpha: true });
           if (!q) { const g2 = burn.getContext('2d'); if (g2) g2.drawImage(tex, 0, 0, burn.width, burn.height); return; }
           q.tex(0, tex); q.gl.uniform1i(q.U.P, 0);
           q.gl.viewport(0, 0, burn.width, burn.height);
-          q.gl.uniform2f(q.U.R, W, H); q.gl.uniform1f(q.U.DPR, dpr); q.gl.uniform3f(q.U.BS, A, TAU, L);
+          q.gl.uniform2f(q.U.R, W, H); q.gl.uniform1f(q.U.DPR, bd); q.gl.uniform3f(q.U.BS, A, TAU, L);
           drawBurn(performance.now());
           m.stops.push(() => killGL(q.gl));
           pr.classList.add('pm-ready');
@@ -885,7 +936,7 @@ void main(){
               }
             }
             const corners = [[0, 0], [W, 0], [0, H], [W, H], [W / 2, H / 2]];
-            if (corners.every(([cx, cy]) => burntAt(cx, cy, T - 0.25))) { done = true; pr.classList.add('bp-done'); }
+            if (corners.every(([cx, cy]) => burntAt(cx, cy, T - 1.4))) { done = true; pr.classList.add('bp-done'); }
           }
           sg.clearRect(0, 0, W, H);
           if (parts.length) {
@@ -946,13 +997,14 @@ void main(){
   };
   // ENTER EXPERIENCE: the room lives in promo-room.js (three.js from a CDN), loaded on first use
   function openRoom(pr) {
-    askGyro(); buzz(14);                                       // still inside the tap
+    const asked = askGyro(); buzz(14);                         // still inside the tap
     const root = pr.closest('.ds-root') || document.body;
     const ov = document.createElement('div'); ov.className = 'ilx';
     ov.innerHTML = `<div class="ilx-load"><i></i><span>ENTERING</span></div>
       <button type="button" class="ilx-x" aria-label="Close">✕</button>
       <div class="ilx-cap"><b>ILLENIUM</b><span>SKYFIRE · THE EXPERIENCE</span><em class="ilx-tr"></em></div>
-      <div class="ilx-tip">tilt your phone to look inside · drag works too</div>`;
+      <div class="ilx-tip">tilt your phone to look inside · drag works too</div>
+      <button type="button" class="ilx-motion" hidden>Tap to look around with motion</button>`;
     root.appendChild(ov);
     requestAnimationFrame(() => ov.classList.add('on'));
     // the music: his real preview, through an analyser so the room can pulse with it (started inside the tap)
@@ -975,6 +1027,20 @@ void main(){
       ov.classList.remove('on'); setTimeout(() => ov.remove(), 400);
     };
     ov.querySelector('.ilx-x').addEventListener('click', e => { e.stopPropagation(); close(); });
+    // MOTION (Eric 12-11: "it's not asking for gyro after entering"): if the ask
+    // from ENTER didn't get motion going (iOS refused it, or no readings come),
+    // a button in the room asks again from its own tap.
+    const mb = ov.querySelector('.ilx-motion');
+    const motionLive = () => GYRO.on && GYRO.b != null;
+    const offerMotion = () => { if (!closed && !motionLive() && window.DeviceOrientationEvent) mb.hidden = false; };
+    asked.then(r => { if (r !== 'on') offerMotion(); else setTimeout(offerMotion, 1500); });
+    mb.addEventListener('click', e => {
+      e.stopPropagation(); buzz(10);
+      askGyro().then(r => {
+        if (r === 'on') { mb.hidden = true; setTimeout(offerMotion, 1500); }
+        else { mb.textContent = 'Motion is off · allow Motion & Orientation for this site in Settings'; mb.classList.add('off'); }
+      });
+    });
     import('./promo-room.js?v=5').then(mod => {
       if (closed) return;
       // the LED wall's slideshow: his Deezer photo + album covers (a clip of his footage replaces it if one's in images/mk/illenium.mp4)
