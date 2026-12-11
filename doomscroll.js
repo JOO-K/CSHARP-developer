@@ -1431,47 +1431,72 @@
      neighbour's colours are worked out once per promo, not per frame.
      The disc is laid out at a third of its full size (memory: a full-size
      layer on a 3× phone is ~70 MB) and scaled from the CD's size up to 3×. */
-  const smooth01 = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-  let veilRaf = 0, VG = null;   // VG: the geometry for the promo being swiped to
+  /* ROUND 3 (12-10, Eric: still not smooth on an older phone — "as smooth as
+     possible"). Scrubbing the circle with the finger meant JS on every scroll
+     frame, and on iOS scroll events lag the finger, so it can never be
+     butter. Now it's TRIGGERED, like a native app: the swipe is a plain swipe
+     (the promo card comes in wearing the album's colours, the CD rides on top),
+     and once the swipe is past halfway the circle PLAYS by itself, as a CSS
+     transition on transform/opacity only. Those run on the compositor thread,
+     so they stay smooth even while JS or the scroll is busy. Swipe back
+     before it lands and it plays closed again. Once landed, the veil hands
+     over to the card (.is-on) and the beige page just scrolls away like any
+     page when you leave; the CD fades back in on the album. */
+  let veilRaf = 0, VG = null;   // VG: the state for the promo being swiped to
   function promoVeil() { if (!veilRaf) veilRaf = requestAnimationFrame(veilFrame); }
+  function veilReset(veil) {
+    if (VG) { clearTimeout(VG.tm); if (VG.pr) VG.pr.classList.remove('is-on'); }
+    VG = null;
+    veil.classList.remove('open'); veil.hidden = true;
+    DS.root.classList.remove('ds-veil-open');
+  }
   function veilFrame() {
     veilRaf = 0;
     const root = DS.root, sc = DS.scroller;
     const veil = root && root.querySelector('.ds-veil'), fx = root && root.querySelector('.ds-fixcd');
     if (!veil || !fx || !sc) return;
-    // reads first
     const H = sc.clientHeight || 1, st = sc.scrollTop;
     let pr = null, d = 2;
     sc.querySelectorAll('.ds-promo').forEach(p => { const dd = (p.offsetTop - st) / H; if (Math.abs(dd) < Math.abs(d)) { d = dd; pr = p; } });
     const k = pr ? Math.max(0, 1 - Math.abs(d)) : 0;
-    if (!pr || k <= 0.001) {
-      if (!veil.hidden) { veil.hidden = true; fx.style.opacity = ''; fx.style.scale = ''; }
-      if (VG && VG.pr) VG.pr.classList.remove('is-on');
-      VG = null; return;
-    }
-    const cw = parseFloat(fx.style.width) || 0, cx = (parseFloat(fx.style.left) || 0) + cw / 2, cy = (parseFloat(fx.style.top) || 0) + cw / 2;
-    const nb = d > 0 ? pr.previousElementSibling : pr.nextElementSibling;
-    // then writes: (re)build the geometry only when the promo, its neighbour or the CD's spot changed
-    if (!VG || VG.pr !== pr || VG.nb !== nb || VG.cx !== cx || VG.cy !== cy || VG.cw !== cw) {
+    if (!pr || k <= 0.001 || (VG && VG.pr !== pr)) { if (VG || !veil.hidden) veilReset(veil); if (!pr || k <= 0.001) return; }
+    if (!VG) {
+      // set up once per promo: colours, the disc's spot and its two scales
+      const nb = d > 0 ? pr.previousElementSibling : pr.nextElementSibling;
+      if (nb && nb.classList.contains('ds-card')) ['--ds-base', '--ds-accent'].forEach(v => { const x = nb.style.getPropertyValue(v); if (x) pr.style.setProperty(v, x); });
+      const cw = parseFloat(fx.style.width) || 0, cx = (parseFloat(fx.style.left) || 0) + cw / 2, cy = (parseFloat(fx.style.top) || 0) + cw / 2;
       const W = root.clientWidth, Hr = root.clientHeight;
       const r1 = Math.hypot(Math.max(cx, W - cx), Math.max(cy, Hr - cy)) + 2, D = Math.ceil(r1 * 2 / 3);
-      VG = { pr, nb, cx, cy, cw, s0: (cw / 2) / (D / 2), s1: r1 / (D / 2) };
-      if (nb && nb.classList.contains('ds-card')) ['--ds-base', '--ds-accent'].forEach(v => { const x = nb.style.getPropertyValue(v); if (x) pr.style.setProperty(v, x); });
       if (veil.dataset.promo !== pr.dataset.promo) { veil.dataset.promo = pr.dataset.promo; veil.className = 'ds-veil pm-' + pr.dataset.promo; veil.querySelector('.ds-veil-face').innerHTML = pr.innerHTML; }
       const disc = veil.querySelector('.ds-veil-disc');
       disc.style.width = disc.style.height = D + 'px';
       disc.style.left = (cx - D / 2).toFixed(1) + 'px'; disc.style.top = (cy - D / 2).toFixed(1) + 'px';
-      VG.disc = disc; VG.face = veil.querySelector('.ds-veil-face');
+      disc.style.setProperty('--s0', ((cw / 2) / (D / 2)).toFixed(4));
+      disc.style.setProperty('--s1', (r1 / (D / 2)).toFixed(4));
+      VG = { pr, open: false, done: false, landed: false, tm: 0 };
     }
-    const on = k >= 0.999;
-    pr.classList.toggle('is-on', on);
-    veil.hidden = on;
-    if (on) { fx.style.opacity = '0'; return; }
-    const t = smooth01(0.12, 1, k);
-    VG.disc.style.transform = `translate3d(0,0,0) scale(${(VG.s0 + (VG.s1 - VG.s0) * t).toFixed(4)})`;
-    VG.face.style.opacity = smooth01(0.66, 0.96, k).toFixed(3);
-    fx.style.opacity = (1 - smooth01(0.03, 0.2, k)).toFixed(3);       // the CD melts into the beige disc under it
-    fx.style.scale = (1 + 0.08 * smooth01(0, 0.2, k)).toFixed(3);
+    if (VG.landed) {   // the card has the beige now; only the CD follows the swipe
+      root.classList.toggle('ds-veil-open', k >= 0.5);
+      return;
+    }
+    if (!VG.open && k >= 0.5) {          // past halfway: play it open
+      VG.open = true; VG.done = false;
+      veil.hidden = false;
+      void veil.offsetWidth;             // start from the CD's size
+      veil.classList.add('open'); root.classList.add('ds-veil-open');
+      const g = VG; clearTimeout(g.tm);
+      g.tm = setTimeout(() => { if (VG === g) { g.done = true; promoVeil(); } }, 760);
+    } else if (VG.open && k < 0.35) {    // swiped back before it landed: play it closed
+      VG.open = false; VG.done = false;
+      veil.classList.remove('open'); root.classList.remove('ds-veil-open');
+      const g = VG; clearTimeout(g.tm);
+      g.tm = setTimeout(() => { if (VG === g && !g.open) veil.hidden = true; }, 480);
+    }
+    if (VG.open && VG.done && k >= 0.999) {   // landed and finished: hand over to the card
+      VG.landed = true;
+      pr.classList.add('is-on');
+      veil.hidden = true; veil.classList.remove('open');
+    }
   }
   function promoOn(el) {
     if (!DS.root) return;

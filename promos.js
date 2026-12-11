@@ -18,6 +18,8 @@
   const P = {
     aero: () => `<img class="pm-logo" src="images/mk/aero-logo-ink.png" alt="Aerosmith" draggable="false">`,
   };
+  // preload + decode the logos up front, so the circle never waits on an image (12-10)
+  ['images/mk/aero-logo-ink.png'].forEach(src => { const im = new Image(); im.src = src; if (im.decode) im.decode().catch(() => {}); });
   const pick = () => IDS[Math.floor(Math.random() * IDS.length)];
   const html = id => `<section class="ds-promo pm-${id}" data-promo="${id}">${P[id]()}</section>`;
   window.SDPromo = { ids: IDS, pick, html, observe() {}, focus(el) { el.classList.add('pm-focus'); }, blur() { document.querySelectorAll('.ds-promo.pm-focus').forEach(x => x.classList.remove('pm-focus')); } };

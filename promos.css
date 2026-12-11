@@ -22,9 +22,25 @@
    over the feed, under the CD, clipped to a circle that opens from the disc */
 .ds-veil { position: absolute; z-index: 2; inset: 0; pointer-events: none; overflow: hidden; }
 .ds-veil[hidden] { display: none; }
-/* round 2 (12-10, smoother): a plain disc grown with transform (composited), not a clip-path repaint */
-.ds-veil-disc { position: absolute; left: 0; top: 0; border-radius: 50%; will-change: transform; transform-origin: 50% 50%; }
-.ds-veil-face { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; will-change: opacity; }
+/* round 3 (12-10): TRIGGERED, not scrubbed — past halfway the circle plays by
+   itself as CSS transitions on transform + opacity (compositor thread, so they
+   stay smooth on an older phone). --s0 = the CD's size, --s1 = full screen. */
+.ds-veil-disc {
+  position: absolute; left: 0; top: 0; border-radius: 50%;
+  will-change: transform; transform-origin: 50% 50%; backface-visibility: hidden;
+  transform: translate3d(0,0,0) scale(var(--s0, 0));
+  transition: transform .42s cubic-bezier(.5,0,.75,0);          /* closing: back into the CD */
+}
+.ds-veil.open .ds-veil-disc {
+  transform: translate3d(0,0,0) scale(var(--s1, 1));
+  transition: transform .58s cubic-bezier(.7,0,.2,1) .08s;      /* opening: the CD melts first, then it blooms */
+}
+.ds-veil-face { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; will-change: opacity; transition: opacity .14s ease; }
+.ds-veil.open .ds-veil-face { opacity: 1; transition: opacity .26s ease .44s; }
+/* the CD melts into the beige disc under it (and comes back when you leave) */
+.ds-root .ds-fixcd { transition: opacity .18s ease, scale .22s ease; }
+.ds-root .ds-fixcd.placed { transition: top .35s cubic-bezier(.2,.7,.2,1), left .35s cubic-bezier(.2,.7,.2,1), width .35s, height .35s, opacity .18s ease, scale .22s ease; }
+.ds-root.ds-veil-open .ds-fixcd { opacity: 0; scale: 1.08; }
 
 /* ── Aerosmith: the logo alone on beige ── */
 .pm-aero.is-on, .ds-veil.pm-aero .ds-veil-disc { background: #e9dcc0; }
