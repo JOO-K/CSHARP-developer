@@ -970,9 +970,12 @@ void main(){
       ov.classList.remove('on'); setTimeout(() => ov.remove(), 400);
     };
     ov.querySelector('.ilx-x').addEventListener('click', e => { e.stopPropagation(); close(); });
-    import('./promo-room.js?v=3').then(mod => {
+    import('./promo-room.js?v=4').then(mod => {
       if (closed) return;
-      room = mod.openRoom(ov, { gyro: GYRO, level });
+      // the LED wall's slideshow: his Deezer photo + album covers (a clip of his footage replaces it if one's in images/mk/illenium.mp4)
+      const media = artistPic('illenium').then(a => a ? DZ('artist/' + a.id + '/albums?limit=10').then(r => [a.picture_xl || a.picture_big].concat(((r && r.data) || []).map(x => x.cover_xl || x.cover_big))) : []).then(l => l.filter(Boolean));
+      const pre = pr.querySelector('.il-pre');
+      room = mod.openRoom(ov, { gyro: GYRO, level, media, onPresave: on => { buzz(on ? 14 : 8); if (pre && pre.classList.contains('done') !== on) pre.click(); } });
       ov.classList.add('ready');
     }).catch(err => { console.warn('room', err); ov.querySelector('.ilx-load span').textContent = 'COULD NOT LOAD THE ROOM'; });
   }

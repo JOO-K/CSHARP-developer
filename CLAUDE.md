@@ -182,6 +182,22 @@
 > drops (instanced octahedra) under, glow sprites; colour drifts amber → rose → violet →
 > teal per tier (`palAt`), swells on the kick; a PointLight in its heart + a shadow
 > SpotLight from its base are the room's light. Node: 57 meshes, ~24k tris, 5 lights.
+> ROUND 4 (12-11, Eric: "the light isn't very Illenium … keep it white / grey … the
+> chandelier is so off … walls undulate like a pixel grid with the music … the back wall
+> the LED wall showing Illenium videos … ILLENIUM text in the centre with a pre-save,
+> album and tour dates … a real person, a low-poly PS2 model"): chandelier + clay DJ
+> GONE. Side walls + ceiling = PIXEL GRIDS (`pixelWall`, InstancedMesh tiles, 1280 in
+> all) rippling grey/white out from the screen, pushed out + lit by the kick. Neutral
+> light (white key spot + soft shadows, grey hemi, cool back spill). Back wall = LED
+> screen canvas (dot mask) playing images/mk/illenium.mp4 IF PRESENT (a clip Eric has
+> the rights to; none in the repo) else a Ken-Burns slideshow of his Deezer photo +
+> album covers (`media`, from promos.js openRoom); over it ILLENIUM / SKYFIRE / date /
+> tour dates (MOCK) / a PRE-SAVE tapped by RAYCAST onto the wall (synced to the card's
+> `.il-pre` via onPresave). DJ = images/mk/dj.glb IF PRESENT (any rigged human —
+> Mixamo / Blender / Unity bone names, auto-scaled) else Michelle (hot-linked, demo
+> only); IK + lean as round 2. No free CC0 realistic hoodie model could be fetched from
+> here (Quaternius UBC is CC0 but stylized; hoodie models found were paid) — Eric to
+> drop one in. Node: 23 meshes, ~45k tris, 4 lights; hands land on the decks.
 
 > **MESSAGES / DMs (2026-11-30)** — `dms.js` + `dms.css` (self-contained, load
 > after app.js / doomscroll). The header's feedback bubble is now a paper plane
