@@ -14911,3 +14911,55 @@ svg .sd-dot-s { font-family: 'DM Sans', sans-serif; }
 .prof-artbub-img.ok { animation: prof-artbub-in .35s ease; }
 @keyframes prof-artbub-in { from { opacity: .3; } }
 .prof-artbub-name { width: 100%; font: 600 11.5px/1.2 var(--font-main); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Fav songs: likes + comments on the right (the artist page's Songs columns) — 12-11 */
+.prof-topsong-eng { display: flex; align-items: center; gap: 12px; flex-shrink: 0; color: var(--pf-fg2); }
+.prof-topsong-lk, .prof-topsong-cm { display: inline-flex; align-items: center; gap: 4px; }
+.prof-topsong-eng svg { width: 15px; height: 15px; flex-shrink: 0; }
+.prof-topsong-eng b { font: 500 11.5px/1 var(--font-main); font-variant-numeric: tabular-nums; min-width: 2ch; }
+.prof-topsong-lk.on { color: #ff5c8a; }
+.prof-topsong-lk.on svg { fill: currentColor; }
+
+/* MORE ROOM + HEADERS OUT OF THE WALL (Eric 12-11: "give them slightly more
+   space … add that bubble thing that reaches the sides that we do in the
+   trending page"): fav albums, songs, artists and pinned reviews sit further
+   apart, and each header is a tab flush to the screen's left edge that flares
+   into the wall like a drop (concave fillets above and below, the same
+   radial-gradient cut-out as Trending's .ds-genbtn). -12px = .prof2-scroll's
+   side padding. */
+.prof2-scroll .prof-favs, .prof2-scroll .prof-topsongs, .prof2-scroll .prof-favartists, .prof2-scroll .prof-pins { margin-top: 34px; }
+.prof2-scroll .prof-topsongs .prof-songs, .prof2-scroll .prof-pins > :not(.prof-sec-hd) { margin-top: 2px; }
+.prof-sec-hd.prof-tabhd {
+  --tab: color-mix(in srgb, var(--pf-fg) 11%, transparent); --fil: 13px;
+  display: flex; align-items: center; justify-content: space-between; text-align: left;
+  margin: 0 2px 16px -12px; padding: 0;
+}
+.prof-tabhd > span:first-child {
+  position: relative; display: inline-flex; align-items: center; height: 38px; padding: 0 20px 0 16px;
+  border-radius: 0 999px 999px 0; background: var(--tab); color: var(--pf-fg); font-size: 12px;
+}
+.prof-tabhd > span:first-child::before, .prof-tabhd > span:first-child::after {
+  content: ''; position: absolute; left: 0; width: var(--fil); height: var(--fil); pointer-events: none;
+}
+.prof-tabhd > span:first-child::before { bottom: 100%; background: radial-gradient(circle at 100% 0, transparent calc(var(--fil) - .5px), var(--tab) var(--fil)); }
+.prof-tabhd > span:first-child::after { top: 100%; background: radial-gradient(circle at 100% 100%, transparent calc(var(--fil) - .5px), var(--tab) var(--fil)); }
+
+/* EDIT PROFILE · COLOURS (12-11): presets, Background + Text, readability line */
+.pfe-colours { display: flex; flex-direction: column; gap: 12px; align-items: stretch; min-width: 0; }
+.pfe-presets { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 4px; margin: 0 -2px; }
+.pfe-presets::-webkit-scrollbar { display: none; }
+.pfe-preset { flex: 0 0 auto; width: 62px; height: 62px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--pf-fg) 18%, transparent); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; font-family: var(--font-main); transition: transform .15s, box-shadow .2s; }
+.pfe-preset b { font: 700 18px/1 var(--font-main); }
+.pfe-preset span { font: 600 9.5px/1 var(--font-main); letter-spacing: .02em; opacity: .85; }
+.pfe-preset:active { transform: scale(.94); }
+.pfe-preset.on { box-shadow: 0 0 0 2px var(--sd-bg, #111), 0 0 0 4px var(--pf-fg); }
+.pfe-pick2 { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.pfe-pick { display: inline-flex; align-items: center; gap: 8px; font: 500 13px/1 var(--font-main); color: var(--pf-fg); cursor: pointer; }
+.pfe-skin-reset { width: auto !important; padding: 0 10px !important; margin-left: auto; font: 500 12px/1 var(--font-main) !important; height: 30px; border-radius: 999px; }
+.pfe-contrast { display: flex; align-items: center; gap: 10px; font: 600 12.5px/1 var(--font-main); color: var(--pf-fg); }
+.pfe-contrast-sw { width: 34px; height: 26px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; font: 700 13px/1 var(--font-main); box-shadow: 0 0 0 1px color-mix(in srgb, var(--pf-fg) 20%, transparent); }
+.pfe-contrast-t::before { content: '●'; margin-right: 6px; color: #4ec97a; }
+.pfe-contrast[data-lvl="meh"] .pfe-contrast-t::before { color: #e8a83c; }
+.pfe-contrast[data-lvl="bad"] .pfe-contrast-t::before { color: #ff5c5c; }
+.pfe-contrast-fix { margin-left: auto; height: 28px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--pf-fg); color: var(--sd-bg, #111); font: 700 12px/1 var(--font-main); cursor: pointer; }
+.pfe-contrast-fix[hidden] { display: none; }

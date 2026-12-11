@@ -2072,7 +2072,7 @@ function profPinsHtml(P) {
     .map(e => profReviewCardHtml(P, e)).join('');
   return `
             <div class="prof-sec prof-pins">
-              <div class="prof-sec-hd">Pinned reviews</div>
+              <div class="prof-sec-hd prof-tabhd"><span>Pinned reviews</span></div>
               ${rows || `<div class="prof-pins-empty">Pin up to ${PROF_PIN_MAX} of your reviews from Edit profile.</div>`}
             </div>`;
 }
@@ -2268,6 +2268,26 @@ function profFavSongsArtistsHtml(P) {
   songs.forEach(x => addArtist(x.artist));
 
   const img = n => (window.ARTIST_IMG && ARTIST_IMG[n]) || '';
+  /* LIKES + COMMENTS (Eric 12-11: "show likes and comments similar to another
+     page") — the artist page's Songs row: a heart (yours lit, with the song's
+     like count, seeded so it reads the same every time) and the comment bubble
+     with the thread's count (songCmtKey / cmtCount, same numbers as the album
+     page's tracklist). */
+  const heartSvg = typeof RVP_HEART !== 'undefined' ? RVP_HEART : '♥';
+  const cmtSvg = typeof CMT_SVG !== 'undefined' ? CMT_SVG : '';
+  const fmt = n => (typeof window.fmtRc === 'function' ? window.fmtRc(n) : String(n));
+  const likesOf = x => { const r = typeof seedRand === 'function' ? seedRand('songlike::' + x.title + '::' + x.album) : Math.random; return 40 + Math.floor(r() * r() * 4800); };
+  const engage = x => {
+    const fav = typeof songIsFav === 'function' && songIsFav({ album: x.album }, x.title);
+    const ck = typeof songCmtKey === 'function' ? songCmtKey(x.title, x.album) : '';
+    const ct = typeof songCmtTotal === 'function' ? songCmtTotal(x.title, x.album) : 0;
+    const cn = typeof cmtCount === 'function' ? cmtCount(ck, ct) : ct;
+    const likes = likesOf(x) + (fav ? 1 : 0);
+    return `<span class="prof-topsong-eng">
+                    <span class="prof-topsong-lk${fav ? ' on' : ''}">${heartSvg}<b>${fmt(likes)}</b></span>
+                    <span class="prof-topsong-cm">${cmtSvg}<b class="v3-song-cmt-n" data-k="${at(ck)}" data-n="${ct}">${cn || 0}</b></span>
+                  </span>`;
+  };
   const songRows = songs.map((x, i) => `
                 <button class="prof-song prof-topsong" data-alb="${at(x.album)}" data-artist="${at(x.artist)}" onclick="profPickOpen(this)">
                   <span class="prof-topsong-n">${i + 1}</span>
@@ -2276,6 +2296,7 @@ function profFavSongsArtistsHtml(P) {
                     <span class="prof-song-title">${at(x.title)}</span>
                     <span class="prof-song-sub">${at(x.artist)}${x.album ? ' · ' + at(x.album) : ''}</span>
                   </span>
+                  ${engage(x)}
                 </button>`).join('');
   const bubs = artists.map(n => {
     const u = img(n);
@@ -2288,12 +2309,12 @@ function profFavSongsArtistsHtml(P) {
   if (artists.length) setTimeout(profArtBubHydrate, 0);
   return `
             <div class="prof-sec prof-topsongs">
-              <div class="prof-sec-hd"><span>Favourite songs</span></div>
+              <div class="prof-sec-hd prof-tabhd"><span>Favourite songs</span></div>
               <div class="prof-songs">${songRows || '<div class="prof-pins-empty">No favourite songs yet — tap the heart on a song.</div>'}
               </div>
             </div>
             <div class="prof-sec prof-favartists">
-              <div class="prof-sec-hd"><span>Favourite artists</span></div>
+              <div class="prof-sec-hd prof-tabhd"><span>Favourite artists</span></div>
               ${bubs ? `<div class="prof-artrail">${bubs}
               </div>` : '<div class="prof-pins-empty">No favourite artists yet.</div>'}
             </div>`;
@@ -2345,7 +2366,7 @@ function profFavsHtml(P) {
      rail's scroll position. */
   return `
             <div class="prof-sec prof-favs">
-              <div class="prof-sec-hd prof-sec-hd--row"><span>Favourite albums</span>${typeof shareBtnHtml === 'function' ? shareBtnHtml('favs', '') : ''}</div>
+              <div class="prof-sec-hd prof-sec-hd--row prof-tabhd"><span>Favourite albums</span>${typeof shareBtnHtml === 'function' ? shareBtnHtml('favs', '') : ''}</div>
               <!-- THE RAIL LOOPS. The same five discs are emitted PROF_FAV_LOOPS
                    times over, and profFavLoop teleports the scroll back to the
                    middle copy by exactly one set width once it settles. The jump
@@ -2647,8 +2668,24 @@ function profileEditHtml(light) {
                 </div>
               </div>
 
+              <!-- COLOURS, MADE EASY (12-11): presets (background + text pairs that read),
+                   then Background and Text pickers, and a readability line with Fix.
+                   The card colour stays below for whoever wants it. No backticks here: template. -->
+              <div class="pfe-row pfe-row--tall">
+                <span class="pfe-lbl">Colours</span>
+                <div class="pfe-field pfe-colours">
+                  <div class="pfe-presets">${(window.PROF_PRESETS || []).map(([nm, b, t], i) => `
+                    <button type="button" class="pfe-preset" data-i="${i}" title="${nm}" onclick="profSkinPreset(${i})" style="background:${b};color:${t}"><b>Aa</b><span>${nm}</span></button>`).join('')}
+                  </div>
+                  <div class="pfe-pick2">
+                    <label class="pfe-pick"><input class="pfe-color" type="color" value="${at((D.skin && D.skin.bg) || '#111116')}" oninput="profSkinSet('bg', this.value)"><span>Background</span></label>
+                    <label class="pfe-pick"><input class="pfe-color" type="color" value="${at((D.skin && D.skin.ink) || '#ece8df')}" oninput="profSkinSet('ink', this.value)"><span>Text</span></label>
+                    <button type="button" class="pfe-skin-x pfe-skin-reset" title="Back to the theme colours" onclick="profSkinClear('bg')">Reset</button>
+                  </div>
+                  <div class="pfe-contrast" data-lvl="ok"><span class="pfe-contrast-sw">Aa</span><span class="pfe-contrast-t">Easy to read</span><button type="button" class="pfe-contrast-fix" onclick="profSkinFix()" hidden>Fix</button></div>
+                </div>
+              </div>
               ${skinRow('card', 'Card colour', '#3a3b45')}
-              ${skinRow('bg', 'Background', '#111116')}
 
               <!-- Tags, where Occupation used to be. Not typed: you wear what
                    you own, so the row is a button onto the tag sheet. -->
@@ -2663,7 +2700,7 @@ function profileEditHtml(light) {
             <!-- Everything below is chosen, not typed: each slot opens the same
                  category-aware popup (openProfEditor in app.js). -->
             <div class="prof-sec">
-              <div class="prof-sec-hd">Pinned reviews</div>
+              <div class="prof-sec-hd prof-tabhd"><span>Pinned reviews</span></div>
               <div class="prof-pls">${pinsHtml}</div>
             </div>
 

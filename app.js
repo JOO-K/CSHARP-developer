@@ -246,6 +246,7 @@ function renderViewer() {
   // renderSingle/renderMulti rebuild the screens from scratch, so the active
   // persona's class has to be stamped back on before anything paints.
   if (typeof applyPersonaClass === 'function') applyPersonaClass();
+  if (document.querySelector('.pfe-contrast') && typeof profSkinReadout === 'function') profSkinReadout();   // edit profile's readability line + preset ticks
   requestAnimationFrame(paintAfterRender);
 }
 
@@ -7272,12 +7273,16 @@ window.profSkinCss = function (P) {
     out.push('--pf-edge:' + sdCssA(sdInk(c), 0.32));
   }
   const bg = S.bg && sdRgb(S.bg);
+  const own = S.ink && sdRgb(S.ink);             // 12-11: the TEXT colour can be picked too (else black/white by the background)
+  if (!bg && own) {
+    out.push('--pf-fg:' + sdCss(own)); out.push('--pf-fg2:' + sdCssA(own, 0.6)); out.push('--pf-border:' + sdCssA(own, 0.14));
+  }
   if (bg) {
     const c = sdMix(bg, S.bgL);
-    const ink = sdInk(c);
+    const ink = own || sdInk(c);
     out.push('--sd-bg:' + sdCss(c));
     out.push('--pf-fg:' + sdCss(ink));
-    out.push('--pf-fg2:' + sdCssA(ink, 0.55));
+    out.push('--pf-fg2:' + sdCssA(ink, own ? 0.6 : 0.55));
     out.push('--pf-border:' + sdCssA(ink, 0.14));
     // ⚠ The username pill IS the screen background — that is what seats it in
     // the banner. Its ink has to follow the page, not the card.
@@ -7299,13 +7304,62 @@ window.profSkinSet = function (key, value) {
   D.skin[key] = (key === 'cardL' || key === 'bgL') ? Number(value) : value;
   profSkinApply();
 };
+/* PROFILE COLOURS, MADE EASY (Eric 12-11: "allow people to change profile
+   colour again in edit profile but make it real easy — bg colour, text colour
+   and presets so you can read it"). A preset is a background + text pair
+   picked to read well; the two pickers fine-tune; a contrast check under them
+   says when the text is getting hard to read and Fix puts it back to black or
+   white, whichever reads on that background. */
+const PROF_PRESETS = [
+  ['Midnight', '#111116', '#ece8df'], ['Paper', '#f4efe6', '#1a1208'], ['Forest', '#14261d', '#e3f0d8'],
+  ['Wine', '#2a0e14', '#f6dde2'], ['Ocean', '#0e2233', '#ddeeff'], ['Sunset', '#f6c9a8', '#3a1606'],
+  ['Lilac', '#e6ddf7', '#2b1846'], ['Mono', '#000000', '#ffffff'], ['Mustard', '#e8b931', '#1e1600'], ['Mint', '#d6f2e4', '#0f3324'],
+];
+window.PROF_PRESETS = PROF_PRESETS;
+function sdRelLum(c) { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); }
+function sdContrast(a, b) { const x = sdRelLum(a), y = sdRelLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+const sdHex = c => '#' + [c.r, c.g, c.b].map(v => v.toString(16).padStart(2, '0')).join('');
+window.profSkinPreset = function (i) {
+  const p = PROF_PRESETS[i]; if (!p) return;
+  const D = pfeditDraft();
+  const card = D.skin && D.skin.card, cardL = D.skin && D.skin.cardL;
+  D.skin = { bg: p[1], ink: p[2] };
+  if (card) { D.skin.card = card; if (cardL) D.skin.cardL = cardL; }
+  renderViewer();
+};
+window.profSkinFix = function () {
+  const D = pfeditDraft(); if (!D.skin) return;
+  const bg = sdRgb(D.skin.bg) || { r: 17, g: 17, b: 22 };
+  D.skin.ink = sdHex(sdInk(sdMix(bg, D.skin.bgL)));
+  renderViewer();
+};
+/* The readability line under the pickers (painted by profSkinApply on every drag). */
+function profSkinReadout() {
+  const D = pfeditDraft(), S = D.skin || {};
+  const bg = sdMix(sdRgb(S.bg) || { r: 17, g: 17, b: 22 }, S.bgL);
+  const ink = sdRgb(S.ink) || sdInk(bg);
+  const r = sdContrast(bg, ink);
+  const ok = r >= 4.5, meh = r >= 3;
+  document.querySelectorAll('.pfe-contrast').forEach(el => {
+    el.dataset.lvl = ok ? 'ok' : meh ? 'meh' : 'bad';
+    el.querySelector('.pfe-contrast-t').textContent = ok ? 'Easy to read' : meh ? 'A bit hard to read' : 'Hard to read';
+    el.querySelector('.pfe-contrast-fix').hidden = ok;
+    const sw = el.querySelector('.pfe-contrast-sw'); if (sw) { sw.style.background = sdCss(bg); sw.style.color = sdCss(ink); }
+  });
+  document.querySelectorAll('.pfe-preset').forEach(b => {
+    const p = PROF_PRESETS[+b.dataset.i];
+    b.classList.toggle('on', !!p && String(S.bg || '').toLowerCase() === p[1] && String(S.ink || '').toLowerCase() === p[2] && !S.bgL);
+  });
+}
+window.profSkinReadout = profSkinReadout;
 /* Clear one half of the skin back to the theme's own colours. */
 window.profSkinClear = function (which) {
   const D = pfeditDraft();
   if (!D.skin) return;
   delete D.skin[which];
   delete D.skin[which + 'L'];
-  if (!D.skin.card && !D.skin.bg) D.skin = null;
+  if (which === 'bg') delete D.skin.ink;          // reset colours = background AND text
+  if (!D.skin.card && !D.skin.bg && !D.skin.ink) D.skin = null;
   renderViewer();               // safe here: a reset is a click, not a drag
 };
 /* ⚠ `.s-prof2`, NOT `.s-pfedit`. The viewer can have the profile and the edit
@@ -7320,6 +7374,7 @@ window.profSkinClear = function (which) {
 function profSkinApply() {
   const css = profSkinCss(pfeditDraft());
   document.querySelectorAll('.s-prof2').forEach(el => el.setAttribute('style', css));
+  profSkinReadout();
 }
 
 /* Tags you own, for THIS SESSION only.
