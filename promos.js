@@ -10,15 +10,13 @@
      (poster()) and cached;
    · the circle's face (doomscroll.js veil) is that same canvas, so when the
      circle lands and the card takes over, nothing jumps;
-   · the card is a WebGL CLOTH (12-11 round 6, Eric: "more cloth like
-     without lagging … higher fidelity … just do holes"): a 3D verlet sheet
-     held at its edges with a little slack, a soft wind moving it in DEPTH,
-     lit by its own normals (that light/shade is what reads as fabric), with
-     a light perspective. A TAP punches the cloth (a ripple runs out) and
-     tears a HOLE. Holes are not cut out of the mesh — they live in a MASK
-     texture in the cloth's own UV space, drawn as fine ragged polygons with a
-     fibre rim, so their edges are sharp at any mesh size and travel with the
-     cloth as it moves. No sideways rip, no hold (hold is kept for later).
+   · the card is the WEBSITE'S CLOTH SIM (12-11 round 7, Eric: "the cloth
+     isnt dropping … i really like the sim we have on the website"): paper
+     pasted to the wall, gravity, flaps that sag, pieces that drop. A TAP
+     tears a ragged hole and its piece FALLS; the hole's edge is crisp (a
+     mask in the poster's UV space trims duplicated triangles on each side
+     of the ragged line — see CLOTH). No drag-rip, no hold (hold is kept for
+     later).
    · the hint is an animated press icon (DOM, .ae-hint), gone after the
      first tap; no words;
    · UNDER the cloth: the promo art — Aerosmith photo (Deezer), titles and a
@@ -114,37 +112,47 @@
     return hintY * k;
   }
 
-  /* ── THE CLOTH ─────────────────────────────────────────────────────────────
-     A 3D verlet sheet (x, y in screen px, z = depth), pinned round its edge.
-     Links only resist STRETCH (cloth folds, it doesn't push back), with 1.2%
-     slack, so the wind can billow it in depth; a soft pull back to the
-     poster's plane keeps the print where it is. Each frame: wind + tap
-     ripples → 3 constraint passes → per-vertex normals → shade (S) and a mild
-     perspective (screen positions). 12px grid ≈ 2.3k points: cheap enough to
-     run every frame on an older phone; the picture's detail comes from the
-     textures, not the mesh. Holes = the MASK texture (see above). */
+  /* ── THE CLOTH (12-11 round 7) ─────────────────────────────────────────────
+     Eric: "the cloth isnt dropping … i really like the sim we have on the
+     website". So this is the WEBSITE'S sim again (themes.js CLOTH): a 2D
+     verlet sheet PASTED to the wall (every point glued until something
+     peels it), pinned round its edge, gravity, links that SNAP past 1.6×,
+     a peel that spreads to anything being pulled on, flaps that sag and
+     pieces that drop away; the lifted paper darkens; a soft shadow under it.
+     It sleeps when nothing moves, which is why it's light.
+     What's new is the TAP (no drag-rip, no hold): a tap tears a ragged HOLE
+     and the piece that comes out FALLS. To keep the hole's edge crisp at any
+     mesh size, the cut doesn't follow the grid: every triangle the ragged
+     ring crosses is DUPLICATED — one copy stays with the paper, one goes with
+     the falling piece, each with its own copies of the points across the line
+     — and a MASK texture in the poster's own UV space trims each copy to its
+     side of the ragged line (paper outside, piece inside), with a fibre rim.
+     Round the hole the paper peels loose and a couple of short tears run out
+     from it, so flaps hang and swing. */
   function CLOTH(host, cv, tex, onTap) {
     const W = cv.clientWidth, H = cv.clientHeight, dpr = DPR();
     if (!W || !H) return null;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     const gl = cv.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: true });
     if (!gl) { const g = cv.getContext('2d'); if (g) g.drawImage(tex, 0, 0, cv.width, cv.height); return { stop() {} }; }   // no WebGL: a plain poster
-    const VS = 'attribute vec2 p;attribute vec2 uv;attribute float s;uniform vec2 res;uniform vec2 off;varying vec2 v;varying float sh;void main(){vec2 q=(p+off)/res*2.0-1.0;gl_Position=vec4(q.x,-q.y,0,1);v=uv;sh=s;}';
+    const VS = 'attribute vec2 p;attribute vec2 uv;attribute float s;attribute float e;attribute float sd;uniform vec2 res;uniform vec2 off;varying vec2 v;varying float sh;varying float ed;varying float side;void main(){vec2 q=(p+off)/res*2.0-1.0;gl_Position=vec4(q.x,-q.y,0,1);v=uv;sh=s;ed=e;side=sd;}';
     const FS = [
-      'precision mediump float;uniform sampler2D t;uniform sampler2D mk;uniform float shadow;varying vec2 v;varying float sh;',
+      'precision mediump float;uniform sampler2D t;uniform sampler2D mk;uniform float shadow;varying vec2 v;varying float sh;varying float ed;varying float side;',
       'void main(){',
       '  float m=texture2D(mk,v).r;',
-      '  float a=1.0-smoothstep(0.62,0.8,m);',           // the hole (soft-edged, so no jaggies)
+      '  float hole=smoothstep(0.62,0.8,m);',                 // 1 inside a hole's ragged line
+      '  float a=side>0.5?hole:1.0-hole;',                    // paper keeps the outside, a falling piece the inside
       '  if(a<0.004)discard;',
-      '  if(shadow>0.5){gl_FragColor=vec4(0.0,0.0,0.0,0.34*a);return;}',
+      '  if(shadow>0.5){gl_FragColor=vec4(0.0,0.0,0.0,0.32*a);return;}',
       '  vec3 c=texture2D(t,v).rgb;',
-      '  c=mix(c,vec3(0.97,0.945,0.88),smoothstep(0.1,0.42,m)*0.85);',   // torn fibres round it
+      '  float fib=side>0.5?1.0-smoothstep(0.8,0.95,m):smoothstep(0.1,0.42,m);',   // torn fibres along the line, both sides
+      '  c=mix(c,vec3(0.97,0.945,0.88),max(fib,ed)*0.8);',
       '  gl_FragColor=vec4(c*sh*a,a);',
       '}'].join('');
     const shd = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
     const pr = gl.createProgram(); gl.attachShader(pr, shd(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, shd(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); gl.useProgram(pr);
-    const loc = { p: gl.getAttribLocation(pr, 'p'), uv: gl.getAttribLocation(pr, 'uv'), s: gl.getAttribLocation(pr, 's'), res: gl.getUniformLocation(pr, 'res'), off: gl.getUniformLocation(pr, 'off'), shadow: gl.getUniformLocation(pr, 'shadow'), t: gl.getUniformLocation(pr, 't'), mk: gl.getUniformLocation(pr, 'mk') };
-    const bP = gl.createBuffer(), bU = gl.createBuffer(), bS = gl.createBuffer(), bI = gl.createBuffer();
+    const loc = {}; ['p', 'uv', 's', 'e', 'sd'].forEach(k => loc[k] = gl.getAttribLocation(pr, k)); ['res', 'off', 'shadow', 't', 'mk'].forEach(k => loc[k] = gl.getUniformLocation(pr, k));
+    const buf = {}; ['p', 'uv', 's', 'e', 'sd', 'i'].forEach(k => buf[k] = gl.createBuffer());
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.viewport(0, 0, cv.width, cv.height);
     const texParams = () => {
@@ -153,7 +161,6 @@
     };
     const tx = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tx); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tex); texParams();
-    // the hole mask, in the poster's own pixels (×1.25 so a hole's edge stays crisp)
     const MS = 1.25, mc = document.createElement('canvas'); mc.width = Math.round(W * MS); mc.height = Math.round(H * MS);
     const mg = mc.getContext('2d');
     const mx = gl.createTexture();
@@ -162,106 +169,115 @@
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, mx); texParams(); uploadMask();
     gl.uniform1i(loc.t, 0); gl.uniform1i(loc.mk, 1);
 
-    // the mesh
-    const SP = 12, SLACK = 1.012, F = 1100;
-    const C = Math.ceil(W / SP) + 1, Rw = Math.ceil(H / SP) + 1, n = C * Rw;
+    // ── the mesh (website: right + down links; 10px here, it was 18 on desktop) ──
+    const SP = 10, TEAR = 1.6, PEEL = 1.25;   // the website used 1.03; on a phone-tall sheet under gravity that peeled the WHOLE poster (tested: 1 tap at 1.03, 4 taps at 1.1–1.15); 1.25 keeps every peel round its tear
+    const C = Math.ceil(W / SP) + 1, Rw = Math.ceil(H / SP) + 1, n0 = C * Rw;
+    const VCAP = Math.min(65000, n0 + 12000);
+    const P = new Float32Array(VCAP * 2), PP = new Float32Array(VCAP * 2), REST = new Float32Array(VCAP * 2), UV = new Float32Array(VCAP * 2);
+    const S = new Float32Array(VCAP).fill(1), E = new Float32Array(VCAP), SD = new Float32Array(VCAP), pin = new Uint8Array(VCAP), glue = new Uint8Array(VCAP);
+    let nv = 0;
+    function addV(x, y, u, v, side, gl0, px, py) {
+      if (nv >= VCAP) return -1;
+      const k = nv++;
+      P[k * 2] = px != null ? px : x; P[k * 2 + 1] = py != null ? py : y; PP[k * 2] = P[k * 2]; PP[k * 2 + 1] = P[k * 2 + 1];
+      REST[k * 2] = x; REST[k * 2 + 1] = y; UV[k * 2] = u; UV[k * 2 + 1] = v; SD[k] = side; glue[k] = gl0; pin[k] = 0; E[k] = 0; S[k] = 1;
+      return k;
+    }
     const idx = (i, j) => j * C + i;
-    const P = new Float32Array(n * 3), PP = new Float32Array(n * 3), REST = new Float32Array(n * 2), UV = new Float32Array(n * 2), XY = new Float32Array(n * 2), S = new Float32Array(n).fill(1);
-    const pin = new Uint8Array(n);
     for (let j = 0; j < Rw; j++) for (let i = 0; i < C; i++) {
-      const k = idx(i, j), x = Math.min(W, i * SP), y = Math.min(H, j * SP);
-      REST[k * 2] = x; REST[k * 2 + 1] = y; UV[k * 2] = x / W; UV[k * 2 + 1] = y / H;
-      pin[k] = (i === 0 || j === 0 || i === C - 1 || j === Rw - 1) ? 1 : 0;
+      const x = Math.min(W, i * SP), y = Math.min(H, j * SP), k = addV(x, y, x / W, y / H, 0, 1);
+      pin[k] = (i === 0 || j === 0 || i === C - 1 || j === Rw - 1) ? 1 : 0;   // pasted all round the edge
     }
-    const L = [];
-    for (let j = 0; j < Rw; j++) for (let i = 0; i < C; i++) {
-      if (i < C - 1) L.push(idx(i, j), idx(i + 1, j));
-      if (j < Rw - 1) L.push(idx(i, j), idx(i, j + 1));
-      if (i < C - 1 && j < Rw - 1) { L.push(idx(i, j), idx(i + 1, j + 1)); L.push(idx(i + 1, j), idx(i, j + 1)); }   // shear: keeps the weave square
+    // links (typed, with spare room for the ones a tear adds) + a lookup by pair
+    const LCAP = n0 * 2 + 40000;
+    const LA = new Int32Array(LCAP), LB = new Int32Array(LCAP), LR = new Float32Array(LCAP), OK = new Uint8Array(LCAP);
+    let nL = 0;
+    const LMAP = new Map();
+    const lkey = (a, b) => a < b ? a * 70000 + b : b * 70000 + a;
+    function link(a, b) {
+      const key = lkey(a, b); let m = LMAP.get(key);
+      if (m != null) return m;
+      if (nL >= LCAP) return -1;
+      m = nL++; LA[m] = a; LB[m] = b; OK[m] = 1;
+      LR[m] = Math.hypot(REST[b * 2] - REST[a * 2], REST[b * 2 + 1] - REST[a * 2 + 1]);
+      LMAP.set(key, m); return m;
     }
-    const link = new Int32Array(L), nL = L.length / 2, LR = new Float32Array(nL);
-    for (let m = 0; m < nL; m++) { const a = link[m * 2], b = link[m * 2 + 1]; LR[m] = Math.hypot(REST[b * 2] - REST[a * 2], REST[b * 2 + 1] - REST[a * 2 + 1]) * SLACK; }
-    const I = [];
-    for (let j = 0; j < Rw - 1; j++) for (let i = 0; i < C - 1; i++) { const a = idx(i, j), b = idx(i + 1, j), c = idx(i, j + 1), d = idx(i + 1, j + 1); I.push(a, b, c, b, d, c); }
-    const TRI = new Uint16Array(I);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bI); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, TRI, gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ARRAY_BUFFER, bU); gl.bufferData(gl.ARRAY_BUFFER, UV, gl.STATIC_DRAW);
-
-    function flat() {
-      for (let k = 0; k < n; k++) { P[k * 3] = PP[k * 3] = REST[k * 2]; P[k * 3 + 1] = PP[k * 3 + 1] = REST[k * 2 + 1]; P[k * 3 + 2] = PP[k * 3 + 2] = 0; }
+    // triangles: 3 points + the 2 links that hold them (the website's rule: a triangle shows while both live)
+    const TCAP = n0 * 2 + 40000;
+    const T = new Int32Array(TCAP * 3), TL = new Int32Array(TCAP * 2), TOK = new Uint8Array(TCAP);
+    let nT = 0;
+    function tri(a, b, c, l0, l1) { if (nT >= TCAP) return; const t = nT++; T[t * 3] = a; T[t * 3 + 1] = b; T[t * 3 + 2] = c; TL[t * 2] = l0; TL[t * 2 + 1] = l1; TOK[t] = 1; }
+    for (let j = 0; j < Rw; j++) for (let i = 0; i < C; i++) { if (i < C - 1) link(idx(i, j), idx(i + 1, j)); if (j < Rw - 1) link(idx(i, j), idx(i, j + 1)); }
+    for (let j = 0; j < Rw - 1; j++) for (let i = 0; i < C - 1; i++) {
+      const a = idx(i, j), b = idx(i + 1, j), c = idx(i, j + 1), d = idx(i + 1, j + 1);
+      tri(a, b, c, link(a, b), link(a, c)); tri(b, d, c, link(b, d), link(c, d));
     }
-    flat();
-
-    let t = 0, amp = 0;
-    function sim() {
-      t += 1 / 60;
-      const w = amp * 0.05;
-      for (let k = 0; k < n; k++) {
-        if (pin[k]) continue;
-        const o = k * 3, x = P[o], y = P[o + 1], z = P[o + 2];
-        const vx = (x - PP[o]) * 0.97, vy = (y - PP[o + 1]) * 0.97, vz = (z - PP[o + 2]) * 0.975;
-        PP[o] = x; PP[o + 1] = y; PP[o + 2] = z;
-        const rx = REST[k * 2], ry = REST[k * 2 + 1];
-        // a slow, rolling breeze in depth (three overlapping swells)
-        const fz = w * (Math.sin(rx * 0.011 + t * 1.6) * Math.cos(ry * 0.006 - t * 1.05) + 0.6 * Math.sin((rx + ry) * 0.016 - t * 2.2) + 0.35 * Math.sin(ry * 0.021 + t * 0.7));
-        P[o] = x + vx + (rx - x) * 0.004;
-        P[o + 1] = y + vy + (ry - y) * 0.004;
-        P[o + 2] = z + vz + fz - z * 0.003;
+    let nIdx = 0, dirty = true;
+    function indices() {
+      const I = [], Ip = [];   // paper first, falling pieces drawn over it
+      for (let t = 0; t < nT; t++) {
+        if (!TOK[t] || !OK[TL[t * 2]] || !OK[TL[t * 2 + 1]]) continue;
+        const a = T[t * 3];
+        (SD[a] > 0.5 ? Ip : I).push(a, T[t * 3 + 1], T[t * 3 + 2]);
       }
-      for (let it = 0; it < 3; it++) {
+      const all = new Uint16Array(I.length + Ip.length); all.set(I); all.set(Ip, I.length);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf.i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, all, gl.DYNAMIC_DRAW); nIdx = all.length; dirty = false;
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf.uv); gl.bufferData(gl.ARRAY_BUFFER, UV.subarray(0, nv * 2), gl.STATIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf.sd); gl.bufferData(gl.ARRAY_BUFFER, SD.subarray(0, nv), gl.STATIC_DRAW);
+    }
+    function sim() {   // the website's step, verbatim in spirit
+      let energy = 0;
+      for (let k = 0; k < nv; k++) {
+        if (pin[k] || glue[k]) continue;
+        const x = P[k * 2], y = P[k * 2 + 1], vx = (x - PP[k * 2]) * 0.97, vy = (y - PP[k * 2 + 1]) * 0.97;
+        PP[k * 2] = x; PP[k * 2 + 1] = y;
+        if (y > H + 400) continue;                                    // long gone: stop working on it
+        P[k * 2] = x + vx; P[k * 2 + 1] = y + vy + 0.32;               // gravity
+        energy += vx * vx + vy * vy;
+      }
+      for (let it = 0; it < 5; it++) {
         for (let m = 0; m < nL; m++) {
-          const a = link[m * 2] * 3, b = link[m * 2 + 1] * 3;
-          const dx = P[b] - P[a], dy = P[b + 1] - P[a + 1], dz = P[b + 2] - P[a + 2];
-          const d = Math.sqrt(dx * dx + dy * dy + dz * dz), r = LR[m];
-          if (d <= r) continue;                                  // cloth: only stretch pulls back
-          const pa = pin[a / 3], pb = pin[b / 3];
+          if (!OK[m]) continue;
+          const a = LA[m], b = LB[m], dx = P[b * 2] - P[a * 2], dy = P[b * 2 + 1] - P[a * 2 + 1], d = Math.hypot(dx, dy) || 0.0001;
+          if (d > LR[m] * TEAR) { OK[m] = 0; dirty = true; glue[a] = glue[b] = 0; E[a] = E[b] = 1; continue; }   // SNAP — both ends come loose
+          if (d > LR[m] * PEEL) { glue[a] = glue[b] = 0; }                                                // the peel spreads
+          const pa = pin[a] || glue[a], pb = pin[b] || glue[b];
           if (pa && pb) continue;
-          const f = (d - r) / d, wa = pa ? 0 : pb ? 1 : 0.5, wb = pb ? 0 : pa ? 1 : 0.5;
-          P[a] += dx * f * wa; P[a + 1] += dy * f * wa; P[a + 2] += dz * f * wa;
-          P[b] -= dx * f * wb; P[b + 1] -= dy * f * wb; P[b + 2] -= dz * f * wb;
+          const f = (d - LR[m]) / d, wa = pa ? 0 : pb ? 1 : 0.5, wb = pb ? 0 : pa ? 1 : 0.5;
+          P[a * 2] += dx * f * wa; P[a * 2 + 1] += dy * f * wa; P[b * 2] -= dx * f * wb; P[b * 2 + 1] -= dy * f * wb;
         }
       }
-    }
-    // light from upper left, a little in front; flat = 1 exactly (so it matches the circle's picture)
-    const LX = -0.42, LY = -0.58, LZ = 0.7, LN = Math.hypot(LX, LY, LZ), lx = LX / LN, ly = LY / LN, lz = LZ / LN;
-    const cx = W / 2, cy = H / 2;
-    function shade() {
-      for (let j = 0; j < Rw; j++) for (let i = 0; i < C; i++) {
-        const k = idx(i, j), o = k * 3, z = P[o + 2];
-        const s = F / (F + z);
-        XY[k * 2] = cx + (P[o] - cx) * s; XY[k * 2 + 1] = cy + (P[o + 1] - cy) * s;
-        const kl = idx(Math.max(0, i - 1), j), kr = idx(Math.min(C - 1, i + 1), j), ku = idx(i, Math.max(0, j - 1)), kd = idx(i, Math.min(Rw - 1, j + 1));
-        const gx = (P[kr * 3 + 2] - P[kl * 3 + 2]) / (2 * SP), gy = (P[kd * 3 + 2] - P[ku * 3 + 2]) / (2 * SP);
-        const nn = 1 / Math.sqrt(gx * gx + gy * gy + 1), dot = (-gx * lx - gy * ly + lz) * nn;
-        S[k] = Math.max(0.62, Math.min(1.18, 1 + 1.35 * (dot - lz) - z * 0.0012));
-      }
+      return energy;
     }
     function draw() {
-      shade();
+      if (dirty) indices();
+      for (let k = 0; k < nv; k++) { const d = Math.hypot(P[k * 2] - REST[k * 2], P[k * 2 + 1] - REST[k * 2 + 1]); S[k] = 1 - Math.min(0.38, d / 260); }   // lifted paper darkens
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform2f(loc.res, W, H);
-      gl.bindBuffer(gl.ARRAY_BUFFER, bP); gl.bufferData(gl.ARRAY_BUFFER, XY, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(loc.p); gl.vertexAttribPointer(loc.p, 2, gl.FLOAT, false, 0, 0);
-      gl.bindBuffer(gl.ARRAY_BUFFER, bU); gl.enableVertexAttribArray(loc.uv); gl.vertexAttribPointer(loc.uv, 2, gl.FLOAT, false, 0, 0);
-      gl.bindBuffer(gl.ARRAY_BUFFER, bS); gl.bufferData(gl.ARRAY_BUFFER, S, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(loc.s); gl.vertexAttribPointer(loc.s, 1, gl.FLOAT, false, 0, 0);
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bI);
-      if (holes.length) { gl.uniform1f(loc.shadow, 1); gl.uniform2f(loc.off, 3, 7); gl.drawElements(gl.TRIANGLES, TRI.length, gl.UNSIGNED_SHORT, 0); }   // the cloth's shadow, seen through the holes
-      gl.uniform1f(loc.shadow, 0); gl.uniform2f(loc.off, 0, 0); gl.drawElements(gl.TRIANGLES, TRI.length, gl.UNSIGNED_SHORT, 0);
+      const at = (k, b, arr, size) => { gl.bindBuffer(gl.ARRAY_BUFFER, buf[b]); if (arr) gl.bufferData(gl.ARRAY_BUFFER, arr, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(loc[k]); gl.vertexAttribPointer(loc[k], size, gl.FLOAT, false, 0, 0); };
+      at('p', 'p', P.subarray(0, nv * 2), 2); at('uv', 'uv', null, 2); at('s', 's', S.subarray(0, nv), 1); at('e', 'e', E.subarray(0, nv), 1); at('sd', 'sd', null, 1);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf.i);
+      gl.uniform1f(loc.shadow, 1); gl.uniform2f(loc.off, 3, 6); gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0);   // the shadow it casts
+      gl.uniform1f(loc.shadow, 0); gl.uniform2f(loc.off, 0, 0); gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0);
     }
+    let raf = 0, alive = true, idle = 0;
+    const frame = () => { if (!raf && alive) raf = requestAnimationFrame(step); };
+    function step() { raf = 0; if (!alive) return; const e = sim(); draw(); idle = e < 0.02 ? idle + 1 : 0; if (idle < 30) frame(); }   // sleeps once everything's still
 
-    /* HOLES (12-11: "lets just do holes", on TAP, never hold). Each is a
-       ragged polygon (72 points: three sine swells + per-point jitter + the
-       odd fibre spike), opening over ~1/4 s; a lighter, rougher rim is drawn
-       round it first. Tap again nearby to widen the tear. */
+    // ── TAP = A HOLE, and the piece falls ──
     const R = rand('hole');
     const holes = [];
-    let growing = false;
+    function ringR(h, x, y) {
+      const a = Math.atan2(y - h.y, x - h.x);
+      return h.r * (1 + 0.15 * Math.sin(3 * a + h.ph[0]) + 0.08 * Math.sin(5 * a + h.ph[1]) + 0.05 * Math.sin(11 * a + h.ph[2]));
+    }
     function holePath(h, scale, jit) {
-      const N = 72;
+      const N = 84;
       mg.beginPath();
       for (let i = 0; i <= N; i++) {
         const a = (i % N) / N * Math.PI * 2, j = h.j[i % N];
-        let r = h.r * (1 + 0.15 * Math.sin(3 * a + h.ph[0]) + 0.08 * Math.sin(5 * a + h.ph[1]) + 0.05 * Math.sin(11 * a + h.ph[2]) + jit * (j - 0.5));
-        if (j > 0.93) r *= 1 + (j - 0.93) * 3;                   // a fibre spike
+        let r = ringR(h, h.x + Math.cos(a), h.y + Math.sin(a)) * (1 + jit * (j - 0.5));
+        if (j > 0.93) r *= 1 + (j - 0.93) * 2.5;                     // a fibre spike
         r *= scale;
         const x = (h.x + Math.cos(a) * r) * MS, y = (h.y + Math.sin(a) * r) * MS;
         i ? mg.lineTo(x, y) : mg.moveTo(x, y);
@@ -270,43 +286,97 @@
     }
     function drawMask() {
       mg.fillStyle = '#000'; mg.fillRect(0, 0, mc.width, mc.height);
-      mg.fillStyle = '#6e6e6e'; holes.forEach(h => { holePath(h, 1.14, 0.2); mg.fill(); });   // the fibre rim
-      mg.fillStyle = '#fff'; holes.forEach(h => { holePath(h, 1, 0.08); mg.fill(); });
+      mg.fillStyle = '#6e6e6e'; holes.forEach(h => { holePath(h, 1.12, 0.2); mg.fill(); });   // the fibre rim
+      mg.fillStyle = '#fff'; holes.forEach(h => { holePath(h, 1, 0.07); mg.fill(); });
       uploadMask();
     }
+    // the website's rip, for the short tears that run out from a hole (paper side only)
+    const cross = (ax, ay, bx, by, cx, cy, dx, dy) => { const d = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx); if (!d) return false; const t = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / d, u = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / d; return t >= 0 && t <= 1 && u >= 0 && u <= 1; };
+    function rip(a, b) {
+      const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 6)); let p = a;
+      for (let s2 = 1; s2 <= steps; s2++) {
+        const t = s2 / steps, q = [a[0] + (b[0] - a[0]) * t + (R() - 0.5) * 4, a[1] + (b[1] - a[1]) * t + (R() - 0.5) * 4];
+        const x0 = Math.min(p[0], q[0]) - SP, x1 = Math.max(p[0], q[0]) + SP, y0 = Math.min(p[1], q[1]) - SP, y1 = Math.max(p[1], q[1]) + SP;
+        for (let m = 0; m < nL; m++) {
+          if (!OK[m]) continue;
+          const u = LA[m], v = LB[m]; if (SD[u] > 0.5 || SD[v] > 0.5) continue;
+          const ux = P[u * 2], uy = P[u * 2 + 1], vx = P[v * 2], vy = P[v * 2 + 1];
+          if (Math.max(ux, vx) < x0 || Math.min(ux, vx) > x1 || Math.max(uy, vy) < y0 || Math.min(uy, vy) > y1) continue;
+          if (cross(p[0], p[1], q[0], q[1], ux, uy, vx, vy)) { OK[m] = 0; dirty = true; E[u] = E[v] = 1; }
+        }
+        for (let k = 0; k < nv; k++) { if (pin[k] || !glue[k] || SD[k] > 0.5) continue; const dx = P[k * 2] - q[0], dy = P[k * 2 + 1] - q[1]; if (dx * dx + dy * dy < 22 * 22) { glue[k] = 0; PP[k * 2] -= (R() - 0.5) * 1.2; PP[k * 2 + 1] -= 0.3 + R() * 0.6; } }
+        p = q;
+      }
+    }
     function addHole(x, y) {
-      holes.push({ x, y, r: 6, max: 34 + R() * 24, ph: [R() * 6.28, R() * 6.28, R() * 6.28], j: Array.from({ length: 72 }, R) });
-      growing = true;
-      // the punch: a dent in the cloth round the finger, which ripples out
-      for (let k = 0; k < n; k++) {
-        if (pin[k]) continue;
-        const d = Math.hypot(REST[k * 2] - x, REST[k * 2 + 1] - y);
-        if (d < 110) PP[k * 3 + 2] -= 5 * (1 - d / 110) * (1 - d / 110);
+      const h = { x, y, r: 34 + R() * 22, ph: [R() * 6.28, R() * 6.28, R() * 6.28], j: Array.from({ length: 84 }, R) };
+      const reach = h.r * 1.4 + SP * 2;
+      // which paper points are inside the ragged line (by where they sit on the poster)
+      const ins = new Uint8Array(nv);
+      let any = false;
+      for (let k = 0; k < nv; k++) {
+        if (SD[k] > 0.5) continue;
+        const rx = REST[k * 2], ry = REST[k * 2 + 1];
+        if (Math.abs(rx - x) > reach || Math.abs(ry - y) > reach) continue;
+        if (Math.hypot(rx - x, ry - y) < ringR(h, rx, ry)) { ins[k] = 1; any = true; }
       }
-    }
-    function growHoles() {
-      growing = false;
-      holes.forEach(h => { if (h.r < h.max - 0.5) { h.r += (h.max - h.r) * 0.24 + 0.4; growing = true; } });
+      if (!any) return false;
+      holes.push(h);
+      const dupP = new Map(), dupQ = new Map();   // inside point → its copy that stays with the paper; outside point → its copy that goes with the piece
+      const copy = (k, side, gl0) => addV(REST[k * 2], REST[k * 2 + 1], UV[k * 2], UV[k * 2 + 1], side, gl0, P[k * 2], P[k * 2 + 1]);
+      const dP = k => { let c = dupP.get(k); if (c == null) { c = copy(k, 0, glue[k]); dupP.set(k, c); } return c; };
+      const dQ = k => { let c = dupQ.get(k); if (c == null) { c = copy(k, 1, 0); dupQ.set(k, c); } return c; };
+      const nT0 = nT;
+      for (let t = 0; t < nT0; t++) {
+        if (!TOK[t]) continue;
+        const a = T[t * 3], b = T[t * 3 + 1], c = T[t * 3 + 2];
+        if (SD[a] > 0.5) continue;                                  // already a fallen piece
+        const cnt = ins[a] + ins[b] + ins[c];
+        if (!cnt || cnt === 3) continue;                            // wholly outside: stays; wholly inside: goes with the piece (its points turn below)
+        // straddles the line: the paper keeps a copy (inside points swapped for paper copies) …
+        const pa = ins[a] ? dP(a) : a, pb = ins[b] ? dP(b) : b, pc = ins[c] ? dP(c) : c;
+        // … and the piece takes a copy (outside points swapped for piece copies)
+        const qa = ins[a] ? a : dQ(a), qb = ins[b] ? b : dQ(b), qc = ins[c] ? c : dQ(c);
+        if (pa < 0 || pb < 0 || pc < 0 || qa < 0 || qb < 0 || qc < 0) continue;
+        TOK[t] = 0;
+        tri(pa, pb, pc, link(pa, pb), link(pa, pc));
+        tri(qa, qb, qc, link(qa, qb), link(qa, qc));
+        if (b !== c) { link(pb, pc); link(qb, qc); }                 // the diagonal too, so each copy keeps its shape
+      }
+      // the piece: its points come loose and turn over to the piece side
+      for (let k = 0; k < ins.length; k++) if (ins[k]) { SD[k] = 1; glue[k] = 0; pin[k] = 0; }
+      dupQ.forEach(k => { SD[k] = 1; glue[k] = 0; });
+      // cut every original link across the line
+      for (let m = 0; m < nL; m++) { if (!OK[m]) continue; const a = LA[m], b = LB[m]; if (SD[a] !== SD[b]) OK[m] = 0; }
+      // the fall: a nudge down and a slight turn, so it peels off rather than dropping straight
+      const spin = (R() - 0.5) * 0.02;
+      for (let k = 0; k < nv; k++) {
+        if (SD[k] < 0.5 || glue[k]) continue;
+        const dx = REST[k * 2] - x, dy = REST[k * 2 + 1] - y;
+        if (Math.abs(dx) > reach || Math.abs(dy) > reach) continue;
+        PP[k * 2] = P[k * 2] + dy * spin - (R() - 0.5) * 0.3;
+        PP[k * 2 + 1] = P[k * 2 + 1] - dx * spin - 0.6;
+      }
+      // round the hole the paper peels loose (a band of it hangs off the glued paper beyond) …
+      for (let k = 0; k < nv; k++) {
+        if (SD[k] > 0.5 || pin[k]) continue;
+        const rx = REST[k * 2], ry = REST[k * 2 + 1];
+        if (Math.abs(rx - x) > reach || Math.abs(ry - y) > reach) continue;
+        const d = Math.hypot(rx - x, ry - y);
+        if (d < ringR(h, rx, ry) + 16 + R() * 12) glue[k] = 0;
+      }
+      // … and one or two short tears run out from it, so real flaps swing down
+      const nRip = 1 + (R() < 0.6 ? 1 : 0);
+      for (let i = 0; i < nRip; i++) {
+        const a = (R() < 0.7 ? Math.PI * (0.15 + R() * 0.7) : R() * Math.PI * 2);   // mostly downward
+        const r0 = ringR(h, x + Math.cos(a), y + Math.sin(a)) * 0.95, len = 22 + R() * 30;
+        rip([x + Math.cos(a) * r0, y + Math.sin(a) * r0], [x + Math.cos(a) * (r0 + len), y + Math.sin(a) * (r0 + len)]);
+      }
       drawMask();
+      dirty = true; idle = 0; frame();
+      return true;
     }
-    const covered = (x, y) => !holes.some(h => Math.hypot(x - h.x, y - h.y) < h.max * 0.85);
-
-    // the loop: simulate only while this card is the one on screen
-    let raf = 0, tm = 0, alive = true, wasOn = false;
-    const schedule = () => { if (!raf && alive) raf = requestAnimationFrame(loop); };
-    function loop() {
-      raf = 0; if (!alive) return;
-      const on = host.classList.contains('is-on') && !document.hidden;
-      if (!on) {
-        if (wasOn) { wasOn = false; amp = 0; flat(); draw(); }    // back to the flat poster the circle shows
-        clearTimeout(tm); tm = setTimeout(schedule, 250); return;
-      }
-      if (!wasOn) { wasOn = true; amp = 0; }
-      amp = Math.min(1, amp + 1 / 90);                            // the breeze picks up after landing
-      sim();
-      if (growing) growHoles();
-      draw(); schedule();
-    }
+    const covered = (x, y) => !holes.some(h => Math.hypot(x - h.x, y - h.y) < ringR(h, x, y) * 0.9);
 
     // taps: on release, if the finger didn't move (a scroll never tears)
     const at = ev => { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
@@ -317,11 +387,11 @@
       const s0 = start; start = null;
       if (!s0 || ev.type !== 'pointerup') return;
       if (!covered(s0[0], s0[1])) { onTap(s0.cx, s0.cy); return; }   // through a hole (PRE-SAVE)
-      addHole(s0[0], s0[1]); host.classList.add('ae-tapped'); buzz(10); schedule();
+      if (addHole(s0[0], s0[1])) { host.classList.add('ae-tapped'); buzz(10); }
     };
     cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
-    draw(); schedule();
-    return { stop() { alive = false; cancelAnimationFrame(raf); clearTimeout(tm); killGL(gl); } };
+    frame();
+    return { stop() { alive = false; cancelAnimationFrame(raf); killGL(gl); } };
   }
 
   /* ── mount / unmount around the screen (preload ahead, free behind) ── */

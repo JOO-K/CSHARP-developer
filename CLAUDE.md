@@ -111,6 +111,16 @@
 > opening ~1/4 s), not mesh cuts; a tap also dents the cloth (ripple). The print has
 > the NIGHT TRAIN TOUR '27 dates (MOCK) on an 844-tall frame scaled to fit; the
 > hint is `.ae-hint` (Material touch_app icon + rings), hidden after the first tap.
+> ROUND 7 (12-11, Eric: "the cloth isnt dropping … i really like the sim we have on the
+> website"): CLOTH is the website's themes.js sim again (2D verlet, glued paste, pinned
+> edge, gravity .32, snap at 1.6×, SP 10) — round 6's 3D breeze is gone. A tap = a
+> ragged hole whose piece FALLS: triangles crossing the ragged line are DUPLICATED
+> (paper copy + piece copy, with copied points across the line, `dupP` / `dupQ`), the
+> vertex attr `sd` (side) + the UV mask trim each copy to its side, so the edge is
+> crisp; a band round the hole unglues and 1–2 short rips run out (flaps). ⚠ The
+> website's peel-spread threshold (1.03) peeled the WHOLE phone poster from one hole
+> under gravity (headless test); PEEL = 1.25 keeps it local (4 holes → ~590 points
+> loose, settles and sleeps in ~5s, ~0.8ms/frame in node).
 
 > **MESSAGES / DMs (2026-11-30)** — `dms.js` + `dms.css` (self-contained, load
 > after app.js / doomscroll). The header's feedback bubble is now a paper plane
