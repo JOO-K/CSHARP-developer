@@ -1,240 +1,322 @@
 /* ════════════════════════════════════════════════════════════════════════════
-   ILLENIUM · SKYFIRE — THE EXPERIENCE (csharpdeveloper, 12-11)
-   Eric: "a cool room … that contains a person DJing inside the room, one of
-   those infinity mirror rooms that goes on and on like Yayoi Kusama … three.js
-   with realistic lighting and assets if possible, lightweight though".
+   ILLENIUM · SKYFIRE — THE EXPERIENCE (csharpdeveloper, 12-11, round 3)
+   Eric: "a tiny room the size of your phone, so it looks like your phone is
+   the perfect size of a box entrance … like a miniature DJ in your hand",
+   then: "lights more Illenium … that multi-tiered chandelier in the ceiling …
+   a cartoon character … nothing scary".
 
-   Loaded only when ENTER EXPERIENCE is tapped (promos.js openRoom), with
-   three.js from jsDelivr. How it stays light on a phone:
-   · THE MIRRORS ARE GEOMETRY, not render passes. A mirror room shows its own
-     contents reflected in every wall, floor and ceiling, again and again. So
-     the room is one 6 × 6 × 3.2 m CELL, and every neighbouring cell holds a
-     MIRRORED copy (odd cells flipped on that axis), each bounce ~20% darker —
-     exactly what two facing mirrors give you, with no reflection renders.
-   · THE LANTERNS (Kusama's hanging lights) are ONE draw: a Points cloud of
-     ~64 per cell × 11 × 11 × 5 cells, a sprite shader drawing a bright core
-     and a soft halo (so it reads as bloom without a bloom pass). They breathe,
-     a wave rolls out through the infinity, and they pulse with the music.
-   · THE DJ + booth: a figure built from primitives, merged into 7 meshes, lit
-     by a small RIM shader (a dark silhouette edged in the lanterns' colour —
-     what a person looks like in a room of lights) — cheap, and correct in the
-     mirrored copies too, where real lights wouldn't reach. Copies only in the
-     nearest cells (the far ones are lights alone).
-   · LOOKING ROUND: the gyroscope (DeviceOrientation → quaternion, as three's
-     old DeviceOrientationControls did, zeroed to face the DJ), drag as well.
-   · The music: his real Deezer preview through an analyser (promos.js), whose
-     low end drives the pulse and the DJ's nod.
+   THE BOX: the screen IS the opening of a little room behind the glass. The
+   room is exactly the screen's width and height (1 × H/W units) and goes back
+   BD deep; the camera is an off-axis ("window") projection — the eye sits D in
+   front of the screen and the frustum always passes through the screen's four
+   edges, so the walls start right at the phone's edges and recede behind it.
+   Tilting the phone moves that eye (gyroscope, re-centring slowly so it never
+   drifts), which is how you'd peer into a box. Drag works too.
+
+   THE LIGHT: a three-tier brass CHANDELIER hangs from the ceiling over the
+   booth — bulbs on each ring, crystal drops under them — and it's the room's
+   light: its colour drifts amber → rose → violet → teal (tier by tier) and
+   swells on the kick; a spotlight from its base throws soft shadows. Plus the
+   LED wall at the back, pink + teal fills, dust in the air.
+
+   THE DJ: an original little CLAY character built here from primitives (no
+   downloaded model): lavender bean body, googly eyes that follow you, smile,
+   cheeks, headphones, bendy noodle arms on the decks, squash + stretch on
+   the beat. three.js r170 via the import map in index.html.
    ════════════════════════════════════════════════════════════════════════════ */
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
+import * as THREE from 'three';
 
-const RW = 6, RD = 6, RH = 3.2;            // the room cell (metres)
-const NC = 5, KC = 2;                      // mirrored cells out to ±NC across, ±KC up/down
-const PALETTE = [0xffb347, 0xff5f7e, 0xd65bff, 0x4fd1ff, 0xfff1c4, 0xff8a3d];
-
-function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-// a cell's mirror transform: odd cells are flipped on that axis
-const mx = (i, x) => (i & 1 ? i * RW - x : i * RW + x);
-const mz = (j, z) => (j & 1 ? j * RD - z : j * RD + z);
-const my = (k, y) => (k & 1 ? k * RH + (RH - y) : k * RH + y);
-const flip = n => ((n & 1) ? -1 : 1);
-
-// merge geometries (each with its own matrix) into one non-indexed BufferGeometry
-function merge(parts) {
-  const pos = [], nor = [];
-  parts.forEach(([g, m]) => {
-    const ng = (g.index ? g.toNonIndexed() : g.clone()); ng.applyMatrix4(m);
-    pos.push(ng.attributes.position.array); nor.push(ng.attributes.normal.array);
-  });
-  const cat = arrs => { const n = arrs.reduce((s, a) => s + a.length, 0), out = new Float32Array(n); let o = 0; arrs.forEach(a => { out.set(a, o); o += a.length; }); return out; };
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(cat(pos), 3));
-  g.setAttribute('normal', new THREE.BufferAttribute(cat(nor), 3));
-  return g;
+function canvasTex(w, h, paint) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  paint(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  t.userData.canvas = c; return t;
 }
-const M = (x, y, z, rx = 0, ry = 0, rz = 0, s = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(s, s, s));
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 export function openRoom(ov, { gyro, level }) {
-  const W = ov.clientWidth || innerWidth, H = ov.clientHeight || innerHeight;
+  const Wp = ov.clientWidth || innerWidth, Hp = ov.clientHeight || innerHeight;
   const PR = Math.min(1.5, devicePixelRatio || 1);
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(PR); renderer.setSize(W, H);
+  renderer.setPixelRatio(PR); renderer.setSize(Wp, Hp);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.domElement.className = 'ilx-cv';
   ov.prepend(renderer.domElement);
-  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x010103);
-  const camera = new THREE.PerspectiveCamera(70, W / H, 0.05, 260);
-  camera.position.set(0, 1.55, 1.9);
-  const disposables = [];
-  const keep = x => (disposables.push(x), x);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x000000);
 
-  /* ── THE LANTERNS ── */
-  const R = rng(1313), N = 64, base = [];
-  while (base.length < N) {
-    const x = (R() - .5) * (RW - .5), z = (R() - .5) * (RD - .5), y = 0.95 + R() * (RH - 1.25);
-    if (Math.abs(x) < 1.3 && z < -0.4 && z > -2.6 && y < 2.1) continue;          // keep the DJ clear
-    if (Math.hypot(x, z - 1.9) < 0.75) continue;                                  // and the visitor
-    base.push({ x, y, z, c: new THREE.Color(PALETTE[Math.floor(R() * PALETTE.length)]), ph: R() * 6.283 });
+  // ── the box: exactly the screen, BD deep ──
+  const BW = 1, BH = Hp / Wp, BD = 1.7, D = 3.0;          // D: the eye, ~3 screen-widths from the glass
+  const FY = -BH / 2;                                        // the floor
+  const camera = new THREE.PerspectiveCamera(50, Wp / Hp, 0.05, 30);
+  function setEye(ex, ey) {
+    camera.position.set(ex, ey, D); camera.quaternion.identity(); camera.updateMatrixWorld(true);
+    const n = 0.05, k = n / D;
+    camera.projectionMatrix.makePerspective((-BW / 2 - ex) * k, (BW / 2 - ex) * k, (BH / 2 - ey) * k, (-BH / 2 - ey) * k, n, 30);
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   }
-  const cells = (2 * NC + 1) * (2 * NC + 1) * (2 * KC + 1), total = cells * N;
-  const P = new Float32Array(total * 3), C = new Float32Array(total * 3), PH = new Float32Array(total), AT = new Float32Array(total);
-  let o = 0;
-  for (let i = -NC; i <= NC; i++) for (let j = -NC; j <= NC; j++) for (let k = -KC; k <= KC; k++) {
-    const att = Math.pow(0.8, Math.abs(i) + Math.abs(j) + Math.abs(k));
-    for (const L of base) {
-      P[o * 3] = mx(i, L.x); P[o * 3 + 1] = my(k, L.y); P[o * 3 + 2] = mz(j, L.z);
-      C[o * 3] = L.c.r; C[o * 3 + 1] = L.c.g; C[o * 3 + 2] = L.c.b; PH[o] = L.ph; AT[o] = att; o++;
+  setEye(0, 0);
+
+  const R = rng(77);
+  const wallTex = canvasTex(256, 256, (g, w, h) => {   // acoustic slats
+    g.fillStyle = '#17151a'; g.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 16) { g.fillStyle = x % 32 ? '#1c1a20' : '#141217'; g.fillRect(x, 0, 12, h); g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(x + 12, 0, 4, h); }
+  }); wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping; wallTex.repeat.set(3, 3);
+  const floorTex = canvasTex(256, 256, (g, w, h) => {  // polished concrete
+    g.fillStyle = '#2a2a2e'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${R() < .5 ? '255,255,255' : '0,0,0'},${R() * .05})`; g.fillRect(R() * w, R() * h, 1 + R() * 2, 1 + R() * 2); }
+  }); floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(2, 2);
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: .92, metalness: 0 });
+  const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: .38, metalness: .1, color: 0x9a9aa2 });
+  const ceilMat = new THREE.MeshStandardMaterial({ color: 0x0d0c10, roughness: 1 });
+  const plane = (w, h, mat, pos, rot) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.copy(pos); m.rotation.set(...rot); m.receiveShadow = true; scene.add(m); return m; };
+  plane(BW, BD, floorMat, new THREE.Vector3(0, FY, -BD / 2), [-Math.PI / 2, 0, 0]);
+  plane(BW, BD, ceilMat, new THREE.Vector3(0, BH / 2, -BD / 2), [Math.PI / 2, 0, 0]);
+  plane(BD, BH, wallMat, new THREE.Vector3(-BW / 2, 0, -BD / 2), [0, Math.PI / 2, 0]);
+  plane(BD, BH, wallMat, new THREE.Vector3(BW / 2, 0, -BD / 2), [0, -Math.PI / 2, 0]);
+  // the LED wall at the back: a grid of round LEDs showing a slow, music-driven ripple
+  const LED = { c: 48, r: Math.round(48 * BH / BW) };
+  const ledTex = canvasTex(LED.c * 6, LED.r * 6, () => {});
+  const ledMat = new THREE.MeshBasicMaterial({ map: ledTex, toneMapped: false });
+  plane(BW, BH, ledMat, new THREE.Vector3(0, 0, -BD), [0, 0, 0]);
+  const lg = ledTex.userData.canvas.getContext('2d');
+  function paintLED(t, lv) {
+    lg.fillStyle = '#000'; lg.fillRect(0, 0, LED.c * 6, LED.r * 6);
+    for (let j = 0; j < LED.r; j++) for (let i = 0; i < LED.c; i++) {
+      const u = i / LED.c - .5, v = j / LED.r - .5, d = Math.hypot(u, v * BW / BH * 1.1);
+      const w = .5 + .5 * Math.sin(d * 18 - t * 2.4) , b = Math.max(0, w * (.35 + lv * 1.2) - d * .4);
+      if (b < .04) continue;
+      const hue = (20 + 300 * (.5 + .5 * Math.sin(t * .2 + d * 3))) % 360;
+      lg.fillStyle = `hsla(${hue},95%,${45 + b * 25}%,${Math.min(1, b * 1.3)})`;
+      lg.beginPath(); lg.arc(i * 6 + 3, j * 6 + 3, 2.2, 0, 6.283); lg.fill();
     }
+    ledTex.needsUpdate = true;
   }
-  const lg = keep(new THREE.BufferGeometry());
-  lg.setAttribute('position', new THREE.BufferAttribute(P, 3)); lg.setAttribute('aCol', new THREE.BufferAttribute(C, 3));
-  lg.setAttribute('aPh', new THREE.BufferAttribute(PH, 1)); lg.setAttribute('aAtt', new THREE.BufferAttribute(AT, 1));
-  const lmat = keep(new THREE.ShaderMaterial({
-    uniforms: { uT: { value: 0 }, uLvl: { value: 0 }, uS: { value: H * PR * 0.714 } },
-    vertexShader: `uniform float uT,uLvl,uS;attribute vec3 aCol;attribute float aPh;attribute float aAtt;varying vec3 vCol;varying float vA;
-      void main(){
-        vec4 mv=modelViewMatrix*vec4(position,1.);float d=max(.2,-mv.z);
-        float breathe=.62+.38*sin(uT*1.1+aPh);
-        float wave=.5+.5*sin(uT*1.9-length(position.xz)*.55);       // a wave rolling out through the infinity
-        float b=.45+.4*breathe*(.6+.4*wave)+uLvl*1.1;
-        vCol=aCol*b;vA=aAtt*exp(-d*.018);
-        gl_PointSize=min(220.,uS*.42/d*(1.+uLvl*.35));
-        gl_Position=projectionMatrix*mv;}`,
-    fragmentShader: `varying vec3 vCol;varying float vA;
-      void main(){vec2 c=gl_PointCoord-.5;float r=length(c)*2.;if(r>1.)discard;
-        float core=smoothstep(.2,.1,r),halo=exp(-r*r*6.)*.6;
-        vec3 col=vCol*halo+mix(vCol,vec3(1.),.5)*core*1.3;
-        gl_FragColor=vec4(col*vA,1.);}`,
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  }));
-  const lanterns = new THREE.Points(lg, lmat); lanterns.frustumCulled = false; scene.add(lanterns);
-
-  /* ── the mirror seams: faint lines where the mirrors meet (floor + ceiling) ── */
+  // the rim: the box's front edge, a hairline catching the light
   {
-    const v = [];
-    for (let k of [0, RH]) for (let i = -4; i <= 4; i++) {
-      const x = i * RW + RW / 2;
-      v.push(x, k, -4 * RD - RD / 2, x, k, 4 * RD + RD / 2, -4 * RW - RW / 2, k, i * RD + RD / 2, 4 * RW + RW / 2, k, i * RD + RD / 2);
+    const g = new THREE.EdgesGeometry(new THREE.BoxGeometry(BW * .999, BH * .999, .001));
+    const e = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x3a3640 })); e.position.z = -.001; scene.add(e);
+  }
+
+  // ── the booth (sized to the clay DJ, who's shorter than a person) ──
+  const BOOTH = { z: -.76, top: FY + .44, w: .58, d: .2 };
+  const boothMat = new THREE.MeshStandardMaterial({ color: 0x15131a, roughness: .5, metalness: .35 });
+  const frontTex = canvasTex(512, 256, (g, w, h) => {
+    g.fillStyle = '#0d0c10'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '400 54px "Michroma", "DM Sans", sans-serif';
+    try { g.letterSpacing = '18px'; } catch (e) {}
+    g.fillText('ILLENIUM', w / 2 + 9, h / 2 + 18);
+  });
+  const frontMat = new THREE.MeshStandardMaterial({ color: 0x15131a, roughness: .5, metalness: .35, emissive: 0xffffff, emissiveMap: frontTex, emissiveIntensity: 1.3 });
+  const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
+  const bh = BOOTH.top - FY;
+  box(BOOTH.w, bh, BOOTH.d, [boothMat, boothMat, boothMat, boothMat, frontMat, boothMat], 0, FY + bh / 2, BOOTH.z);
+  const deckMat = new THREE.MeshStandardMaterial({ color: 0x1d1c22, roughness: .4, metalness: .5 });
+  const glowTeal = new THREE.MeshBasicMaterial({ color: 0x4fd1ff, toneMapped: false });
+  const glowAmber = new THREE.MeshBasicMaterial({ color: 0xffb347, toneMapped: false });
+  const platters = [];
+  [-.15, .15].forEach(x => {
+    box(.13, .018, .15, deckMat, x, BOOTH.top + .009, BOOTH.z);
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(.052, .052, .008, 32), new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: .3, metalness: .6 }));
+    p.position.set(x, BOOTH.top + .022, BOOTH.z + .015); p.castShadow = true; scene.add(p); platters.push(p);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.054, .003, 6, 40), glowTeal); ring.rotation.x = Math.PI / 2; ring.position.set(x, BOOTH.top + .027, BOOTH.z + .015); scene.add(ring);
+    const dot = new THREE.Mesh(new THREE.BoxGeometry(.012, .004, .004), glowAmber); dot.position.set(0, .006, .042); p.add(dot);
+  });
+  box(.1, .022, .15, deckMat, 0, BOOTH.top + .011, BOOTH.z);
+  for (let i = 0; i < 4; i++) { const k = new THREE.Mesh(new THREE.CylinderGeometry(.007, .007, .01, 10), i % 2 ? glowAmber : glowTeal); k.position.set(-.036 + i * .024, BOOTH.top + .026, BOOTH.z - .03); scene.add(k); }
+  const lapTex = canvasTex(128, 80, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#2b1a3a'); gr.addColorStop(.5, '#b8322a'); gr.addColorStop(1, '#ffb347'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  box(.12, .006, .08, deckMat, .27, BOOTH.top + .004, BOOTH.z);
+  const lid = new THREE.Mesh(new THREE.PlaneGeometry(.12, .075), new THREE.MeshBasicMaterial({ map: lapTex, toneMapped: false, side: THREE.DoubleSide }));
+  lid.position.set(.27, BOOTH.top + .045, BOOTH.z - .04); lid.rotation.x = -.25; scene.add(lid);
+
+  /* ── THE CHANDELIER (12-11, Eric: "that multi-tiered chandelier in the ceiling") ──
+     Three brass rings hung one under the other from a stem, each ring lined
+     with little bulbs on top and crystal drops beneath. It is the room's
+     light: a point light in its heart takes its colour (amber → rose → violet
+     → teal, drifting, each tier a step apart) and swells on the kick; a
+     spotlight from its base throws the soft shadows of the DJ and the booth. */
+  const CH = { x: 0, y: BH / 2, z: -.92 };
+  const PAL = [new THREE.Color(0xffb347), new THREE.Color(0xff5f8a), new THREE.Color(0xb57bff), new THREE.Color(0x4fd1ff)];
+  const palAt = (u, out) => { u = ((u % 1) + 1) % 1 * PAL.length; const i = Math.floor(u), f = u - i; return out.copy(PAL[i]).lerp(PAL[(i + 1) % PAL.length], f * f * (3 - 2 * f)); };
+  const brass = new THREE.MeshStandardMaterial({ color: 0xc9a46a, metalness: .9, roughness: .28 });
+  const chand = new THREE.Group(); chand.position.set(CH.x, CH.y, CH.z); scene.add(chand);
+  { const st = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, .34, 8), brass); st.position.y = -.17; chand.add(st); }
+  const TIERS = [{ y: -.12, r: .25, n: 18 }, { y: -.22, r: .18, n: 14 }, { y: -.31, r: .1, n: 10 }];
+  const nC = TIERS.reduce((s, t) => s + t.n, 0);
+  const crystal = new THREE.OctahedronGeometry(1, 0); crystal.scale(.011, .032, .011);
+  const crys = new THREE.InstancedMesh(crystal, new THREE.MeshBasicMaterial({ toneMapped: false }), nC);
+  const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(.009, 10, 8), new THREE.MeshBasicMaterial({ toneMapped: false }), nC);
+  const glowP = new Float32Array(nC * 3), glowC = new Float32Array(nC * 3), tierOf = new Uint8Array(nC);
+  {
+    const mm = new THREE.Matrix4(); let k = 0;
+    TIERS.forEach((t, ti) => {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(t.r, .005, 8, 64), brass); ring.rotation.x = Math.PI / 2; ring.position.y = t.y; chand.add(ring);
+      for (let s = 0; s < 4; s++) { const a = s / 4 * Math.PI * 2 + ti * .4, sp = new THREE.Mesh(new THREE.CylinderGeometry(.003, .003, t.r, 6), brass); sp.position.set(Math.cos(a) * t.r / 2, t.y + .01, Math.sin(a) * t.r / 2); sp.rotation.z = Math.PI / 2; sp.rotation.y = -a; chand.add(sp); }
+      for (let i = 0; i < t.n; i++, k++) {
+        const a = i / t.n * Math.PI * 2 + ti * .2, x = Math.cos(a) * t.r, z = Math.sin(a) * t.r, drop = .045 + (i % 3) * .012;
+        mm.makeTranslation(x, t.y - drop, z); crys.setMatrixAt(k, mm);
+        mm.makeTranslation(x, t.y + .012, z); bulbs.setMatrixAt(k, mm);
+        glowP[k * 3] = x; glowP[k * 3 + 1] = t.y - drop; glowP[k * 3 + 2] = z; tierOf[k] = ti;
+      }
+    });
+    const fin = new THREE.Mesh(new THREE.SphereGeometry(.018, 14, 10), brass); fin.position.y = -.36; chand.add(fin);
+  }
+  chand.add(crys, bulbs);
+  const glowGeo = new THREE.BufferGeometry(); glowGeo.setAttribute('position', new THREE.BufferAttribute(glowP, 3)); glowGeo.setAttribute('color', new THREE.BufferAttribute(glowC, 3));
+  const glowTex = canvasTex(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.3, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
+  const glow = new THREE.Points(glowGeo, new THREE.PointsMaterial({ size: .07, map: glowTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  chand.add(glow);
+  // its light
+  scene.add(new THREE.HemisphereLight(0x6a5aa8, 0x140a12, .3));
+  const heart = new THREE.PointLight(0xffb347, 3, 2.6, 1.5); heart.position.set(CH.x, CH.y - .22, CH.z); scene.add(heart);
+  const key = new THREE.SpotLight(0xfff0dd, 7, 3, .62, .75, 1.5);
+  key.position.set(CH.x, CH.y - .37, CH.z + .05); key.target.position.set(0, FY + .3, -.85);
+  key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -.0006; key.shadow.camera.near = .1; key.shadow.camera.far = 3;
+  scene.add(key, key.target);
+  const pink = new THREE.PointLight(0xff4f9a, 1.4, 2, 1.6); pink.position.set(-.38, FY + .9, -BD + .12); scene.add(pink);
+  const teal = new THREE.PointLight(0x3fd4ff, 1.4, 2, 1.6); teal.position.set(.38, FY + .9, -BD + .12); scene.add(teal);
+  // dust in the air, catching the light
+  const dn = 160, dp = new Float32Array(dn * 3);
+  for (let i = 0; i < dn; i++) { dp[i * 3] = (R() - .5) * BW; dp[i * 3 + 1] = FY + R() * BH; dp[i * 3 + 2] = -R() * BD; }
+  const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(dp, 3));
+  const dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xffe9cc, size: .006, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending }));
+  scene.add(dust);
+
+  /* ── THE DJ: a little clay buddy (12-11, Eric: "a cartoon character … nothing
+     scary") — an original claymation figure, not anyone's character: a
+     lavender bean of a body, a round head with a curl on top, big googly eyes
+     that follow YOU (the eye moves when you tilt), a smile, rosy cheeks, teal
+     headphones, and bendy noodle arms (a chain of clay beads along a curve)
+     reaching for the decks. On the beat it squashes and stretches like clay,
+     nods, sways, blinks now and then, and sometimes throws an arm up. ── */
+  const clayTex = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${R() < .5 ? '255,255,255' : '0,0,0'},${R() * .12})`; g.beginPath(); g.arc(R() * w, R() * h, .5 + R() * 2.2, 0, 6.283); g.fill(); } });
+  clayTex.colorSpace = THREE.NoColorSpace; clayTex.wrapS = clayTex.wrapT = THREE.RepeatWrapping;
+  const clay = new THREE.MeshStandardMaterial({ color: 0xb9a6f2, roughness: .62, metalness: 0, bumpMap: clayTex, bumpScale: .6 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x1a1720, roughness: .4 });
+  const white = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .25 });
+  const cheekMat = new THREE.MeshStandardMaterial({ color: 0xff8fb1, roughness: .7, transparent: true, opacity: .8 });
+  const phonesMat = new THREE.MeshStandardMaterial({ color: 0x24222c, roughness: .35, metalness: .4 });
+  const ZB = -.98;                                           // where it stands
+  const bud = new THREE.Group(); bud.position.set(0, FY + .3, ZB); scene.add(bud);
+  const cast = o => { o.castShadow = true; o.receiveShadow = true; return o; };
+  const body = cast(new THREE.Mesh(new THREE.CapsuleGeometry(.115, .2, 8, 20), clay)); body.position.y = .16; bud.add(body);
+  const headG = new THREE.Group(); headG.position.y = .4; bud.add(headG);
+  const head = cast(new THREE.Mesh(new THREE.SphereGeometry(.1, 28, 20), clay)); head.scale.set(1.05, 1.12, .98); headG.add(head);
+  const curl = cast(new THREE.Mesh(new THREE.TorusGeometry(.025, .011, 8, 20, Math.PI * 1.6), clay)); curl.position.set(.01, .118, 0); curl.rotation.set(0, Math.PI / 2, .6); headG.add(curl);
+  const eyes = [], pupils = [];
+  [-.038, .038].forEach(x => {
+    const e = new THREE.Mesh(new THREE.SphereGeometry(.031, 18, 14), white); e.position.set(x, .02, .082); headG.add(e); eyes.push(e);
+    const p = new THREE.Mesh(new THREE.SphereGeometry(.014, 12, 10), dark); p.position.set(x, .02, .108); headG.add(p); pupils.push(p);
+    const c = new THREE.Mesh(new THREE.SphereGeometry(.018, 12, 8), cheekMat); c.scale.set(1, .6, .35); c.position.set(x * 1.75, -.03, .085); headG.add(c);
+  });
+  const smile = new THREE.Mesh(new THREE.TorusGeometry(.026, .006, 8, 20, Math.PI), dark); smile.position.set(0, -.035, .095); smile.rotation.z = Math.PI; headG.add(smile);
+  const band = cast(new THREE.Mesh(new THREE.TorusGeometry(.112, .009, 8, 30, Math.PI), phonesMat)); band.position.y = .01; headG.add(band);
+  [-.112, .112].forEach(x => {
+    const cup = cast(new THREE.Mesh(new THREE.CylinderGeometry(.034, .034, .026, 20), phonesMat)); cup.rotation.z = Math.PI / 2; cup.position.set(x, -.005, 0); headG.add(cup);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.028, .003, 6, 24), glowTeal); ring.rotation.y = Math.PI / 2; ring.position.set(x + Math.sign(x) * .014, -.005, 0); headG.add(ring);
+  });
+  // the noodle arms: beads along a curve, one draw each
+  const NB = 14, bead = new THREE.SphereGeometry(.024, 12, 10);
+  const arms = [0, 1].map(() => { const im = new THREE.InstancedMesh(bead, clay, NB + 1); im.castShadow = true; im.frustumCulled = false; scene.add(im); return im; });
+  const mitt = new THREE.Matrix4(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _qI = new THREE.Quaternion();
+  const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3());
+  function noodle(im, S, C, T) {
+    curve.v0.copy(S); curve.v1.copy(C); curve.v2.copy(T);
+    for (let i = 0; i <= NB; i++) {
+      curve.getPoint(i / NB, _v);
+      const sc = i === NB ? 1.45 : 1 - i / NB * .12;           // a mitten of a hand at the end
+      mitt.compose(_v, _qI, _s.set(sc, sc, sc)); im.setMatrixAt(i, mitt);
     }
-    const g = keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
-    scene.add(new THREE.LineSegments(g, keep(new THREE.LineBasicMaterial({ color: 0x2a2d38, transparent: true, opacity: .5 }))));
-  }
-  // a dark, glossy floor over the mirrored room below (drawn before the lanterns)
-  const floor = new THREE.Mesh(keep(new THREE.PlaneGeometry(400, 400)), keep(new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .32, depthWrite: false })));
-  floor.rotation.x = -Math.PI / 2; floor.renderOrder = -1; scene.add(floor);
-
-  /* ── THE DJ + booth ── */
-  const rimMat = att => keep(new THREE.ShaderMaterial({
-    uniforms: { uRim: { value: new THREE.Color(0xff9a5a) }, uAtt: { value: att } },
-    vertexShader: `varying vec3 vN;varying vec3 vV;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=-mv.xyz;gl_Position=projectionMatrix*mv;}`,
-    fragmentShader: `uniform vec3 uRim;uniform float uAtt;varying vec3 vN;varying vec3 vV;
-      void main(){vec3 n=normalize(vN),v=normalize(vV);float f=1.-abs(dot(n,v));
-        float rim=pow(f,2.4)*1.5;float top=max(n.y,0.)*.10;
-        vec3 col=vec3(.018,.016,.02)+uRim*(rim+top)+vec3(.35,.5,.7)*pow(f,6.)*.25;
-        gl_FragColor=vec4(col*uAtt,1.);}`,
-  }));
-  const glowMat = att => keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(0x4fd1ff).multiplyScalar(att) }));
-  // the laptop screen: a little gradient
-  const scr = document.createElement('canvas'); scr.width = 128; scr.height = 80;
-  { const g = scr.getContext('2d'), gr = g.createLinearGradient(0, 0, 128, 80); gr.addColorStop(0, '#2b1a3a'); gr.addColorStop(.5, '#b8322a'); gr.addColorStop(1, '#ffb347'); g.fillStyle = gr; g.fillRect(0, 0, 128, 80); g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '700 13px sans-serif'; g.fillText('SKYFIRE', 12, 46); }
-  const scrTex = keep(new THREE.CanvasTexture(scr)); scrTex.colorSpace = THREE.SRGBColorSpace;
-  const screenMat = att => keep(new THREE.MeshBasicMaterial({ map: scrTex, color: new THREE.Color(att, att, att) }));
-  const cap = (r, l) => new THREE.CapsuleGeometry(r, l, 4, 10);
-  // static: booth body + legs
-  const gStatic = keep(merge([
-    [new THREE.BoxGeometry(1.7, .95, .7), M(0, .475, 0)],
-    [new THREE.BoxGeometry(1.8, .05, .78), M(0, .975, 0)],
-    [cap(.085, .7), M(-.13, .45, -.62)], [cap(.085, .7), M(.13, .45, -.62)],
-    [new THREE.CylinderGeometry(.17, .17, .05, 28), M(-.52, 1.02, .05)], [new THREE.CylinderGeometry(.17, .17, .05, 28), M(.52, 1.02, .05)],
-    [new THREE.BoxGeometry(.36, .06, .42), M(0, 1.03, .05)],
-    [new THREE.BoxGeometry(.38, .02, .26), M(.0, 1.06, -.2, 0, 0, 0)],
-  ]));
-  const gGlow = keep(merge([
-    [new THREE.TorusGeometry(.16, .007, 6, 40), M(-.52, 1.05, .05, Math.PI / 2)], [new THREE.TorusGeometry(.16, .007, 6, 40), M(.52, 1.05, .05, Math.PI / 2)],
-    [new THREE.BoxGeometry(1.72, .025, .01), M(0, .62, .356)], [new THREE.BoxGeometry(1.72, .025, .01), M(0, .3, .356)],
-    ...[-.1, -.03, .04, .11].map(x => [new THREE.BoxGeometry(.03, .012, .03), M(x, 1.065, .16)]),
-  ]));
-  const gScreen = keep(new THREE.PlaneGeometry(.36, .22)); gScreen.applyMatrix4(M(0, 1.18, -.31, -.35));
-  const gScreenBack = keep(new THREE.BoxGeometry(.38, .24, .012)); gScreenBack.applyMatrix4(M(0, 1.18, -.318, -.35));
-  const gTorso = keep(merge([[cap(.19, .42), M(0, 0, 0)], [cap(.07, .1), M(0, .38, 0)]]));                  // around its own pivot (hips at 0)
-  const gHead = keep(merge([[new THREE.SphereGeometry(.115, 20, 14), M(0, .1, 0)], [new THREE.TorusGeometry(.13, .022, 8, 24, Math.PI), M(0, .13, 0, 0, Math.PI / 2, 0)], [new THREE.CylinderGeometry(.05, .05, .05, 14), M(-.125, .09, 0, 0, 0, Math.PI / 2)], [new THREE.CylinderGeometry(.05, .05, .05, 14), M(.125, .09, 0, 0, 0, Math.PI / 2)]]));
-  const gArm = keep(merge([[cap(.05, .24), M(0, -.17, 0)], [cap(.045, .24), M(0, -.42, .12, -.7)], [new THREE.SphereGeometry(.05, 10, 8), M(0, -.53, .27)]]));   // shoulder pivot at 0, reaching forward/down
-  function buildDJ(att) {
-    const g = new THREE.Group(), rim = rimMat(att), glow = glowMat(att), screen = screenMat(att);
-    g.add(new THREE.Mesh(gStatic, rim), new THREE.Mesh(gGlow, glow), new THREE.Mesh(gScreen, screen), new THREE.Mesh(gScreenBack, rim));
-    const torso = new THREE.Group(); torso.position.set(0, 1.12, -.62); g.add(torso);
-    torso.add(new THREE.Mesh(gTorso, rim));
-    const head = new THREE.Group(); head.position.set(0, .48, .02); torso.add(head); head.add(new THREE.Mesh(gHead, rim));
-    const armL = new THREE.Group(); armL.position.set(-.25, .27, 0); torso.add(armL); armL.add(new THREE.Mesh(gArm, rim));
-    const armR = new THREE.Group(); armR.position.set(.25, .27, 0); torso.add(armR); armR.add(new THREE.Mesh(gArm, rim));
-    g.userData = { torso, head, armL, armR, rim, glow };
-    return g;
-  }
-  const djs = [];
-  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 0; k++) {
-    const att = Math.pow(0.8, Math.abs(i) + Math.abs(j) + Math.abs(k));
-    const d = buildDJ(att);
-    // the DJ stands at (0, 0, -1.2) in the cell, facing the visitor; mirrored like everything else
-    d.position.set(mx(i, 0), my(k, 0), mz(j, -1.2));
-    d.scale.set(flip(i), flip(k), flip(j));
-    scene.add(d); djs.push(d);
+    im.instanceMatrix.needsUpdate = true;
   }
 
-  /* ── looking round: gyroscope (zeroed to face the DJ) + drag ── */
-  const euler = new THREE.Euler(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2), zee = new THREE.Vector3(0, 0, 1);
-  const yawQ = new THREE.Quaternion(), dragQ = new THREE.Quaternion(), tmpQ = new THREE.Quaternion();
-  let alpha0 = null, dragYaw = 0, dragPitch = 0, last = null;
-  const D2R = Math.PI / 180;
+  // ── looking in: gyroscope (re-centring slowly) + drag ──
+  let nb = null, ng = null, dragX = 0, dragY = 0, last = null, ex = 0, ey = 0;
   const cv = renderer.domElement;
-  cv.addEventListener('pointerdown', e => { last = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); });
-  cv.addEventListener('pointermove', e => { if (!last) return; dragYaw += (e.clientX - last[0]) * .005; dragPitch = Math.max(-1.2, Math.min(1.2, dragPitch + (e.clientY - last[1]) * .004)); last = [e.clientX, e.clientY]; });
+  cv.addEventListener('pointerdown', e => { last = [e.clientX, e.clientY]; try { cv.setPointerCapture(e.pointerId); } catch (er) {} });
+  cv.addEventListener('pointermove', e => { if (!last) return; dragX = Math.max(-1.2, Math.min(1.2, dragX - (e.clientX - last[0]) / Wp * 2.4)); dragY = Math.max(-1.5, Math.min(1.5, dragY + (e.clientY - last[1]) / Hp * 3)); last = [e.clientX, e.clientY]; });
   const up = () => { last = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 
-  const clock = new THREE.Clock();
-  let raf = 0, lvl = 0, beat = 0, hype = 0, nextHype = 6, rimHue = 0;
-  const rimCol = new THREE.Color();
+  const clock = new THREE.Clock(), D2R = Math.PI / 180;
+  let raf = 0, disposed = false, lvl = 0, hype = 0, nextHype = 5, ledT = 0, rightOn = 0, blink = 0, nextBlink = 2;
+  const tL = new THREE.Vector3(), tR = new THREE.Vector3(), S = new THREE.Vector3(), Cc = new THREE.Vector3(), col = new THREE.Color(), camLocal = new THREE.Vector3();
   function frame() {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(.05, clock.getDelta()), t = clock.elapsedTime;
     const raw = level ? level() : 0;
-    lvl += ((raw > 0 ? raw : 0) - lvl) * .25;
-    const pulse = raw > 0 ? Math.max(0, lvl - .25) * 1.6 : (.5 + .5 * Math.sin(t * 2 * Math.PI * 124 / 60)) * .25;   // no music yet: a 124 bpm breath
-    beat += dt * (raw > 0 ? 2 * Math.PI * 124 / 60 : 2 * Math.PI * 124 / 60);
-    lmat.uniforms.uT.value = t; lmat.uniforms.uLvl.value = pulse;
-    // the rim colour drifts through the lanterns' palette
-    rimHue = (rimHue + dt * .03) % 1; rimCol.setHSL((0.04 + Math.sin(rimHue * 6.283) * .08 + 1) % 1, .9, .55);
-    // the DJ: a bob and a nod on the beat, the left hand on the jog wheel, the right hand up now and then
-    if (t > nextHype) { hype = 1; nextHype = t + 7 + Math.random() * 6; }
-    hype = Math.max(0, hype - dt / 1.8);
-    const nod = Math.sin(beat), up2 = Math.sin(Math.min(1, hype * 1.4) * Math.PI / 2);
-    for (const d of djs) {
-      const u = d.userData;
-      u.torso.position.y = 1.12 + Math.abs(nod) * .018;
-      u.torso.rotation.x = .12 + Math.abs(nod) * .03;
-      u.head.rotation.x = .1 + nod * .12 * (.6 + pulse);
-      u.armL.rotation.x = -.15 + Math.sin(t * 1.7) * .08; u.armL.rotation.z = .12 + Math.cos(t * 1.7) * .05;
-      u.armR.rotation.x = -.15 - up2 * 2.6 + Math.sin(t * 2.3) * .05; u.armR.rotation.z = -.12 - up2 * .3;
-      u.rim.uniforms.uRim.value.copy(rimCol).multiplyScalar(.75 + pulse * .8);
+    lvl += (raw - lvl) * .3;
+    const ph = t * 124 / 60 * Math.PI * 2;
+    const kick = raw > 0 ? Math.max(0, lvl - .22) * 2 : Math.pow(.5 + .5 * Math.cos(ph), 6) * .4;
+    // the eye: gyro tilt (relative to a slowly re-centring neutral), or drag
+    let tx = dragX, ty = dragY;
+    if (gyro && gyro.on && gyro.b != null) {
+      if (nb == null) { nb = gyro.b; ng = gyro.g; }
+      nb += (gyro.b - nb) * Math.min(1, dt / 6); ng += (gyro.g - ng) * Math.min(1, dt / 6);
+      tx += Math.sin((gyro.g - ng) * D2R) * D * 1.1;
+      ty += -Math.sin((gyro.b - nb) * D2R) * D * 1.1;
     }
-    // the camera
-    if (gyro && gyro.on && gyro.a != null) {
-      if (alpha0 == null) alpha0 = gyro.a;
-      const orient = ((screen.orientation && screen.orientation.angle) || window.orientation || 0) * D2R;
-      euler.set(gyro.b * D2R, (gyro.a - alpha0) * D2R, -gyro.g * D2R, 'YXZ');
-      camera.quaternion.setFromEuler(euler); camera.quaternion.multiply(q1); camera.quaternion.multiply(q0.setFromAxisAngle(zee, -orient));
-      yawQ.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -dragYaw);
-      camera.quaternion.premultiply(yawQ);
-    } else {
-      // no gyro: drag, with a slow drift so the room breathes
-      euler.set(-dragPitch - .08 + Math.sin(t * .3) * .03, -dragYaw + Math.sin(t * .17) * .12, 0, 'YXZ');
-      camera.quaternion.setFromEuler(euler);
+    tx = Math.max(-1.3, Math.min(1.3, tx)); ty = Math.max(-1.7, Math.min(1.7, ty));
+    ex += (tx - ex) * .18; ey += (ty - ey) * .18;
+    setEye(ex, ey);
+    // the chandelier: each tier a step apart in the palette, drifting; everything swells on the kick
+    for (let k = 0; k < nC; k++) {
+      palAt(t * .05 + tierOf[k] * .25 + k * .004, col);
+      const b = .55 + .45 * Math.sin(t * 2.2 + k * .9) * .5 + kick * 1.1;
+      crys.setColorAt(k, col.clone().multiplyScalar(.6 + b * .8));
+      bulbs.setColorAt(k, col.clone().lerp(new THREE.Color(1, .95, .85), .6).multiplyScalar(1 + kick));
+      glowC[k * 3] = col.r * b; glowC[k * 3 + 1] = col.g * b; glowC[k * 3 + 2] = col.b * b;
     }
+    crys.instanceColor.needsUpdate = true; bulbs.instanceColor.needsUpdate = true; glowGeo.attributes.color.needsUpdate = true;
+    palAt(t * .05 + .25, heart.color); heart.intensity = 2.4 + kick * 5;
+    palAt(t * .05 + .1, col); key.color.copy(col).lerp(new THREE.Color(1, .95, .88), .55); key.intensity = 6 + kick * 4;
+    chand.rotation.y += dt * .08;
+    // the room
+    ledT += dt; if (((ledT * 20) | 0) !== (((ledT - dt) * 20) | 0)) paintLED(t, kick);
+    pink.intensity = 1 + kick * 2.5; teal.intensity = 1 + kick * 2.5 * (.5 + .5 * Math.sin(t * .7));
+    platters.forEach(p => { p.rotation.y -= dt * 3.5; });
+    dust.rotation.y += dt * .02;
+    // the clay DJ: squash + stretch on the beat, a nod, a sway, a blink; noodle arms on the decks
+    const nod = Math.sin(ph), sway = Math.sin(ph / 2), sq = Math.pow(Math.abs(Math.cos(ph / 2)), 4);
+    bud.scale.set(1 + sq * .05, 1 - sq * .06, 1 + sq * .05);
+    bud.rotation.z = sway * .05; bud.position.x = sway * .01;
+    headG.rotation.x = .08 + nod * .14 * (.6 + kick); headG.rotation.z = -sway * .06;
+    if (t > nextBlink) { blink = 1; nextBlink = t + 2 + Math.random() * 3.5; }
+    blink = Math.max(0, blink - dt * 7);
+    const eyeY = 1 - Math.sin(Math.min(1, blink) * Math.PI) * .9;
+    eyes.forEach(e => e.scale.set(1, eyeY, 1)); pupils.forEach(p => p.scale.set(1, eyeY, 1));
+    // the googly eyes follow you
+    bud.updateMatrixWorld(true);
+    camLocal.copy(camera.position); headG.worldToLocal(camLocal);
+    pupils.forEach((p, i) => { const e = eyes[i].position; _v.copy(camLocal).sub(e).normalize(); p.position.copy(e).addScaledVector(_v, .026); });
+    // the arms
+    if (t > nextHype) { hype = 1; nextHype = t + 6 + Math.random() * 6; }
+    hype = Math.max(0, hype - dt / 2);
+    const up2 = Math.sin(Math.min(1, hype * 1.3) * Math.PI / 2);
+    rightOn += ((Math.floor(t / 2.6) % 2 ? 1 : 0) - rightOn) * Math.min(1, dt * 5);
+    const top = BOOTH.top + .04;
+    // its left arm (on OUR right: it faces us) spins the right-hand deck; its right arm works the other deck / the mixer
+    tL.set(.15 + Math.cos(t * 3) * .02, top, BOOTH.z + .01 + Math.sin(t * 3) * .02);
+    tR.set(-.15 + rightOn * .14 + Math.sin(t * 2) * .01, top, BOOTH.z - .01);
+    if (up2 > .01) tR.lerp(_s.set(-.2, FY + 1.02, ZB + .05), up2);
+    [[arms[0], .105, tL], [arms[1], -.105, tR]].forEach(([im, sx, T]) => {
+      S.set(sx * bud.scale.x, .28 * bud.scale.y, .02); bud.localToWorld(S);
+      Cc.copy(S).lerp(T, .5); Cc.x += Math.sign(sx) * .09; Cc.y -= .05;   // the elbow-ish bend, out to the side
+      noodle(im, S, Cc, T);
+    });
     renderer.render(scene, camera);
   }
+  paintLED(0, 0);
   frame();
+  ov.classList.add('dj-in');
   return {
     dispose() {
-      cancelAnimationFrame(raf);
-      disposables.forEach(d => { try { d.dispose(); } catch (e) {} });
+      disposed = true; cancelAnimationFrame(raf);
+      scene.traverse(o => {
+        if (o.geometry) o.geometry.dispose();
+        const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+        ms.forEach(mm => { Object.values(mm).forEach(v => { if (v && v.isTexture) v.dispose(); }); mm.dispose(); });
+      });
       renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) {}
       cv.remove();
     },

@@ -28,8 +28,8 @@
 
    12-11: FOUR PROMOS in a shuffled bag (MODS at the end): AEROSMITH (this
    poster), BURIAL (the website's night-bus window, rain fixed for phones),
-   ILLENIUM (tap: the paper burns; gyroscope parallax; ENTER EXPERIENCE = the
-   infinity-mirror room, promo-room.js), FOO FIGHTERS (the same burning paper,
+   ILLENIUM (a clean page; ENTER EXPERIENCE = the phone as the opening of a
+   tiny room with a clay DJ under a chandelier, promo-room.js), FOO FIGHTERS (the same burning paper,
    slower, over the band photo). Each is { html, face(W,H), mount(pr, m) }: face = the painted canvas
    the circle opens onto (none for Burial); mount builds it 2 screens ahead and
    pushes its teardown onto m.stops; whileOn() runs a loop only while the card
@@ -914,59 +914,31 @@ void main(){
     };
   }
 
-  /* ══ ILLENIUM · "SKYFIRE" (MOCK ALBUM) — the paper burns; then ENTER EXPERIENCE ══
-     Under the paper: his photo in a teal-to-fire wash, the release, PRE-SAVE,
-     embers with gyro parallax, and ENTER EXPERIENCE (12-11, Eric): a three.js
-     infinity-mirror room (Yayoi Kusama-style) with a DJ in it, looked round
-     with the gyroscope — promo-room.js, loaded only when it's opened. */
-  const IL_TRACKS = ['skyfire', 'kindling', 'heartlight', 'afterburn', 'ash & gold', 'second sun'];
-  function paintIllenium(g, W, H) {
-    return Promise.all([IMG('images/mk/aero-paper.jpg'), loadFont('400 30px "Michroma"'), loadFont('700 12px "DM Sans"')]).then(([paper]) => {
-      const T = 640;
-      if (paper) for (let y = 0; y < H; y += T) for (let x = 0; x < W; x += T) g.drawImage(paper, x, y, T, T);
-      g.fillStyle = 'rgba(255,252,246,.62)'; g.fillRect(0, 0, W, H);
-      const vg = g.createRadialGradient(W / 2, H * .45, H * .1, W / 2, H * .5, H * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(60,40,20,.16)');
-      g.fillStyle = vg; g.fillRect(0, 0, W, H);
-      const sp = v => { try { g.letterSpacing = v; } catch (e) {} };
-      g.textAlign = 'center'; g.fillStyle = '#2a2420';
-      sp('2px'); g.globalAlpha = .45; g.font = '700 9.5px "DM Sans", sans-serif'; g.fillText('MOCKUP · FICTIONAL RELEASE', W / 2, 84); g.globalAlpha = 1;
-      sp('9px'); g.font = '400 15px "Michroma", "DM Sans", sans-serif'; g.fillText('ILLENIUM', W / 2 + 4, H * .27);
-      g.strokeStyle = 'rgba(42,36,32,.5)'; g.lineWidth = 1; g.beginPath(); g.arc(W / 2, H * .41, 44, 0, Math.PI * 2); g.stroke();
-      g.beginPath(); g.arc(W / 2, H * .41, 3, 0, Math.PI * 2); g.fillStyle = '#2a2420'; g.fill();
-      sp('3px'); g.font = '700 11px "DM Sans", sans-serif'; g.globalAlpha = .7; g.fillText('SOMETHING IS ABOUT TO CATCH', W / 2, H * .66); g.globalAlpha = 1;
-      sp('6px'); g.font = '400 13px "Michroma", "DM Sans", sans-serif'; g.fillText('03 · 13 · 27', W / 2 + 3, H * .7);
-      sp('0px');
-      return { hintY: H * .41 };
-    });
-  }
-  const ILLENIUM = burnPromo({
-    id: 'illenium', paint: paintIllenium, speed: [860, 1.7, 26],
-    under: () => `<img class="il-photo" alt="">
-          <div class="il-glow"></div>
-          <canvas class="il-embers" aria-hidden="true"></canvas>
-          <div class="il-stack">
-            <span class="il-word">ILLENIUM</span>
-            <h2 class="il-title">SKYFIRE</h2>
-            <span class="il-sub">THE NEW ALBUM · <b>03.13.27</b></span>
-            <ol class="il-tracks">${IL_TRACKS.map((t, i) => `<li><i>${String(i + 1).padStart(2, '0')}</i>${t}</li>`).join('')}</ol>
-            <button type="button" class="il-enter"><span>ENTER EXPERIENCE</span></button>
-            ${PRESAVE('il-btn')}
-            ${MOCK}
-          </div>`,
+  /* ══ ILLENIUM · "SKYFIRE" (MOCK ALBUM) — a clean page, then ENTER EXPERIENCE ══
+     Eric 12-11: "for illenium no fire, something a bit more modern and simple
+     for the page before the experience". His photo full-bleed under a soft
+     dusk wash, the album in Michroma, ENTER EXPERIENCE (a white pill) and a
+     quiet pre-save. The experience: promo-room.js — the phone is the opening
+     of a tiny room with a DJ in it (see there). */
+  const ILLENIUM = {
+    html: () => `<img class="il-photo" alt="">
+        <div class="il-shade"></div>
+        <div class="il-top"><span>ILLENIUM</span><em>NEW ALBUM</em></div>
+        <div class="il-stack">
+          <h2 class="il-title">SKYFIRE</h2>
+          <span class="il-sub">03 · 13 · 27</span>
+          <button type="button" class="il-enter"><span>ENTER EXPERIENCE</span><i>→</i></button>
+          <button type="button" class="pm-presave il-pre">PRE-SAVE</button>
+          ${MOCK}
+        </div>`,
+    face: null,   // the circle opens onto the dark; the page comes up once it lands
     mount(pr, m) {
-      const W = pr.clientWidth, H = pr.clientHeight;
-      const photo = pr.querySelector('.il-photo'), glowEl = pr.querySelector('.il-glow');
-      const embers = emberField(pr.querySelector('.il-embers'), W, H);
+      const photo = pr.querySelector('.il-photo');
       artistPic('illenium').then(a => { if (a && m.alive && !photo.src) { photo.onload = () => photo.classList.add('ok'); photo.src = a.picture_xl || a.picture_big; } });
       pr.querySelector('.il-enter').addEventListener('click', e => { e.stopPropagation(); openRoom(pr); });
-      return (now, dt, lit) => {
-        if (!lit) return;
-        embers(dt);
-        photo.style.transform = `translate3d(${(GYRO.x * 16).toFixed(1)}px, ${(GYRO.y * 12).toFixed(1)}px, 0) scale(1.1)`;
-        glowEl.style.transform = `translate3d(${(-GYRO.x * 26).toFixed(1)}px, ${(-GYRO.y * 18).toFixed(1)}px, 0)`;
-      };
+      pr.classList.add('pm-ready');
     },
-  });
+  };
   // ENTER EXPERIENCE: the room lives in promo-room.js (three.js from a CDN), loaded on first use
   function openRoom(pr) {
     askGyro(); buzz(14);                                       // still inside the tap
@@ -975,7 +947,7 @@ void main(){
     ov.innerHTML = `<div class="ilx-load"><i></i><span>ENTERING</span></div>
       <button type="button" class="ilx-x" aria-label="Close">✕</button>
       <div class="ilx-cap"><b>ILLENIUM</b><span>SKYFIRE · THE EXPERIENCE</span><em class="ilx-tr"></em></div>
-      <div class="ilx-tip">tilt your phone to look around · drag works too</div>`;
+      <div class="ilx-tip">tilt your phone to look inside · drag works too</div>`;
     root.appendChild(ov);
     requestAnimationFrame(() => ov.classList.add('on'));
     // the music: his real preview, through an analyser so the room can pulse with it (started inside the tap)
@@ -998,7 +970,7 @@ void main(){
       ov.classList.remove('on'); setTimeout(() => ov.remove(), 400);
     };
     ov.querySelector('.ilx-x').addEventListener('click', e => { e.stopPropagation(); close(); });
-    import('./promo-room.js?v=1').then(mod => {
+    import('./promo-room.js?v=3').then(mod => {
       if (closed) return;
       room = mod.openRoom(ov, { gyro: GYRO, level });
       ov.classList.add('ready');

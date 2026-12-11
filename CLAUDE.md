@@ -155,6 +155,33 @@
 > primitive DJ + booth merged to 7 meshes with a RIM shader, copies in the nearest 18
 > cells; gyroscope camera (DeviceOrientationControls maths, zeroed to face the DJ) +
 > drag. Node check: 145 draw calls, 96k tris.
+> ROUND 2 (12-11, Eric: no fire for Illenium, "more modern and simple" page; the room
+> "kinda ahhh" — wanted "a tiny room the size of your phone … a miniature DJ in your hand",
+> no infinity mirror, "realistic human models … PS2 assets"): ILLENIUM is a plain page
+> (photo, dusk wash, Michroma SKYFIRE, white ENTER EXPERIENCE pill, quiet pre-save; no
+> face — the circle opens onto dark). promo-room.js v2 = the SCREEN IS THE BOX'S
+> OPENING: room exactly 1 × H/W wide/tall, BD 1.7 deep, OFF-AXIS projection
+> (`setEye`: eye D=3 in front, frustum through the screen edges), gyro tilt moves the eye
+> (neutral re-centres over ~6s) + drag. Room: slat walls, concrete floor, LED wall
+> canvas (music ripple), booth with ILLENIUM front, two decks + mixer + laptop, key
+> SpotLight with PCF soft shadows, pink/teal points, beam + dust. DJ = three.js's
+> Michelle.glb (Mixamo, ~16k verts, textured) HOT-LINKED from jsDelivr gh (demo only —
+> swap/license before public), posed per frame from rest: spine lean, head nod, hip
+> sway, TWO-BONE IK arms (`reach`/`aim`) onto the decks / mixer, a hand up now and then.
+> She faces +Z, so her LEFT hand is on the viewer's RIGHT. Booth sized to her reach
+> (arms ≈ .29; node test: hands land on the decks). Needs the IMPORT MAP at the top of
+> index.html (three + three/addons/).
+> ROUND 3 (12-11, Eric: "lights more Illenium … that multi-tiered chandelier … a cartoon
+> character like gumby, nothing scary"): the Michelle model + IK are GONE (no downloaded
+> model, no licence question). The DJ is an ORIGINAL clay character built from primitives
+> (not Gumby — an existing character): lavender bean body + head with a curl, googly
+> eyes whose pupils follow the camera, smile, cheeks, teal headphones, NOODLE ARMS
+> (InstancedMesh beads along a quadratic Bézier, `noodle`) onto the decks / mixer,
+> squash-and-stretch on the beat, blinks, an arm up now and then. Booth top FY+.44.
+> CHANDELIER: three brass tiers (r .25/.18/.10) with bulbs (instanced) on top, crystal
+> drops (instanced octahedra) under, glow sprites; colour drifts amber → rose → violet →
+> teal per tier (`palAt`), swells on the kick; a PointLight in its heart + a shadow
+> SpotLight from its base are the room's light. Node: 57 meshes, ~24k tris, 5 lights.
 
 > **MESSAGES / DMs (2026-11-30)** — `dms.js` + `dms.css` (self-contained, load
 > after app.js / doomscroll). The header's feedback bubble is now a paper plane
