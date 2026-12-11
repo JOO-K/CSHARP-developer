@@ -127,6 +127,21 @@
 > `inPoly` for inside tests, a thin stroked fibre edge (lighten ×0.5), 1–2 cracks out
 > of a corner. Links with both ends glued/pinned are skipped before any math (most
 > of the sheet): 4 holes ≈ 0.65–1ms/frame in node, peel stays local (~760 of 6.7k).
+> FOUR PROMOS (12-11): promos.js `MODS` = { aero, burial, illenium, foo }, each
+> `{ html, face(W,H), mount(pr, m) }` (m.stops = teardown; `whileOn` runs a loop only
+> while `.is-on`; `painted()` caches a face canvas per promo + size, which is both the
+> circle's face and the GL texture). `pick()` = shuffled bag, no repeats back to back.
+> Shared: `.pm-hint` (press icon, hidden on `.pm-tapped`), `.pm-ready`, `.pm-presave`,
+> `.pm-mock`. BURIAL = website themes.js view shader (light grid scaled by uniform Z)
+> + raindrop-fx; ⚠ raindrop-fx is in CANVAS px — the first phone port sized the glass in
+> CSS px (1/3 res on a 3× phone = mush); now device px (≤2×) with drop sizes + gravity
+> × the same factor; paused off screen. ILLENIUM "SKYFIRE" (MOCK): tap lights the paper
+> — IL_FS burn front (fbm-ragged, scorch → char → ember line), sparks canvas, then the
+> release under it with embers + GYRO parallax (`askGyro` inside the first tap; iOS
+> needs requestPermission from a tap). FOO FIGHTERS "DOWN TO THE WIRE" (MOCK): kick
+> drum face, 72² wave-equation membrane → FF_FS lights the skin by slope and bends the
+> print; tap = synthesized kick (`kick`), stage shake, quick taps = roll + light flash.
+> Fonts added: Michroma, Anton, Barlow Condensed (Google); Bookish (fonts/).
 
 > **MESSAGES / DMs (2026-11-30)** — `dms.js` + `dms.css` (self-contained, load
 > after app.js / doomscroll). The header's feedback bubble is now a paper plane
