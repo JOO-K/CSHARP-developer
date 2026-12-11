@@ -142,6 +142,19 @@
 > drum face, 72² wave-equation membrane → FF_FS lights the skin by slope and bends the
 > print; tap = synthesized kick (`kick`), stage shake, quick taps = roll + light flash.
 > Fonts added: Michroma, Anton, Barlow Condensed (Google); Bookish (fonts/).
+> 12-11 later: the burn is SHARED (`burnPromo(cfg)`: BURN_FS with speed uniform BS =
+> [A, τ, L], r = A(1−e^(−age/τ)) + L·age; `.bp-burn/.bp-sparks/.bp-under`, `.bp-lit`,
+> `.bp-done`; `emberField`). FOO FIGHTERS is now a burning gig flyer (slower: τ 3.8 vs
+> Illenium's 1.7) over the band photo, centred logo + small album info + dates +
+> PRE-SAVE; logo = images/mk/foo-logo.png if Eric drops it in, else Anton text (the kick
+> drum is gone; git has it). ILLENIUM gets ENTER EXPERIENCE → `openRoom` (promos.js):
+> overlay `.ilx` on `.ds-root`, his preview via an analyser, then `import('./promo-room.js')`
+> — three.js r170 from jsDelivr; an infinity-mirror (Kusama) room: one 6×6×3.2 m cell +
+> MIRRORED copies (odd cells flipped, 0.8 per bounce) instead of reflection passes;
+> lanterns = ONE Points draw (~38.7k sprites, breathe + wave + music pulse); a
+> primitive DJ + booth merged to 7 meshes with a RIM shader, copies in the nearest 18
+> cells; gyroscope camera (DeviceOrientationControls maths, zeroed to face the DJ) +
+> drag. Node check: 145 draw calls, 96k tris.
 
 > **MESSAGES / DMs (2026-11-30)** — `dms.js` + `dms.css` (self-contained, load
 > after app.js / doomscroll). The header's feedback bubble is now a paper plane

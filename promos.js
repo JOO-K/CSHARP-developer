@@ -28,8 +28,9 @@
 
    12-11: FOUR PROMOS in a shuffled bag (MODS at the end): AEROSMITH (this
    poster), BURIAL (the website's night-bus window, rain fixed for phones),
-   ILLENIUM (tap: the paper burns; gyroscope parallax), FOO FIGHTERS (the kick
-   drum). Each is { html, face(W,H), mount(pr, m) }: face = the painted canvas
+   ILLENIUM (tap: the paper burns; gyroscope parallax; ENTER EXPERIENCE = the
+   infinity-mirror room, promo-room.js), FOO FIGHTERS (the same burning paper,
+   slower, over the band photo). Each is { html, face(W,H), mount(pr, m) }: face = the painted canvas
    the circle opens onto (none for Burial); mount builds it 2 screens ahead and
    pushes its teardown onto m.stops; whileOn() runs a loop only while the card
    is the one on screen.
@@ -750,25 +751,23 @@ void main(){
     return loadScript.p[src] || (loadScript.p[src] = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }));
   }
 
-  /* ══ ILLENIUM · "SKYFIRE" (MOCK ALBUM) — tap, and the paper BURNS ══
-     Eric 12-11: "for illenium lets do a tap and from there the paper burns
-     and reveals the content underneath … can we use the gyroscope".
-     A sheet of warm white paper (the teaser) covers the card. A tap lights it
-     where you touched: a ragged burn front (fbm noise) runs out from there —
-     ahead of it the paper browns, at it a band of char with a glowing ember
-     edge, behind it nothing — and sparks lift off the front. More taps start
-     more fires. Underneath: his photo in a teal-to-fire wash, the release,
-     PRE-SAVE, and embers drifting up for good. The first tap also asks for
-     the GYROSCOPE (iOS only lets a page ask from inside a tap): tilt the
-     phone and the photo, the glow and the embers shift at different depths.
-     One fragment shader (the burn) + two small 2D canvases (sparks, embers). */
-  const GYRO = { x: 0, y: 0, tx: 0, ty: 0, asked: false, on: false };
+  /* ══ THE BURNING PAPER (12-11) — Illenium's, now shared with Foo Fighters ══
+     A painted sheet covers the card. A tap lights it where you touched: a
+     ragged burn front (fbm noise) runs out from there — ahead of it the paper
+     browns, at it a band of char with a glowing ember line, behind it
+     nothing — and sparks lift off the front. More taps start more fires.
+     Underneath: the promo's own content. One fragment shader (the burn) + a
+     2D sparks canvas. The speed is per promo: r(age) = A·(1 − e^(−age/τ)) + L·age.
+     The first tap also asks for the GYROSCOPE (iOS only lets a page ask from
+     inside a tap). */
+  const GYRO = { x: 0, y: 0, tx: 0, ty: 0, a: null, b: null, g: null, asked: false, on: false };
   function askGyro() {
     if (GYRO.asked) return; GYRO.asked = true;
     const listen = () => {
       GYRO.on = true;
       addEventListener('deviceorientation', e => {
         if (e.gamma == null) return;
+        GYRO.a = e.alpha; GYRO.b = e.beta; GYRO.g = e.gamma;
         GYRO.tx = Math.max(-1, Math.min(1, e.gamma / 28));
         GYRO.ty = Math.max(-1, Math.min(1, ((e.beta || 45) - 45) / 28));
       });
@@ -779,8 +778,9 @@ void main(){
       else if (D) listen();
     } catch (e) {}
   }
-  const IL_FS = `precision highp float;
-uniform sampler2D P;uniform vec2 R;uniform float DPR;uniform float T;uniform vec4 IG[6];
+  window.SDGyro = GYRO; window.SDAskGyro = askGyro;
+  const BURN_FS = `precision highp float;
+uniform sampler2D P;uniform vec2 R;uniform float DPR;uniform float T;uniform vec4 IG[6];uniform vec3 BS;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
 float fbm(vec2 p){return .5*vn(p)+.25*vn(p*2.07+1.7)+.125*vn(p*4.13+3.1)+.0625*vn(p*8.3+5.3);}
@@ -789,32 +789,142 @@ void main(){
   float d=1e5;
   for(int i=0;i<6;i++){
     vec4 g=IG[i];
-    if(g.w>.5){float age=max(0.,T-g.z);float r=860.*(1.-exp(-age/1.7))+age*26.;d=min(d,length(px-g.xy)-r);}
+    if(g.w>.5){float age=max(0.,T-g.z);float r=BS.x*(1.-exp(-age/BS.y))+age*BS.z;d=min(d,length(px-g.xy)-r);}
   }
-  d+=fbm(px*.021)*58.-29.+ (vn(px*.12+vec2(0.,-T*1.3))-.5)*7.;   // a ragged, creeping front
+  d+=fbm(px*.021)*58.-29.+(vn(px*.12+vec2(0.,-T*1.3))-.5)*7.;   // a ragged, creeping front
   vec3 paper=texture2D(P,px/R).rgb;
-  float fl=.75+.5*vn(px*.08+vec2(T*2.3,-T*3.1));                  // flicker along the edge
-  if(d<0.){                                                         // burnt through: only a thin glowing fringe
+  float fl=.75+.5*vn(px*.08+vec2(T*2.3,-T*3.1));                // flicker along the edge
+  if(d<0.){                                                       // burnt through: only a thin glowing fringe
     float g=smoothstep(-7.,0.,d);
     vec3 e=mix(vec3(.9,.18,.02),vec3(1.,.62,.16),g)*fl;
     float a=g*g*.9;
     gl_FragColor=vec4(e*a,a);return;
   }
   vec3 col=paper;
-  float sc=1.-smoothstep(8.,58.,d);                                // scorch ahead of the front
+  float sc=1.-smoothstep(8.,58.,d);                              // scorch ahead of the front
   col*=mix(vec3(1.),vec3(.62,.42,.24),sc*.9);
-  float ch=1.-smoothstep(1.5,10.,d);                               // char
+  float ch=1.-smoothstep(1.5,10.,d);                             // char
   col=mix(col,vec3(.07,.045,.03),ch);
-  float glow=exp(-d/2.6)*1.25*fl;                                  // the ember line
+  float glow=exp(-d/2.6)*1.25*fl;                                // the ember line
   col+=vec3(1.,.5,.12)*glow+vec3(1.,.85,.5)*exp(-d/1.1)*.6*fl;
   gl_FragColor=vec4(col,1.);
 }`;
+  let SPARK = null;
+  function sparkSprite() {
+    if (SPARK) return SPARK;
+    SPARK = document.createElement('canvas'); SPARK.width = SPARK.height = 32;
+    const s = SPARK.getContext('2d'), gr = s.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, 'rgba(255,240,200,1)'); gr.addColorStop(.25, 'rgba(255,170,60,.9)'); gr.addColorStop(1, 'rgba(255,80,10,0)');
+    s.fillStyle = gr; s.fillRect(0, 0, 32, 32); return SPARK;
+  }
+  /* burnPromo(cfg): cfg = { id, paint(g,W,H) → {hintY}, under(), speed: [A, τ, L],
+     mount(pr, m, ctl) → per-frame fn(now, dt, lit) for the content under it } */
+  function burnPromo(cfg) {
+    return {
+      html: () => `<div class="bp-under">${cfg.under()}</div>
+          <canvas class="bp-burn"></canvas>
+          <canvas class="bp-sparks" aria-hidden="true"></canvas>
+          ${HINT}`,
+      face: (W, H) => painted(cfg.id, W, H, cfg.paint),
+      mount(pr, m) {
+        const W = pr.clientWidth, H = pr.clientHeight, dpr = DPR();
+        const burn = pr.querySelector('.bp-burn'), sparks = pr.querySelector('.bp-sparks');
+        sparks.width = Math.round(W * dpr); sparks.height = Math.round(H * dpr);
+        const sg = sparks.getContext('2d'); sg.scale(dpr, dpr);
+        const spr = sparkSprite();
+        let q = null, done = false, lit = false;
+        const t0 = performance.now(), IG = new Float32Array(24); let nIg = 0;
+        const [A, TAU, L] = cfg.speed;
+        const rOf = age => A * (1 - Math.exp(-age / TAU)) + age * L;
+        const parts = [];
+        const under = cfg.mount ? cfg.mount(pr, m) : null;
+        painted(cfg.id, W, H, cfg.paint).then(tex => {
+          if (!m.alive) return;
+          const hint = pr.querySelector('.pm-hint'); if (hint && tex._meta.hintY) hint.style.top = tex._meta.hintY.toFixed(1) + 'px';
+          burn.width = Math.round(W * dpr); burn.height = Math.round(H * dpr);
+          q = glQuad(burn, BURN_FS, { alpha: true, premultipliedAlpha: true });
+          if (!q) { const g2 = burn.getContext('2d'); if (g2) g2.drawImage(tex, 0, 0, burn.width, burn.height); return; }
+          q.tex(0, tex); q.gl.uniform1i(q.U.P, 0);
+          q.gl.viewport(0, 0, burn.width, burn.height);
+          q.gl.uniform2f(q.U.R, W, H); q.gl.uniform1f(q.U.DPR, dpr); q.gl.uniform3f(q.U.BS, A, TAU, L);
+          drawBurn(performance.now());
+          m.stops.push(() => killGL(q.gl));
+          pr.classList.add('pm-ready');
+        });
+        function drawBurn(now) {
+          if (!q) return;
+          q.gl.uniform1f(q.U.T, (now - t0) / 1000); q.gl.uniform4fv(q.U.IG, IG);
+          q.gl.clearColor(0, 0, 0, 0); q.gl.clear(q.gl.COLOR_BUFFER_BIT); q.draw();
+        }
+        const burntAt = (x, y, T, pad) => { for (let i = 0; i < nIg; i++) { const o = i * 4; if (Math.hypot(x - IG[o], y - IG[o + 1]) - rOf(T - IG[o + 2]) < -(pad || 40)) return true; } return false; };
+        onTapOf(burn, e => {
+          askGyro();                                              // inside the tap: the only time iOS lets us ask
+          const [x, y] = localXY(pr, e), T = (performance.now() - t0) / 1000;
+          if (burntAt(x, y, T)) { tapThrough(pr, e.clientX, e.clientY); return; }
+          if (nIg >= 6) return;
+          const o = nIg++ * 4; IG[o] = x; IG[o + 1] = y; IG[o + 2] = T; IG[o + 3] = 1;
+          lit = true; pr.classList.add('pm-tapped', 'bp-lit'); buzz(12);
+        });
+        m.stops.push(whileOn(pr, m, (now, dt) => {
+          const T = (now - t0) / 1000;
+          GYRO.x += (GYRO.tx - GYRO.x) * 0.08; GYRO.y += (GYRO.ty - GYRO.y) * 0.08;
+          if (nIg && !done) {
+            drawBurn(now);
+            for (let i = 0; i < nIg; i++) {
+              const o = i * 4, r = rOf(T - IG[o + 2]);
+              if (r > 1200) continue;
+              for (let k = 0; k < 5; k++) {
+                const a = Math.random() * 6.283, x = IG[o] + Math.cos(a) * r, y = IG[o + 1] + Math.sin(a) * r;
+                if (x < -10 || x > W + 10 || y < -10 || y > H + 10 || parts.length > 260) continue;
+                parts.push({ x, y, vx: (Math.random() - .5) * 30 + Math.cos(a) * 12, vy: -30 - Math.random() * 90, life: 1, dec: .5 + Math.random() * .9, s: 1 + Math.random() * 2.2 });
+              }
+            }
+            const corners = [[0, 0], [W, 0], [0, H], [W, H], [W / 2, H / 2]];
+            if (corners.every(([cx, cy]) => burntAt(cx, cy, T - 0.25))) { done = true; pr.classList.add('bp-done'); }
+          }
+          sg.clearRect(0, 0, W, H);
+          if (parts.length) {
+            sg.globalCompositeOperation = 'lighter';
+            for (let i = parts.length - 1; i >= 0; i--) {
+              const p = parts[i]; p.life -= dt * p.dec; if (p.life <= 0) { parts.splice(i, 1); continue; }
+              p.vx += (Math.random() - .5) * 60 * dt; p.vy -= 20 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+              const s = p.s * (1.6 + p.life * 3); sg.globalAlpha = Math.min(1, p.life * 1.4); sg.drawImage(spr, p.x - s, p.y - s, s * 2, s * 2);
+            }
+            sg.globalAlpha = 1;
+          }
+          if (under) under(now, dt, lit);
+        }));
+      },
+    };
+  }
+  // embers drifting up for good under a burnt promo, at three depths, shifted by the tilt
+  function emberField(cv, W, H) {
+    const dpr = DPR(); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const g = cv.getContext('2d'); g.scale(dpr, dpr);
+    const spr = sparkSprite(), amb = [];
+    return dt => {
+      if (amb.length < 70 && Math.random() < dt * 22) { const z = Math.random(); amb.push({ x: Math.random() * W, y: H + 10, z, vy: -(14 + z * 40), w: Math.random() * 6.28, s: .8 + z * 2.6 }); }
+      g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
+      for (let i = amb.length - 1; i >= 0; i--) {
+        const p = amb[i]; p.y += p.vy * dt; p.w += dt * (.6 + p.z); if (p.y < -20) { amb.splice(i, 1); continue; }
+        const x = p.x + Math.sin(p.w) * 10 - GYRO.x * (8 + p.z * 34), y = p.y - GYRO.y * (6 + p.z * 26);
+        const s = p.s * 3.2; g.globalAlpha = .35 + p.z * .5; g.drawImage(spr, x - s, y - s, s * 2, s * 2);
+      }
+      g.globalAlpha = 1;
+    };
+  }
+
+  /* ══ ILLENIUM · "SKYFIRE" (MOCK ALBUM) — the paper burns; then ENTER EXPERIENCE ══
+     Under the paper: his photo in a teal-to-fire wash, the release, PRE-SAVE,
+     embers with gyro parallax, and ENTER EXPERIENCE (12-11, Eric): a three.js
+     infinity-mirror room (Yayoi Kusama-style) with a DJ in it, looked round
+     with the gyroscope — promo-room.js, loaded only when it's opened. */
   const IL_TRACKS = ['skyfire', 'kindling', 'heartlight', 'afterburn', 'ash & gold', 'second sun'];
   function paintIllenium(g, W, H) {
-    return Promise.all([IMG('images/mk/aero-paper.jpg'), loadFont('700 30px "Michroma"'), loadFont('700 12px "DM Sans"')]).then(([paper]) => {
+    return Promise.all([IMG('images/mk/aero-paper.jpg'), loadFont('400 30px "Michroma"'), loadFont('700 12px "DM Sans"')]).then(([paper]) => {
       const T = 640;
       if (paper) for (let y = 0; y < H; y += T) for (let x = 0; x < W; x += T) g.drawImage(paper, x, y, T, T);
-      g.fillStyle = 'rgba(255,252,246,.62)'; g.fillRect(0, 0, W, H);   // a whiter, cleaner sheet than Aerosmith's
+      g.fillStyle = 'rgba(255,252,246,.62)'; g.fillRect(0, 0, W, H);
       const vg = g.createRadialGradient(W / 2, H * .45, H * .1, W / 2, H * .5, H * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(60,40,20,.16)');
       g.fillStyle = vg; g.fillRect(0, 0, W, H);
       const sp = v => { try { g.letterSpacing = v; } catch (e) {} };
@@ -829,9 +939,9 @@ void main(){
       return { hintY: H * .41 };
     });
   }
-  const ILLENIUM = {
-    html: () => `<div class="il-under">
-          <img class="il-photo" alt="">
+  const ILLENIUM = burnPromo({
+    id: 'illenium', paint: paintIllenium, speed: [860, 1.7, 26],
+    under: () => `<img class="il-photo" alt="">
           <div class="il-glow"></div>
           <canvas class="il-embers" aria-hidden="true"></canvas>
           <div class="il-stack">
@@ -839,260 +949,110 @@ void main(){
             <h2 class="il-title">SKYFIRE</h2>
             <span class="il-sub">THE NEW ALBUM · <b>03.13.27</b></span>
             <ol class="il-tracks">${IL_TRACKS.map((t, i) => `<li><i>${String(i + 1).padStart(2, '0')}</i>${t}</li>`).join('')}</ol>
+            <button type="button" class="il-enter"><span>ENTER EXPERIENCE</span></button>
             ${PRESAVE('il-btn')}
             ${MOCK}
-          </div>
-        </div>
-        <canvas class="il-burn"></canvas>
-        <canvas class="il-sparks" aria-hidden="true"></canvas>
-        ${HINT}`,
-    face: (W, H) => painted('illenium', W, H, paintIllenium),
+          </div>`,
     mount(pr, m) {
-      const W = pr.clientWidth, H = pr.clientHeight, dpr = DPR();
-      const burn = pr.querySelector('.il-burn'), sparks = pr.querySelector('.il-sparks'), embers = pr.querySelector('.il-embers');
+      const W = pr.clientWidth, H = pr.clientHeight;
       const photo = pr.querySelector('.il-photo'), glowEl = pr.querySelector('.il-glow');
-      [sparks, embers].forEach(c => { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); });
-      const sg = sparks.getContext('2d'), eg = embers.getContext('2d');
-      sg.scale(dpr, dpr); eg.scale(dpr, dpr);
+      const embers = emberField(pr.querySelector('.il-embers'), W, H);
       artistPic('illenium').then(a => { if (a && m.alive && !photo.src) { photo.onload = () => photo.classList.add('ok'); photo.src = a.picture_xl || a.picture_big; } });
-      // a soft spark sprite
-      const spr = document.createElement('canvas'); spr.width = spr.height = 32;
-      { const s = spr.getContext('2d'), gr = s.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,240,200,1)'); gr.addColorStop(.25, 'rgba(255,170,60,.9)'); gr.addColorStop(1, 'rgba(255,80,10,0)'); s.fillStyle = gr; s.fillRect(0, 0, 32, 32); }
-      let q = null, done = false, t0 = performance.now();
-      const IG = new Float32Array(24); let nIg = 0;
-      const rOf = age => 860 * (1 - Math.exp(-age / 1.7)) + age * 26;
-      const parts = [], amb = [];
-      painted('illenium', W, H, paintIllenium).then(tex => {
-        if (!m.alive) return;
-        const hint = pr.querySelector('.pm-hint'); if (hint && tex._meta.hintY) hint.style.top = tex._meta.hintY.toFixed(1) + 'px';
-        burn.width = Math.round(W * dpr); burn.height = Math.round(H * dpr);
-        q = glQuad(burn, IL_FS, { alpha: true, premultipliedAlpha: true });
-        if (!q) { const g2 = burn.getContext('2d'); if (g2) g2.drawImage(tex, 0, 0, burn.width, burn.height); return; }
-        q.tex(0, tex); q.gl.uniform1i(q.U.P, 0);
-        q.gl.viewport(0, 0, burn.width, burn.height);
-        q.gl.uniform2f(q.U.R, W, H); q.gl.uniform1f(q.U.DPR, dpr);
-        drawBurn(performance.now());
-        m.stops.push(() => killGL(q.gl));
-        pr.classList.add('pm-ready');
-      });
-      function drawBurn(now) {
-        if (!q) return;
-        q.gl.uniform1f(q.U.T, (now - t0) / 1000); q.gl.uniform4fv(q.U.IG, IG);
-        q.gl.clearColor(0, 0, 0, 0); q.gl.clear(q.gl.COLOR_BUFFER_BIT); q.draw();
-      }
-      const burntAt = (x, y, T) => { for (let i = 0; i < nIg; i++) { const o = i * 4; if (Math.hypot(x - IG[o], y - IG[o + 1]) - rOf(T - IG[o + 2]) < -40) return true; } return false; };
-      onTapOf(burn, e => {
-        askGyro();                                              // inside the tap: the only time iOS lets us ask
-        const [x, y] = localXY(pr, e), T = (performance.now() - t0) / 1000;
-        if (burntAt(x, y, T)) { tapThrough(pr, e.clientX, e.clientY); return; }
-        if (nIg >= 6) return;
-        const o = nIg++ * 4; IG[o] = x; IG[o + 1] = y; IG[o + 2] = T; IG[o + 3] = 1;
-        pr.classList.add('pm-tapped', 'il-lit'); buzz(12);
-      });
-      m.stops.push(whileOn(pr, m, (now, dt) => {
-        const T = (now - t0) / 1000;
-        GYRO.x += (GYRO.tx - GYRO.x) * 0.08; GYRO.y += (GYRO.ty - GYRO.y) * 0.08;
-        // the burn + its sparks
-        if (nIg && !done) {
-          drawBurn(now);
-          for (let i = 0; i < nIg; i++) {
-            const o = i * 4, r = rOf(T - IG[o + 2]);
-            if (r > 1100) continue;
-            for (let k = 0; k < 5; k++) {
-              const a = Math.random() * 6.283, x = IG[o] + Math.cos(a) * r, y = IG[o + 1] + Math.sin(a) * r;
-              if (x < -10 || x > W + 10 || y < -10 || y > H + 10 || parts.length > 260) continue;
-              parts.push({ x, y, vx: (Math.random() - .5) * 30 + Math.cos(a) * 12, vy: -30 - Math.random() * 90, life: 1, dec: .5 + Math.random() * .9, s: 1 + Math.random() * 2.2 });
-            }
-          }
-          // all burnt? every corner well behind some front
-          const corners = [[0, 0], [W, 0], [0, H], [W, H], [W / 2, H / 2]];
-          if (corners.every(([cx, cy]) => burntAt(cx, cy, T - 0.25))) { done = true; pr.classList.add('il-done'); }
-        }
-        sg.clearRect(0, 0, W, H); sg.globalCompositeOperation = 'lighter';
-        for (let i = parts.length - 1; i >= 0; i--) {
-          const p = parts[i]; p.life -= dt * p.dec; if (p.life <= 0) { parts.splice(i, 1); continue; }
-          p.vx += (Math.random() - .5) * 60 * dt; p.vy -= 20 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
-          const s = p.s * (1.6 + p.life * 3); sg.globalAlpha = Math.min(1, p.life * 1.4); sg.drawImage(spr, p.x - s, p.y - s, s * 2, s * 2);
-        }
-        sg.globalAlpha = 1;
-        // underneath: embers drifting up for good, at three depths, shifted by the tilt
-        if (pr.classList.contains('il-lit')) {
-          if (amb.length < 70 && Math.random() < dt * 22) { const z = Math.random(); amb.push({ x: Math.random() * W, y: H + 10, z, vy: -(14 + z * 40), w: Math.random() * 6.28, life: 1, s: .8 + z * 2.6 }); }
-          eg.clearRect(0, 0, W, H); eg.globalCompositeOperation = 'lighter';
-          for (let i = amb.length - 1; i >= 0; i--) {
-            const p = amb[i]; p.y += p.vy * dt; p.w += dt * (.6 + p.z); if (p.y < -20) { amb.splice(i, 1); continue; }
-            const x = p.x + Math.sin(p.w) * 10 - GYRO.x * (8 + p.z * 34), y = p.y - GYRO.y * (6 + p.z * 26);
-            const s = p.s * 3.2; eg.globalAlpha = .35 + p.z * .5; eg.drawImage(spr, x - s, y - s, s * 2, s * 2);
-          }
-          eg.globalAlpha = 1;
-          photo.style.transform = `translate3d(${(GYRO.x * 16).toFixed(1)}px, ${(GYRO.y * 12).toFixed(1)}px, 0) scale(1.1)`;
-          glowEl.style.transform = `translate3d(${(-GYRO.x * 26).toFixed(1)}px, ${(-GYRO.y * 18).toFixed(1)}px, 0)`;
-        }
-      }));
+      pr.querySelector('.il-enter').addEventListener('click', e => { e.stopPropagation(); openRoom(pr); });
+      return (now, dt, lit) => {
+        if (!lit) return;
+        embers(dt);
+        photo.style.transform = `translate3d(${(GYRO.x * 16).toFixed(1)}px, ${(GYRO.y * 12).toFixed(1)}px, 0) scale(1.1)`;
+        glowEl.style.transform = `translate3d(${(-GYRO.x * 26).toFixed(1)}px, ${(-GYRO.y * 18).toFixed(1)}px, 0)`;
+      };
     },
-  };
+  });
+  // ENTER EXPERIENCE: the room lives in promo-room.js (three.js from a CDN), loaded on first use
+  function openRoom(pr) {
+    askGyro(); buzz(14);                                       // still inside the tap
+    const root = pr.closest('.ds-root') || document.body;
+    const ov = document.createElement('div'); ov.className = 'ilx';
+    ov.innerHTML = `<div class="ilx-load"><i></i><span>ENTERING</span></div>
+      <button type="button" class="ilx-x" aria-label="Close">✕</button>
+      <div class="ilx-cap"><b>ILLENIUM</b><span>SKYFIRE · THE EXPERIENCE</span><em class="ilx-tr"></em></div>
+      <div class="ilx-tip">tilt your phone to look around · drag works too</div>`;
+    root.appendChild(ov);
+    requestAnimationFrame(() => ov.classList.add('on'));
+    // the music: his real preview, through an analyser so the room can pulse with it (started inside the tap)
+    const audio = new Audio(); audio.crossOrigin = 'anonymous'; audio.loop = true; audio.volume = 0.9;
+    let actx = null, an = null;
+    try { actx = new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {}
+    artistPic('illenium').then(topTrackOf).then(tr => {
+      if (!tr || closed) return;
+      audio.src = tr.preview; ov.querySelector('.ilx-tr').textContent = '♪ ' + tr.title;
+      try { if (actx) { const src = actx.createMediaElementSource(audio); an = actx.createAnalyser(); an.fftSize = 256; src.connect(an); an.connect(actx.destination); } } catch (e) {}
+      audio.play().catch(() => {});
+    });
+    const bins = new Uint8Array(128);
+    const level = () => { if (!an) return 0; an.getByteFrequencyData(bins); let s = 0; for (let i = 1; i < 8; i++) s += bins[i]; return s / (7 * 255); };
+    let closed = false, room = null;
+    const close = () => {
+      if (closed) return; closed = true;
+      try { audio.pause(); } catch (e) {} try { actx && actx.close(); } catch (e) {}
+      if (room) room.dispose();
+      ov.classList.remove('on'); setTimeout(() => ov.remove(), 400);
+    };
+    ov.querySelector('.ilx-x').addEventListener('click', e => { e.stopPropagation(); close(); });
+    import('./promo-room.js?v=1').then(mod => {
+      if (closed) return;
+      room = mod.openRoom(ov, { gyro: GYRO, level });
+      ov.classList.add('ready');
+    }).catch(err => { console.warn('room', err); ov.querySelector('.ilx-load span').textContent = 'COULD NOT LOAD THE ROOM'; });
+  }
 
-  /* ══ FOO FIGHTERS · "DOWN TO THE WIRE" (MOCK) — the kick drum ══
-     Eric 12-11 ("i'll go with you"): the front head of a kick drum fills the
-     card, the tour dates printed on the skin. A TAP THUMPS IT: the skin is a
-     real membrane (a 2D wave equation on a 72² grid, held at the hoop), the
-     hit sends waves across it, and the shader lights the skin by its slope
-     and bends the print with it, so the dates rattle; the stage kicks and a
-     synthesized kick drum sounds. Taps in quick succession build into a roll
-     (harder hits, the stage lights flash). */
-  const FF_FS = `precision highp float;
-uniform sampler2D P;uniform sampler2D HM;uniform vec2 R;uniform float DPR;uniform vec3 C;uniform float N;
-void main(){
-  vec2 px=vec2(gl_FragCoord.x,R.y*DPR-gl_FragCoord.y)/DPR;
-  vec2 rel=(px-C.xy)/C.z;float rr=length(rel);
-  if(rr>=1.){gl_FragColor=vec4(texture2D(P,px/R).rgb,1.);return;}
-  vec2 hu=rel*.5+.5;float e=1./N;
-  float hx=texture2D(HM,hu+vec2(e,0.)).r-texture2D(HM,hu-vec2(e,0.)).r;
-  float hy=texture2D(HM,hu+vec2(0.,e)).r-texture2D(HM,hu-vec2(0.,e)).r;
-  float hc=texture2D(HM,hu).r-.5;
-  vec2 n=vec2(hx,hy);
-  vec3 c=texture2D(P,(px+n*C.z*.09)/R).rgb;                       // the print bends with the skin
-  c*=1.+(-n.x*.9-n.y*1.3)*2.4-hc*.5;                                // lit by its slope
-  gl_FragColor=vec4(c,1.);
-}`;
+  /* ══ FOO FIGHTERS · "DOWN TO THE WIRE" (MOCK) — a gig flyer that burns, slower ══
+     Eric 12-11: "lets do the paper burning effect for the foo fighters … burn
+     slower … with the foo fighters photo underneath and actual logo if you can,
+     album info small so you can read everything in the center". (The kick drum
+     of the round before is gone; git has it.) The logo is images/mk/foo-logo.png
+     when Eric drops it in (as he did for Aerosmith); until then the name is set
+     in Anton. */
   const FF_DATES = [['05.02', 'SEATTLE'], ['05.05', 'PORTLAND'], ['05.09', 'OAKLAND'], ['05.12', 'LOS ANGELES'], ['05.16', 'PHOENIX'], ['05.19', 'DENVER'], ['05.23', 'CHICAGO'], ['05.27', 'NEW YORK']];
-  const ffGeo = (W, H) => { const r = Math.min(W * .44, H * .29); return { cx: W / 2, cy: H * .42, r }; };
   function paintFoo(g, W, H) {
-    return Promise.all([loadFont('400 40px "Anton"'), loadFont('700 12px "DM Sans"')]).then(() => {
-      const { cx, cy, r } = ffGeo(W, H);
-      // the stage: near black, two warm lights from above
-      g.fillStyle = '#070606'; g.fillRect(0, 0, W, H);
-      [[W * .2, '#ff3b1f'], [W * .8, '#ffb347']].forEach(([x, c]) => {
-        const gr = g.createRadialGradient(x, -40, 10, x, H * .35, H * .7); gr.addColorStop(0, c + '55'); gr.addColorStop(1, c + '00');
-        g.fillStyle = gr; g.fillRect(0, 0, W, H);
-      });
-      // the shell (red sparkle), then the hoop, then the lugs
-      const sh = g.createRadialGradient(cx, cy, r, cx, cy, r + 26); sh.addColorStop(0, '#5a0d0b'); sh.addColorStop(.5, '#a3171a'); sh.addColorStop(1, '#3a0606');
-      g.fillStyle = sh; g.beginPath(); g.arc(cx, cy, r + 26, 0, Math.PI * 2); g.fill();
-      const R2 = rand('sparkle'); for (let i = 0; i < 260; i++) { const a = R2() * 6.283, d = r + 13 + R2() * 13; g.fillStyle = `rgba(255,${180 + R2() * 70 | 0},${150 + R2() * 80 | 0},${.15 + R2() * .5})`; g.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 1, 1); }
-      for (let i = 0; i < 10; i++) {
-        const a = i / 10 * Math.PI * 2 + Math.PI / 10, x = cx + Math.cos(a) * (r + 24), y = cy + Math.sin(a) * (r + 24);
-        g.save(); g.translate(x, y); g.rotate(a);
-        const lg = g.createLinearGradient(0, -6, 0, 6); lg.addColorStop(0, '#8b8f94'); lg.addColorStop(.45, '#f4f6f8'); lg.addColorStop(1, '#5d6166');
-        g.fillStyle = lg; g.beginPath(); g.roundRect ? g.roundRect(-7, -6, 22, 12, 4) : g.rect(-7, -6, 22, 12); g.fill(); g.restore();
-      }
-      const hg = g.createLinearGradient(cx - r, cy - r, cx + r, cy + r); hg.addColorStop(0, '#d9dde2'); hg.addColorStop(.35, '#5d6268'); hg.addColorStop(.55, '#f7f9fb'); hg.addColorStop(1, '#40444a');
-      g.strokeStyle = hg; g.lineWidth = 11; g.beginPath(); g.arc(cx, cy, r + 5, 0, Math.PI * 2); g.stroke();
-      // the skin: coated white, a little uneven
-      const sk = g.createRadialGradient(cx - r * .25, cy - r * .3, r * .1, cx, cy, r); sk.addColorStop(0, '#f6f3ec'); sk.addColorStop(1, '#ddd7cb');
-      g.fillStyle = sk; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
-      const R3 = rand('skin'); g.save(); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.clip();
-      for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(90,80,60,${R3() * .06})`; g.fillRect(cx - r + R3() * r * 2, cy - r + R3() * r * 2, 1.5, 1.5); }
-      // the print
+    return Promise.all([IMG('images/mk/aero-paper.jpg'), loadFont('400 40px "Anton"'), loadFont('700 12px "DM Sans"')]).then(([paper]) => {
+      const T = 640;
+      if (paper) for (let y = 0; y < H; y += T) for (let x = 0; x < W; x += T) g.drawImage(paper, x, y, T, T);
+      g.fillStyle = 'rgba(40,24,10,.12)'; g.fillRect(0, 0, W, H);                 // a browner, flyer-ish stock
       const sp = v => { try { g.letterSpacing = v; } catch (e) {} };
-      g.fillStyle = '#141210'; g.textAlign = 'center';
-      sp('1px'); g.font = `400 ${Math.round(r * .3)}px "Anton", "DM Sans", sans-serif`; g.fillText('FOO FIGHTERS', cx, cy - r * .36);
-      g.fillRect(cx - r * .62, cy - r * .27, r * 1.24, 2.5);
-      sp('4px'); g.font = `700 ${Math.max(10, Math.round(r * .075))}px "DM Sans", sans-serif`; g.fillText('DOWN TO THE WIRE', cx, cy - r * .14);
-      sp('2px'); g.fillStyle = '#b3151a'; g.font = `700 ${Math.max(8.5, Math.round(r * .055))}px "DM Sans", sans-serif`; g.fillText("WORLD TOUR '27", cx, cy - r * .03);
-      g.fillStyle = '#141210';
-      const colX = [cx - r * .52, cx + r * .06], rowH = r * .105, y0 = cy + r * .14;
-      FF_DATES.forEach(([d, city], i) => {
-        const x = colX[i < 4 ? 0 : 1], y = y0 + (i % 4) * rowH;
-        g.textAlign = 'left'; sp('0px'); g.font = `400 ${Math.round(r * .075)}px "Anton", "DM Sans", sans-serif`; g.fillText(d, x, y);
-        sp('1px'); g.font = `700 ${Math.max(8, Math.round(r * .05))}px "DM Sans", sans-serif`; g.fillText(city, x + r * .19, y - 1);
-      });
-      g.restore(); sp('0px'); g.textAlign = 'center';
-      g.globalAlpha = .4; g.fillStyle = '#fff'; sp('2px'); g.font = '700 9.5px "DM Sans", sans-serif'; g.fillText('MOCKUP · FICTIONAL RELEASE', W / 2, 84); g.globalAlpha = 1; sp('0px');
-      return { hintY: cy + r * .62 };
+      g.globalCompositeOperation = 'multiply'; g.textAlign = 'center';
+      sp('2px'); g.fillStyle = 'rgba(26,18,13,.45)'; g.font = '700 9.5px "DM Sans", sans-serif'; g.fillText('MOCKUP · FICTIONAL RELEASE', W / 2, 84);
+      sp('0px'); g.fillStyle = '#b3151a'; g.font = `400 ${Math.round(Math.min(W * .25, 104))}px "Anton", "DM Sans", sans-serif`;
+      g.fillText('FOO', W / 2, H * .3); g.fillText('FIGHTERS', W / 2, H * .3 + Math.min(W * .25, 104) * .98);
+      sp('5px'); g.fillStyle = '#1a120d'; g.font = '700 13px "DM Sans", sans-serif'; g.fillText('DOWN TO THE WIRE', W / 2, H * .3 + Math.min(W * .25, 104) * 1.42);
+      sp('3px'); g.font = '700 10px "DM Sans", sans-serif'; g.fillStyle = 'rgba(26,18,13,.65)'; g.fillText("WORLD TOUR '27", W / 2, H * .3 + Math.min(W * .25, 104) * 1.42 + 20);
+      g.globalCompositeOperation = 'source-over'; sp('0px');
+      return { hintY: H * .66 };
     });
   }
-  let FF_AC = null;
-  function kick(v) {   // a synthesized kick: a falling sine + a click
-    try {
-      FF_AC = FF_AC || new (window.AudioContext || window.webkitAudioContext)(); FF_AC.resume();
-      const t = FF_AC.currentTime, o = FF_AC.createOscillator(), g = FF_AC.createGain();
-      o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(46, t + .13);
-      g.gain.setValueAtTime(Math.min(1, .55 * v), t); g.gain.exponentialRampToValueAtTime(.001, t + .42);
-      o.connect(g).connect(FF_AC.destination); o.start(t); o.stop(t + .45);
-      const nb = FF_AC.createBuffer(1, FF_AC.sampleRate * .03, FF_AC.sampleRate), d = nb.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (d.length * .15));
-      const ns = FF_AC.createBufferSource(), hp = FF_AC.createBiquadFilter(), ng = FF_AC.createGain();
-      ns.buffer = nb; hp.type = 'highpass'; hp.frequency.value = 1600; ng.gain.value = .22 * v;
-      ns.connect(hp).connect(ng).connect(FF_AC.destination); ns.start(t);
-    } catch (e) {}
-  }
-  const FOO = {
-    html: () => `<div class="ff-stage">
-          <canvas class="ff-drum"></canvas>
-          <div class="ff-flash"></div>
-        </div>
-        <div class="ff-foot">${PRESAVE('ff-btn')}${MOCK}</div>
-        ${HINT}`,
-    face: (W, H) => painted('foo', W, H, paintFoo),
+  const FOO = burnPromo({
+    id: 'foo', paint: paintFoo, speed: [880, 3.8, 15],            // slower than Illenium's (τ 1.7 → 3.8)
+    under: () => `<img class="ff-photo" alt="">
+          <canvas class="ff-embers" aria-hidden="true"></canvas>
+          <div class="ff-stack">
+            <img class="ff-logo" src="images/mk/foo-logo.png" alt="Foo Fighters" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ff-name',textContent:'FOO FIGHTERS'}))">
+            <h2 class="ff-title">DOWN TO THE WIRE</h2>
+            <span class="ff-sub">THE NEW ALBUM · <b>04.24.27</b></span>
+            <ul class="ff-dates">${FF_DATES.map(([d, c]) => `<li><b>${d}</b>${c}</li>`).join('')}</ul>
+            ${PRESAVE('ff-btn')}
+            ${MOCK}
+          </div>`,
     mount(pr, m) {
-      const W = pr.clientWidth, H = pr.clientHeight, dpr = DPR();
-      const cv = pr.querySelector('.ff-drum'), stage = pr.querySelector('.ff-stage'), flash = pr.querySelector('.ff-flash');
-      const { cx, cy, r } = ffGeo(W, H);
-      const N = 72, u = new Float32Array(N * N), up = new Float32Array(N * N), un = new Float32Array(N * N), mask = new Uint8Array(N * N), bytes = new Uint8Array(N * N);
-      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const dx = i - (N - 1) / 2, dy = j - (N - 1) / 2; mask[j * N + i] = Math.hypot(dx, dy) < N / 2 - 1.5 ? 1 : 0; }
-      let q = null, htex = null, energy = 0, shake = 0, combo = 0, lastHit = 0, fl = 0;
-      painted('foo', W, H, paintFoo).then(tex => {
-        if (!m.alive) return;
-        const hint = pr.querySelector('.pm-hint'); if (hint && tex._meta.hintY) hint.style.top = tex._meta.hintY.toFixed(1) + 'px';
-        cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-        q = glQuad(cv, FF_FS, { alpha: false });
-        if (!q) { const g2 = cv.getContext('2d'); if (g2) g2.drawImage(tex, 0, 0, cv.width, cv.height); return; }
-        const gl = q.gl;
-        q.tex(0, tex);
-        htex = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, htex);
-        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        upload();
-        gl.uniform1i(q.U.P, 0); gl.uniform1i(q.U.HM, 1);
-        gl.viewport(0, 0, cv.width, cv.height);
-        gl.uniform2f(q.U.R, W, H); gl.uniform1f(q.U.DPR, dpr); gl.uniform3f(q.U.C, cx, cy, r); gl.uniform1f(q.U.N, N);
-        q.draw();
-        m.stops.push(() => killGL(gl));
-        pr.classList.add('pm-ready');
-      });
-      function upload() {
-        for (let k = 0; k < N * N; k++) bytes[k] = Math.max(0, Math.min(255, 128 + u[k] * 110));
-        const gl = q.gl; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, htex);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, N, N, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, bytes);
-      }
-      function step() {   // the membrane: a damped 2D wave equation, held at the hoop
-        let e = 0;
-        for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
-          const k = j * N + i; if (!mask[k]) { un[k] = 0; continue; }
-          const lap = u[k - 1] + u[k + 1] + u[k - N] + u[k + N] - 4 * u[k];
-          un[k] = (2 * u[k] - up[k] + 0.32 * lap) * 0.9935; e += un[k] * un[k];
-        }
-        up.set(u); u.set(un); return e;
-      }
-      onTapOf(cv, e => {
-        const [x, y] = localXY(pr, e);
-        if (Math.hypot(x - cx, y - cy) > r) return;              // only the skin
-        const now = performance.now();
-        combo = now - lastHit < 380 ? combo + 1 : 0; lastHit = now;
-        const v = Math.min(1.7, 1 + combo * 0.14);
-        const gi = ((x - cx) / r * .5 + .5) * (N - 1), gj = ((y - cy) / r * .5 + .5) * (N - 1);
-        for (let j = Math.max(1, gj - 6 | 0); j < Math.min(N - 1, gj + 7); j++) for (let i = Math.max(1, gi - 6 | 0); i < Math.min(N - 1, gi + 7); i++) {
-          const k = j * N + i; if (!mask[k]) continue;
-          u[k] -= 0.9 * v * Math.exp(-((i - gi) ** 2 + (j - gj) ** 2) / 7);   // the beater's dent
-        }
-        energy = 1; shake = Math.min(1.6, shake + .7 * v);
-        if (combo >= 3) fl = 1;
-        kick(v); buzz(14);
-        pr.classList.add('pm-tapped');
-      });
-      let st = 0;
-      m.stops.push(whileOn(pr, m, (now, dt) => {
-        if (!q) return;
-        if (energy > 0.00002) { energy = step(); energy = step(); upload(); q.draw(); }
-        // the stage kicks with the hit
-        st += dt; shake *= Math.exp(-dt / .11);
-        stage.style.transform = shake > .01 ? `translate3d(0, ${(Math.sin(st * 70) * shake * 5).toFixed(2)}px, 0) scale(${(1 + shake * .012).toFixed(4)})` : '';
-        fl *= Math.exp(-dt / .18); flash.style.opacity = fl.toFixed(3);
-      }));
+      const W = pr.clientWidth, H = pr.clientHeight;
+      const photo = pr.querySelector('.ff-photo');
+      const embers = emberField(pr.querySelector('.ff-embers'), W, H);
+      artistPic('foo fighters').then(a => { if (a && m.alive && !photo.src) { photo.onload = () => photo.classList.add('ok'); photo.src = a.picture_xl || a.picture_big; } });
+      return (now, dt, lit) => {
+        if (!lit) return;
+        embers(dt);
+        photo.style.transform = `translate3d(${(GYRO.x * 12).toFixed(1)}px, ${(GYRO.y * 9).toFixed(1)}px, 0) scale(1.08)`;
+      };
     },
-  };
+  });
 
   /* ══ THE REGISTRY + lifecycle (mount 2 screens ahead, free 2 behind) ══ */
   const MODS = { aero: AERO, burial: BURIAL, illenium: ILLENIUM, foo: FOO };
@@ -1110,7 +1070,7 @@ void main(){
   function unmount(pr) {
     const m = pr._pm; if (!m) return;
     m.alive = false; m.stops.forEach(f => { try { f(); } catch (e) {} });
-    pr._pm = null; LIVE.delete(pr); pr.classList.remove('pm-ready', 'pm-tapped', 'il-lit', 'il-done', 'bu-rain');
+    pr._pm = null; LIVE.delete(pr); pr.classList.remove('pm-ready', 'pm-tapped', 'bp-lit', 'bp-done', 'bu-rain');
     pr.querySelectorAll('canvas').forEach(cv => cv.replaceWith(cv.cloneNode(false)));   // a lost GL context can't be reused: fresh canvases for next time
   }
   let IO = null, IOroot = null;
