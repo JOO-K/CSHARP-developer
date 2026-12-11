@@ -1467,7 +1467,7 @@
       const cw = parseFloat(fx.style.width) || 0, cx = (parseFloat(fx.style.left) || 0) + cw / 2, cy = (parseFloat(fx.style.top) || 0) + cw / 2;
       const W = root.clientWidth, Hr = root.clientHeight;
       const r1 = Math.hypot(Math.max(cx, W - cx), Math.max(cy, Hr - cy)) + 2, D = Math.ceil(r1 * 2 / 3);
-      if (veil.dataset.promo !== pr.dataset.promo) { veil.dataset.promo = pr.dataset.promo; veil.className = 'ds-veil pm-' + pr.dataset.promo; veil.querySelector('.ds-veil-face').innerHTML = pr.innerHTML; }
+      if (veil.dataset.promo !== pr.dataset.promo) { veil.dataset.promo = pr.dataset.promo; veil.className = 'ds-veil pm-' + pr.dataset.promo; const fc = veil.querySelector('.ds-veil-face'); if (window.SDPromo && SDPromo.face) SDPromo.face(pr, fc); else fc.innerHTML = pr.innerHTML; }
       const disc = veil.querySelector('.ds-veil-disc');
       disc.style.width = disc.style.height = D + 'px';
       disc.style.left = (cx - D / 2).toFixed(1) + 'px'; disc.style.top = (cy - D / 2).toFixed(1) + 'px';

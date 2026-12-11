@@ -86,6 +86,16 @@
 > promo card wears its neighbour album's colours and hides its face; fully on
 > screen it gets `.is-on` (face shown, veil hidden) so interactive bits can live
 > in the card. Reverses with the finger; leaving downward closes onto the next CD.
+> ROUND 3 of the circle (12-10): TRIGGERED, not scrubbed — past k .5 `.ds-veil.open`
+> plays it as CSS transitions (transform / opacity only, compositor) and under k .35
+> plays it closed; landed = `.is-on`, then the card just scrolls away (`VG.landed`).
+> ROUND 4 (12-10): THE TEARABLE POSTER (promos.js, from promos-old CLOTH +
+> printPhone): `poster(W,H)` paints paper + print once into a canvas; the veil's
+> face is that canvas (`SDPromo.face`), the card is a WebGL verlet cloth with the
+> same texture (SP 24, no MSAA), built 2 screens ahead / freed 2 behind
+> (IntersectionObserver in `observe`). Sideways drag rips, vertical scrolls.
+> Under the paper `.ae-under`: Deezer photo, titles, PRE-SAVE (mock toggle); taps
+> go through holes (`covered()` → `tapThrough`). Saira Stencil One is loaded.
 
 > **MESSAGES / DMs (2026-11-30)** — `dms.js` + `dms.css` (self-contained, load
 > after app.js / doomscroll). The header's feedback bubble is now a paper plane

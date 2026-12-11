@@ -42,10 +42,29 @@
 .ds-root .ds-fixcd.placed { transition: top .35s cubic-bezier(.2,.7,.2,1), left .35s cubic-bezier(.2,.7,.2,1), width .35s, height .35s, opacity .18s ease, scale .22s ease; }
 .ds-root.ds-veil-open .ds-fixcd { opacity: 0; scale: 1.08; }
 
-/* ── Aerosmith: the logo alone on beige ── */
+/* ── Aerosmith (12-10, round 4): the circle opens onto the TEARABLE POSTER ──
+   the disc is the paper's beige, the poster (one painted canvas, promos.js
+   poster()) fades up over it; landed, the card's WebGL cloth carries the same
+   picture. Under the paper: the promo art + PRE-SAVE. */
 .pm-aero.is-on, .ds-veil.pm-aero .ds-veil-disc { background: #e9dcc0; }
+.ds-veil.pm-aero .ds-veil-face > canvas.ae-snap { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .ds-veil.pm-aero .pm-logo { width: min(78%, 340px); height: auto; display: block; }
-.pm-aero .pm-logo { width: min(78%, 340px); height: auto; display: block; pointer-events: none; }
+.ds-veil.pm-aero.open .ds-veil-face { transition: opacity .22s ease .5s; }
+
+.pm-aero .ae-cloth { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+.pm-aero .ae-under { position: absolute; z-index: 1; inset: 0; overflow: hidden; background: #120d0a; }
+.ds-promo.pm-aero:not(.ae-ready) .ae-under { visibility: hidden; }   /* never show the art before the paper is over it */
+.pm-aero .ae-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.4) sepia(.5) hue-rotate(-18deg) saturate(2.2) brightness(.8); opacity: 0; transition: opacity .6s; mix-blend-mode: screen; }
+.pm-aero .ae-photo.ok { opacity: .85; }
+.pm-aero .ae-under::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(212,87,42,.35), rgba(18,13,10,.15) 40%, rgba(18,13,10,.85)); pointer-events: none; }
+.pm-aero .ae-under-t { position: absolute; z-index: 1; left: 0; right: 0; top: 50%; transform: translateY(-46%); display: flex; flex-direction: column; align-items: center; text-align: center; line-height: .86; }
+.pm-aero .ae-under-logo { width: min(70%, 260px); height: auto; margin-bottom: 14px; filter: drop-shadow(0 4px 0 #b8441c); pointer-events: none; }
+.pm-aero .ae-under-t span { font: 400 clamp(44px, 15vw, 66px)/.86 'Saira Stencil One', 'DM Sans', sans-serif; color: #efe2c4; letter-spacing: .02em; text-shadow: 0 4px 0 #b8441c; }
+.pm-aero .ae-under-t span.sm { font-size: clamp(17px, 5.6vw, 24px); color: #e2a634; text-shadow: none; letter-spacing: .14em; margin: 6px 0 2px; }
+.pm-aero .ae-under-t em { font: 600 11px/1 var(--font-main); font-style: normal; letter-spacing: .18em; color: #efe2c4; margin-top: 12px; }
+.pm-aero .ae-presave { margin-top: 26px; height: 44px; padding: 0 26px; border: 2px solid #120d0a; border-radius: 0; background: #e2a634; color: #120d0a; cursor: pointer; font: 400 17px/1 'Saira Stencil One', 'DM Sans', sans-serif; letter-spacing: .12em; box-shadow: 4px 4px 0 #120d0a; }
+.pm-aero .ae-presave.done { background: #efe2c4; }
+
 /* the seek strip under the nav has nothing to seek on a promo */
 .ds-root.ds-on-promo .ds-scrub { opacity: 0; pointer-events: none; }
 
