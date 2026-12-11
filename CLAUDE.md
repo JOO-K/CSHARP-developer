@@ -96,6 +96,12 @@
 > (IntersectionObserver in `observe`). Sideways drag rips, vertical scrolls.
 > Under the paper `.ae-under`: Deezer photo, titles, PRE-SAVE (mock toggle); taps
 > go through holes (`covered()` → `tapThrough`). Saira Stencil One is loaded.
+> 12-11 (Eric: the sideways rip "isnt great", the squares showed): mesh SP 9 (was
+> 24), MSAA on, and TAP TO TEAR instead of the rip — a tap (release, no movement) tears a
+> ragged ring-shaped hole (3 sine harmonics + per-point jitter, r 38–60) that opens
+> over ~1/4 s, the inside falls away; NO HOLD (Eric: keep hold for something else); torn edges get a light
+> fibre rim (vertex attr `e`). Eric: press is the way for these interactions;
+> horizontal swipes only for something explicitly horizontal and easy to locate.
 
 > **MESSAGES / DMs (2026-11-30)** — `dms.js` + `dms.css` (self-contained, load
 > after app.js / doomscroll). The header's feedback bubble is now a paper plane

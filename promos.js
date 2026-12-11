@@ -10,10 +10,9 @@
      titles printed in, drawn ONCE into a canvas (poster()) and cached;
    · the circle's face (doomscroll.js veil) is that same canvas, so when the
      circle lands and the card takes over, nothing jumps;
-   · the card itself is a WebGL verlet cloth textured with it. Drag SIDEWAYS
-     and it rips along your finger, flaps peel and droop, loose bits fall.
-     Up/down stays the feed's (touch-action: pan-y; a rip only starts once
-     the finger is plainly going sideways);
+   · the card itself is a WebGL verlet cloth textured with it. TAP it
+     (12-11) and a ragged hole tears open round your finger (TAP TO TEAR
+     in CLOTH); up/down stays the feed's (pan-y);
    · UNDER the paper: the promo art — Aerosmith photo (Deezer), titles and a
      PRE-SAVE button. Taps go through the canvas wherever the paper's gone.
    · preloaded: the cloth is built while the promo is still 2 screens away
@@ -75,7 +74,7 @@
     ['NIGHT', 'TRAIN'].forEach((t, i) => g.fillText(t, W / 2, y1 + i * big * 0.95));
     g.font = `400 ${Math.round(Math.min(W * 0.075, 30))}px ${STENCIL}`; g.fillText('TO BOSTON', W / 2, y1 + big * 1.6);
     sp('2px'); g.fillStyle = '#8a3a16'; g.font = '700 12px "DM Sans", sans-serif'; g.fillText('THE LIVE ALBUM  ·  10.31.27', W / 2, y1 + big * 1.6 + 28);
-    g.fillStyle = 'rgba(26,18,13,.62)'; g.font = '700 11.5px "DM Sans", sans-serif'; g.fillText('← TEAR IT DOWN →', W / 2, H * 0.6);
+    g.fillStyle = 'rgba(26,18,13,.62)'; g.font = '700 11.5px "DM Sans", sans-serif'; g.fillText('TAP TO TEAR IT DOWN', W / 2, H * 0.6);
     sp('0px'); g.fillStyle = '#1a120d'; g.font = `400 ${Math.round(Math.min(W * 0.055, 22))}px ${STENCIL}`; g.fillText('ONE NIGHT ONLY', W / 2, H - 236);
     g.font = `400 ${Math.round(Math.min(W * 0.26, 110))}px ${STENCIL}`; g.fillText('10.31', W / 2, H - 150);
     sp('2px'); g.fillStyle = '#8a3a16'; g.font = '700 11px "DM Sans", sans-serif'; g.fillText("THE NIGHT TRAIN TOUR '27", W / 2, H - 128);
@@ -91,14 +90,15 @@
     const W = cv.clientWidth, H = cv.clientHeight, dpr = DPR();
     if (!W || !H) return null;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    const gl = cv.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false });
+    const gl = cv.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: true });
     if (!gl) { const g = cv.getContext('2d'); if (g) g.drawImage(tex, 0, 0, cv.width, cv.height); return { stop() {} }; }   // no WebGL: a plain poster
-    const VS = 'attribute vec2 p;attribute vec2 uv;attribute float s;uniform vec2 res;uniform vec2 off;varying vec2 v;varying float sh;void main(){vec2 q=(p+off)/res*2.0-1.0;gl_Position=vec4(q.x,-q.y,0,1);v=uv;sh=s;}';
-    const FS = 'precision mediump float;uniform sampler2D t;uniform float shadow;varying vec2 v;varying float sh;void main(){vec4 c=texture2D(t,v);if(shadow>0.5){gl_FragColor=vec4(0.0,0.0,0.0,0.32);}else{gl_FragColor=vec4(c.rgb*sh,1.0);}}';
+    const VS = 'attribute vec2 p;attribute vec2 uv;attribute float s;attribute float e;uniform vec2 res;uniform vec2 off;varying vec2 v;varying float sh;varying float ed;void main(){vec2 q=(p+off)/res*2.0-1.0;gl_Position=vec4(q.x,-q.y,0,1);v=uv;sh=s;ed=e;}';
+    // ed = 1 on a torn edge: the paper's white fibres show there (a lighter rim, not a hard square)
+    const FS = 'precision mediump float;uniform sampler2D t;uniform float shadow;varying vec2 v;varying float sh;varying float ed;void main(){vec4 c=texture2D(t,v);if(shadow>0.5){gl_FragColor=vec4(0.0,0.0,0.0,0.36);}else{vec3 col=mix(c.rgb,vec3(0.97,0.94,0.87),smoothstep(0.35,1.0,ed)*0.75);gl_FragColor=vec4(col*sh,1.0);}}';
     const shd = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
     const pr = gl.createProgram(); gl.attachShader(pr, shd(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, shd(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); gl.useProgram(pr);
-    const loc = { p: gl.getAttribLocation(pr, 'p'), uv: gl.getAttribLocation(pr, 'uv'), s: gl.getAttribLocation(pr, 's'), res: gl.getUniformLocation(pr, 'res'), off: gl.getUniformLocation(pr, 'off'), shadow: gl.getUniformLocation(pr, 'shadow') };
-    const bP = gl.createBuffer(), bU = gl.createBuffer(), bS = gl.createBuffer(), bI = gl.createBuffer(), tx = gl.createTexture();
+    const loc = { e: gl.getAttribLocation(pr, 'e'), p: gl.getAttribLocation(pr, 'p'), uv: gl.getAttribLocation(pr, 'uv'), s: gl.getAttribLocation(pr, 's'), res: gl.getUniformLocation(pr, 'res'), off: gl.getUniformLocation(pr, 'off'), shadow: gl.getUniformLocation(pr, 'shadow') };
+    const bE = gl.createBuffer(), bP = gl.createBuffer(), bU = gl.createBuffer(), bS = gl.createBuffer(), bI = gl.createBuffer(), tx = gl.createTexture();
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.viewport(0, 0, cv.width, cv.height);
     gl.bindTexture(gl.TEXTURE_2D, tx);
@@ -106,11 +106,11 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
-    const SP = 24, TEAR = 1.6;
+    const SP = 9, TEAR = 1.6;   // 12-11: a fine mesh (was 24 — the squares showed at phone scale); it only runs while something moves
     const C = Math.ceil(W / SP) + 1, Rw = Math.ceil(H / SP) + 1, n = C * Rw;
     const idx = (i, j) => j * C + i;
     const Pt = new Float32Array(n * 2), PP = new Float32Array(n * 2), REST = new Float32Array(n * 2), UV = new Float32Array(n * 2), S = new Float32Array(n);
-    const pin = new Uint8Array(n), glue = new Uint8Array(n).fill(1);
+    const E = new Float32Array(n), pin = new Uint8Array(n), glue = new Uint8Array(n).fill(1);
     const hL = new Int32Array(n).fill(-1), vL = new Int32Array(n).fill(-1);   // link to the right / below of each point
     for (let j = 0; j < Rw; j++) for (let i = 0; i < C; i++) {
       const k = idx(i, j), x = Math.min(W, i * SP), y = Math.min(H, j * SP);
@@ -153,7 +153,7 @@
         for (let m = 0; m < nL; m++) {
           if (!ok[m]) continue;
           const a = link[m * 2], b = link[m * 2 + 1], dx = Pt[b * 2] - Pt[a * 2], dy = Pt[b * 2 + 1] - Pt[a * 2 + 1], d = Math.hypot(dx, dy) || 0.0001;
-          if (d > LR[m] * TEAR) { ok[m] = 0; dirty = true; glue[a] = glue[b] = 0; continue; }
+          if (d > LR[m] * TEAR) { ok[m] = 0; dirty = true; glue[a] = glue[b] = 0; E[a] = E[b] = 1; continue; }
           if (d > LR[m] * 1.03) { glue[a] = glue[b] = 0; }
           const pa = pin[a] || glue[a], pb = pin[b] || glue[b];
           if (pa && pb) continue;
@@ -171,6 +171,7 @@
       gl.bindBuffer(gl.ARRAY_BUFFER, bP); gl.bufferData(gl.ARRAY_BUFFER, Pt, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(loc.p); gl.vertexAttribPointer(loc.p, 2, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, bU); gl.enableVertexAttribArray(loc.uv); gl.vertexAttribPointer(loc.uv, 2, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, bS); gl.bufferData(gl.ARRAY_BUFFER, S, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(loc.s); gl.vertexAttribPointer(loc.s, 1, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, bE); gl.bufferData(gl.ARRAY_BUFFER, E, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(loc.e); gl.vertexAttribPointer(loc.e, 1, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bI);
       gl.uniform1f(loc.shadow, 1); gl.uniform2f(loc.off, 3, 6); gl.drawElements(gl.TRIANGLES, TRI.length, gl.UNSIGNED_SHORT, 0);
       gl.uniform1f(loc.shadow, 0); gl.uniform2f(loc.off, 0, 0); gl.drawElements(gl.TRIANGLES, TRI.length, gl.UNSIGNED_SHORT, 0);
@@ -190,45 +191,71 @@
       return false;
     }
 
-    const R = rand('rip');
-    const cross = (ax, ay, bx, by, cx, cy, dx, dy) => { const d = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx); if (!d) return false; const t = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / d, u = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / d; return t >= 0 && t <= 1 && u >= 0 && u <= 1; };
-    function rip(a, b) {
-      const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 6)); let p = a;
-      for (let s2 = 1; s2 <= steps; s2++) {
-        const t = s2 / steps, q = [a[0] + (b[0] - a[0]) * t + (R() - 0.5) * 5, a[1] + (b[1] - a[1]) * t + (R() - 0.5) * 5];
-        const x0 = Math.min(p[0], q[0]) - SP, x1 = Math.max(p[0], q[0]) + SP, y0 = Math.min(p[1], q[1]) - SP, y1 = Math.max(p[1], q[1]) + SP;
-        for (let m = 0; m < nL; m++) {
-          if (!ok[m]) continue;
-          const u = link[m * 2], v = link[m * 2 + 1], ux = Pt[u * 2], uy = Pt[u * 2 + 1], vx = Pt[v * 2], vy = Pt[v * 2 + 1];
-          if (Math.max(ux, vx) < x0 || Math.min(ux, vx) > x1 || Math.max(uy, vy) < y0 || Math.min(uy, vy) > y1) continue;
-          if (cross(p[0], p[1], q[0], q[1], ux, uy, vx, vy)) { ok[m] = 0; dirty = true; }
-        }
-        for (let k = 0; k < n; k++) { if (pin[k] || !glue[k]) continue; const dx = Pt[k * 2] - q[0], dy = Pt[k * 2 + 1] - q[1]; if (dx * dx + dy * dy < 34 * 34) { glue[k] = 0; PP[k * 2] -= (R() - 0.5) * 1.5; PP[k * 2 + 1] -= 0.6 + R(); } }
-        p = q;
+    /* TAP TO TEAR (12-11, Eric: "on press is the way to go … not bullet
+       holes", then "not hold please … reserve hold for something else").
+       A TAP tears a ragged hole round the finger: links that cross a wobbly
+       ring are cut and the paper inside comes loose and drops away. The ring
+       opens out over ~1/4 s (so it reads as a tear, not a shot), and each tap
+       is a different size and shape; tap again nearby to widen it. The edge
+       gets the light-fibre rim (E). It fires on release and only if the
+       finger didn't move, so a scroll never tears. No hold, no sideways rip. */
+    const R = rand('hole');
+    const hash = k => { const x = Math.sin(k * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+    let H0 = null;   // the hole opening now: { x, y, r, max, ph[] }
+    function ringR(h, x, y) {
+      const a = Math.atan2(y - h.y, x - h.x);
+      return h.r * (1 + 0.16 * Math.sin(3 * a + h.ph[0]) + 0.09 * Math.sin(5 * a + h.ph[1]) + 0.05 * Math.sin(9 * a + h.ph[2]));
+    }
+    const inside = (h, k) => Math.hypot(REST[k * 2] - h.x, REST[k * 2 + 1] - h.y) < ringR(h, REST[k * 2], REST[k * 2 + 1]) * (1 + 0.07 * (hash(k) - 0.5));
+    function cutRing(h) {
+      const reach = h.r * 1.35 + SP;
+      let any = false;
+      for (let m = 0; m < nL; m++) {
+        if (!ok[m]) continue;
+        const u = link[m * 2], v = link[m * 2 + 1];
+        if (!glue[u] && !glue[v]) continue;            // already-fallen paper: leave it whole
+        if (Math.abs(REST[u * 2] - h.x) > reach || Math.abs(REST[u * 2 + 1] - h.y) > reach) continue;
+        if (inside(h, u) === inside(h, v)) continue;
+        ok[m] = 0; dirty = true; any = true; E[u] = E[v] = 1;
+      }
+      if (!any) return;
+      // everything inside comes loose (a gentle push down and out, so it peels away rather than vanishing)
+      for (let k = 0; k < n; k++) {
+        if (pin[k] || !glue[k]) continue;
+        const x = REST[k * 2], y = REST[k * 2 + 1];
+        if (Math.abs(x - h.x) > reach || Math.abs(y - h.y) > reach || !inside(h, k)) continue;
+        glue[k] = 0;
+        PP[k * 2] = Pt[k * 2] - (x - h.x) * 0.02 - (R() - 0.5) * 0.6;
+        PP[k * 2 + 1] = Pt[k * 2 + 1] + 0.4 + R() * 0.6;
       }
       idle = 0; frame();
     }
-    /* a phone: a rip only starts once the finger is plainly going SIDEWAYS
-       (a vertical swipe is the feed's — it never scratches the paper) */
+    function grow() {
+      const h = H0; if (!h || !alive) return;
+      h.r += (h.max - h.r) * 0.22 + 0.5;
+      cutRing(h);
+      if (h.r < h.max - 1) requestAnimationFrame(grow);
+    }
     const at = ev => { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
-    let last = null, start = null, ripping = false, moved = false;
-    const onDown = ev => { start = last = at(ev); ripping = false; moved = false; };
-    const onMove = ev => {
-      if (!last) return; const m = at(ev);
-      if (!ripping) {
-        const dx = m[0] - start[0], dy = m[1] - start[1]; if (Math.hypot(dx, dy) < 8) return;
-        moved = true;
-        if (Math.abs(dy) > Math.abs(dx)) { last = null; return; }
-        ripping = true; try { cv.setPointerCapture(ev.pointerId); } catch (e) {} buzz(10);
-      }
-      if (Math.hypot(m[0] - last[0], m[1] - last[1]) < 4) return; rip(last, m); last = m;
+    let start = null;
+    const startHole = p => {
+      H0 = { x: p[0], y: p[1], r: 10, max: 38 + R() * 22, ph: [R() * 6.28, R() * 6.28, R() * 6.28] };
+      cutRing(H0); requestAnimationFrame(grow);
     };
-    const onUp = ev => {
-      if (start && !ripping && !moved && ev.type === 'pointerup' && !covered(start[0], start[1])) onTap(ev.clientX, ev.clientY);
-      last = start = null; ripping = false;
+    cv.addEventListener('pointerdown', ev => {
+      start = at(ev); start.cx = ev.clientX; start.cy = ev.clientY;
+    });
+    cv.addEventListener('pointermove', ev => {
+      if (!start) return;
+      const m = at(ev); if (Math.hypot(m[0] - start[0], m[1] - start[1]) > 7) start = null;   // that's a scroll
+    });
+    const end = ev => {
+      const s0 = start; start = null;
+      if (!s0 || ev.type !== 'pointerup') return;
+      if (!covered(s0[0], s0[1])) { onTap(s0.cx, s0.cy); return; }   // a hole already: the tap goes through (PRE-SAVE)
+      startHole(s0); buzz(10);
     };
-    cv.addEventListener('pointerdown', onDown); cv.addEventListener('pointermove', onMove);
-    cv.addEventListener('pointerup', onUp); cv.addEventListener('pointercancel', onUp);
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
     frame();
     return { stop() { alive = false; cancelAnimationFrame(raf); killGL(gl); } };
   }
