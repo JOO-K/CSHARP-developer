@@ -146,7 +146,7 @@
       '  if(shadow>0.5){gl_FragColor=vec4(0.0,0.0,0.0,0.32*a);return;}',
       '  vec3 c=texture2D(t,v).rgb;',
       '  float fib=side>0.5?1.0-smoothstep(0.8,0.95,m):smoothstep(0.1,0.42,m);',   // torn fibres along the line, both sides
-      '  c=mix(c,vec3(0.97,0.945,0.88),max(fib,ed)*0.8);',
+      '  c=mix(c,vec3(0.97,0.945,0.88),max(fib,ed)*0.5);',
       '  gl_FragColor=vec4(c*sh*a,a);',
       '}'].join('');
     const shd = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
@@ -161,7 +161,7 @@
     };
     const tx = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tx); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tex); texParams();
-    const MS = 1.25, mc = document.createElement('canvas'); mc.width = Math.round(W * MS); mc.height = Math.round(H * MS);
+    const MS = 1.6, mc = document.createElement('canvas'); mc.width = Math.round(W * MS); mc.height = Math.round(H * MS);
     const mg = mc.getContext('2d');
     const mx = gl.createTexture();
     const uploadMask = () => { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, mx); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mc); };
@@ -170,7 +170,7 @@
     gl.uniform1i(loc.t, 0); gl.uniform1i(loc.mk, 1);
 
     // ── the mesh (website: right + down links; 10px here, it was 18 on desktop) ──
-    const SP = 10, TEAR = 1.6, PEEL = 1.25;   // the website used 1.03; on a phone-tall sheet under gravity that peeled the WHOLE poster (tested: 1 tap at 1.03, 4 taps at 1.1–1.15); 1.25 keeps every peel round its tear
+    const SP = 7, TEAR = 1.6, PEEL = 1.25;   // 12-11 round 8: 7px mesh (was 10)   // the website used 1.03; on a phone-tall sheet under gravity that peeled the WHOLE poster (tested: 1 tap at 1.03, 4 taps at 1.1–1.15); 1.25 keeps every peel round its tear
     const C = Math.ceil(W / SP) + 1, Rw = Math.ceil(H / SP) + 1, n0 = C * Rw;
     const VCAP = Math.min(65000, n0 + 12000);
     const P = new Float32Array(VCAP * 2), PP = new Float32Array(VCAP * 2), REST = new Float32Array(VCAP * 2), UV = new Float32Array(VCAP * 2);
@@ -235,14 +235,15 @@
         P[k * 2] = x + vx; P[k * 2 + 1] = y + vy + 0.32;               // gravity
         energy += vx * vx + vy * vy;
       }
-      for (let it = 0; it < 5; it++) {
+      for (let it = 0; it < 4; it++) {
         for (let m = 0; m < nL; m++) {
           if (!OK[m]) continue;
-          const a = LA[m], b = LB[m], dx = P[b * 2] - P[a * 2], dy = P[b * 2 + 1] - P[a * 2 + 1], d = Math.hypot(dx, dy) || 0.0001;
+          const a = LA[m], b = LB[m];
+          if ((pin[a] || glue[a]) && (pin[b] || glue[b])) continue;    // both ends stuck to the wall: nothing to do (most of the sheet — this is what keeps it cheap)
+          const dx = P[b * 2] - P[a * 2], dy = P[b * 2 + 1] - P[a * 2 + 1], d = Math.sqrt(dx * dx + dy * dy) || 0.0001;
           if (d > LR[m] * TEAR) { OK[m] = 0; dirty = true; glue[a] = glue[b] = 0; E[a] = E[b] = 1; continue; }   // SNAP — both ends come loose
           if (d > LR[m] * PEEL) { glue[a] = glue[b] = 0; }                                                // the peel spreads
           const pa = pin[a] || glue[a], pb = pin[b] || glue[b];
-          if (pa && pb) continue;
           const f = (d - LR[m]) / d, wa = pa ? 0 : pb ? 1 : 0.5, wb = pb ? 0 : pa ? 1 : 0.5;
           P[a * 2] += dx * f * wa; P[a * 2 + 1] += dy * f * wa; P[b * 2] -= dx * f * wb; P[b * 2 + 1] -= dy * f * wb;
         }
@@ -265,29 +266,50 @@
     function step() { raf = 0; if (!alive) return; const e = sim(); draw(); idle = e < 0.02 ? idle + 1 : 0; if (idle < 30) frame(); }   // sleeps once everything's still
 
     // ── TAP = A HOLE, and the piece falls ──
+    /* 12-11 round 8 (Eric: "the holes are a bit cheesy"): not a wobbly circle
+       with spikes any more but a TORN shape — 7–11 corners round an off-axis
+       ellipse, joined by straight-ish runs with a fine zigzag every ~3px (how
+       paper actually gives), a thin fibre edge, and a crack or two running out
+       from a corner. */
     const R = rand('hole');
     const holes = [];
-    function ringR(h, x, y) {
-      const a = Math.atan2(y - h.y, x - h.x);
-      return h.r * (1 + 0.15 * Math.sin(3 * a + h.ph[0]) + 0.08 * Math.sin(5 * a + h.ph[1]) + 0.05 * Math.sin(11 * a + h.ph[2]));
+    function tearShape(x, y) {
+      const base = 24 + R() * 20, asp = 1.2 + R() * 0.6, rot = R() * Math.PI, nC = 7 + Math.floor(R() * 5);
+      const gaps = Array.from({ length: nC }, () => 0.45 + R()), sum = gaps.reduce((a, b) => a + b, 0), a0 = R() * 6.283;
+      let t = 0;
+      const corners = gaps.map(g => {
+        const a = a0 + t; t += g / sum * Math.PI * 2;
+        const r = base * (0.7 + R() * 0.55), ex = Math.cos(a) * r * asp, ey = Math.sin(a) * r;
+        return [x + ex * Math.cos(rot) - ey * Math.sin(rot), y + ex * Math.sin(rot) + ey * Math.cos(rot)];
+      });
+      const poly = [];
+      corners.forEach((A, i) => {
+        const B = corners[(i + 1) % nC], len = Math.hypot(B[0] - A[0], B[1] - A[1]), steps = Math.max(2, Math.ceil(len / 3));
+        const nx = -(B[1] - A[1]) / (len || 1), ny = (B[0] - A[0]) / (len || 1);
+        for (let s = 0; s < steps; s++) {
+          const f = s / steps, j = s ? (R() - 0.5) * 1.4 + (s % 2 ? 0.45 : -0.45) * R() : 0;
+          poly.push([A[0] + (B[0] - A[0]) * f + nx * j, A[1] + (B[1] - A[1]) * f + ny * j]);
+        }
+      });
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      poly.forEach(([px, py]) => { x0 = Math.min(x0, px); y0 = Math.min(y0, py); x1 = Math.max(x1, px); y1 = Math.max(y1, py); });
+      return { x, y, poly, corners, box: [x0, y0, x1, y1] };
     }
-    function holePath(h, scale, jit) {
-      const N = 84;
-      mg.beginPath();
-      for (let i = 0; i <= N; i++) {
-        const a = (i % N) / N * Math.PI * 2, j = h.j[i % N];
-        let r = ringR(h, h.x + Math.cos(a), h.y + Math.sin(a)) * (1 + jit * (j - 0.5));
-        if (j > 0.93) r *= 1 + (j - 0.93) * 2.5;                     // a fibre spike
-        r *= scale;
-        const x = (h.x + Math.cos(a) * r) * MS, y = (h.y + Math.sin(a) * r) * MS;
-        i ? mg.lineTo(x, y) : mg.moveTo(x, y);
+    function inPoly(h, x, y) {
+      const b = h.box; if (x < b[0] || x > b[2] || y < b[1] || y > b[3]) return false;
+      const p = h.poly; let c = false;
+      for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+        if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c;
       }
-      mg.closePath();
+      return c;
     }
+    const edgeDist = (h, x, y) => { let d = 1e9; for (const q of h.poly) d = Math.min(d, Math.hypot(q[0] - x, q[1] - y)); return d; };
     function drawMask() {
       mg.fillStyle = '#000'; mg.fillRect(0, 0, mc.width, mc.height);
-      mg.fillStyle = '#6e6e6e'; holes.forEach(h => { holePath(h, 1.12, 0.2); mg.fill(); });   // the fibre rim
-      mg.fillStyle = '#fff'; holes.forEach(h => { holePath(h, 1, 0.07); mg.fill(); });
+      const path = h => { mg.beginPath(); h.poly.forEach(([x, y], i) => i ? mg.lineTo(x * MS, y * MS) : mg.moveTo(x * MS, y * MS)); mg.closePath(); };
+      mg.lineJoin = 'miter'; mg.strokeStyle = '#5c5c5c'; mg.lineWidth = 2.2 * MS;
+      holes.forEach(h => { path(h); mg.stroke(); });                // the thin fibre edge
+      mg.fillStyle = '#fff'; holes.forEach(h => { path(h); mg.fill(); });
       uploadMask();
     }
     // the website's rip, for the short tears that run out from a hole (paper side only)
@@ -309,8 +331,8 @@
       }
     }
     function addHole(x, y) {
-      const h = { x, y, r: 34 + R() * 22, ph: [R() * 6.28, R() * 6.28, R() * 6.28], j: Array.from({ length: 84 }, R) };
-      const reach = h.r * 1.4 + SP * 2;
+      const h = tearShape(x, y);
+      const reach = Math.max(h.box[2] - x, x - h.box[0], h.box[3] - y, y - h.box[1]) + 40;
       // which paper points are inside the ragged line (by where they sit on the poster)
       const ins = new Uint8Array(nv);
       let any = false;
@@ -318,7 +340,7 @@
         if (SD[k] > 0.5) continue;
         const rx = REST[k * 2], ry = REST[k * 2 + 1];
         if (Math.abs(rx - x) > reach || Math.abs(ry - y) > reach) continue;
-        if (Math.hypot(rx - x, ry - y) < ringR(h, rx, ry)) { ins[k] = 1; any = true; }
+        if (inPoly(h, rx, ry)) { ins[k] = 1; any = true; }
       }
       if (!any) return false;
       holes.push(h);
@@ -362,21 +384,20 @@
         if (SD[k] > 0.5 || pin[k]) continue;
         const rx = REST[k * 2], ry = REST[k * 2 + 1];
         if (Math.abs(rx - x) > reach || Math.abs(ry - y) > reach) continue;
-        const d = Math.hypot(rx - x, ry - y);
-        if (d < ringR(h, rx, ry) + 16 + R() * 12) glue[k] = 0;
+        if (edgeDist(h, rx, ry) < 12 + R() * 10) glue[k] = 0;
       }
       // … and one or two short tears run out from it, so real flaps swing down
-      const nRip = 1 + (R() < 0.6 ? 1 : 0);
+      // … and a crack or two run on out of a corner, so real flaps swing down
+      const nRip = 1 + (R() < 0.5 ? 1 : 0);
       for (let i = 0; i < nRip; i++) {
-        const a = (R() < 0.7 ? Math.PI * (0.15 + R() * 0.7) : R() * Math.PI * 2);   // mostly downward
-        const r0 = ringR(h, x + Math.cos(a), y + Math.sin(a)) * 0.95, len = 22 + R() * 30;
-        rip([x + Math.cos(a) * r0, y + Math.sin(a) * r0], [x + Math.cos(a) * (r0 + len), y + Math.sin(a) * (r0 + len)]);
+        const c = h.corners[Math.floor(R() * h.corners.length)], dx = c[0] - x, dy = c[1] - y, dl = Math.hypot(dx, dy) || 1, len = 12 + R() * 22;
+        rip([x + dx * 0.97, y + dy * 0.97], [c[0] + dx / dl * len, c[1] + dy / dl * len]);
       }
       drawMask();
       dirty = true; idle = 0; frame();
       return true;
     }
-    const covered = (x, y) => !holes.some(h => Math.hypot(x - h.x, y - h.y) < ringR(h, x, y) * 0.9);
+    const covered = (x, y) => !holes.some(h => inPoly(h, x, y));
 
     // taps: on release, if the finger didn't move (a scroll never tears)
     const at = ev => { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };

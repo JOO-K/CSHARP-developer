@@ -121,6 +121,12 @@
 > website's peel-spread threshold (1.03) peeled the WHOLE phone poster from one hole
 > under gravity (headless test); PEEL = 1.25 keeps it local (4 holes → ~590 points
 > loose, settles and sleeps in ~5s, ~0.8ms/frame in node).
+> ROUND 8 (12-11, Eric: "higher fidelity … the holes are a bit cheesy"): mesh SP 7 (4
+> constraint passes), mask ×1.6; a hole is `tearShape` — 7–11 corners on an off-axis
+> ellipse joined by straight-ish runs with a ~3px zigzag (no sine blob, no spikes),
+> `inPoly` for inside tests, a thin stroked fibre edge (lighten ×0.5), 1–2 cracks out
+> of a corner. Links with both ends glued/pinned are skipped before any math (most
+> of the sheet): 4 holes ≈ 0.65–1ms/frame in node, peel stays local (~760 of 6.7k).
 
 > **MESSAGES / DMs (2026-11-30)** — `dms.js` + `dms.css` (self-contained, load
 > after app.js / doomscroll). The header's feedback bubble is now a paper plane
