@@ -150,7 +150,7 @@
 
 /* ── Foo Fighters (12-11): the same burning paper, slower — a gig flyer over the band photo ── */
 .pm-foo.is-on, .ds-veil.pm-foo .ds-veil-disc { background: #e0d1b6; }
-.pm-foo .pm-hint { color: #1a120d; }
+.pm-foo .pm-hint { color: #f5f2ec; }
 .pm-foo .bp-under { background: #0b0706; color: #f2ede4; }
 .pm-foo .ff-photo { position: absolute; inset: -5%; width: 110%; height: 110%; object-fit: cover; opacity: 0; transition: opacity .8s; filter: grayscale(1) contrast(1.25) brightness(.7); will-change: transform; }
 .pm-foo .ff-photo.ok { opacity: 1; }

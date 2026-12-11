@@ -178,7 +178,8 @@
     gl.uniform1i(loc.t, 0); gl.uniform1i(loc.mk, 1);
 
     // ── the mesh (website: right + down links; 10px here, it was 18 on desktop) ──
-    const SP = 7, TEAR = 1.6, PEEL = 1.25;   // 12-11 round 8: 7px mesh (was 10)   // the website used 1.03; on a phone-tall sheet under gravity that peeled the WHOLE poster (tested: 1 tap at 1.03, 4 taps at 1.1–1.15); 1.25 keeps every peel round its tear
+    const SP = 7, TEAR = 1.6, PEEL = 1.16, GRAV = 0.62;   // 12-11 round 9 (Eric: on desktop a few cuts and it falls under its own weight; on the phone it barely falls): heavier (gravity 0.32 → 0.62), peel 1.25 → 1.16, and the sim now keeps real time on slow phones (substeps)
+      // 12-11 round 8: 7px mesh (was 10)   // the website used 1.03; on a phone-tall sheet under gravity that peeled the WHOLE poster (tested: 1 tap at 1.03, 4 taps at 1.1–1.15); 1.25 keeps every peel round its tear
     const C = Math.ceil(W / SP) + 1, Rw = Math.ceil(H / SP) + 1, n0 = C * Rw;
     const VCAP = Math.min(65000, n0 + 12000);
     const P = new Float32Array(VCAP * 2), PP = new Float32Array(VCAP * 2), REST = new Float32Array(VCAP * 2), UV = new Float32Array(VCAP * 2);
@@ -240,7 +241,7 @@
         const x = P[k * 2], y = P[k * 2 + 1], vx = (x - PP[k * 2]) * 0.97, vy = (y - PP[k * 2 + 1]) * 0.97;
         PP[k * 2] = x; PP[k * 2 + 1] = y;
         if (y > H + 400) continue;                                    // long gone: stop working on it
-        P[k * 2] = x + vx; P[k * 2 + 1] = y + vy + 0.32;               // gravity
+        P[k * 2] = x + vx; P[k * 2 + 1] = y + vy + GRAV;               // gravity
         energy += vx * vx + vy * vy;
       }
       for (let it = 0; it < 4; it++) {
@@ -269,9 +270,15 @@
       gl.uniform1f(loc.shadow, 1); gl.uniform2f(loc.off, 3, 6); gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0);   // the shadow it casts
       gl.uniform1f(loc.shadow, 0); gl.uniform2f(loc.off, 0, 0); gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0);
     }
-    let raf = 0, alive = true, idle = 0;
+    let raf = 0, alive = true, idle = 0, last = 0;
     const frame = () => { if (!raf && alive) raf = requestAnimationFrame(step); };
-    function step() { raf = 0; if (!alive) return; const e = sim(); draw(); idle = e < 0.02 ? idle + 1 : 0; if (idle < 30) frame(); }   // sleeps once everything's still
+    function step(now) {   // a 30fps phone runs two sim steps a frame, so the paper falls as fast as on a 60Hz desktop
+      raf = 0; if (!alive) return;
+      const n = last ? Math.max(1, Math.min(3, Math.round((now - last) / 16.7))) : 1; last = now;
+      let e = 0; for (let i = 0; i < n; i++) e = sim();
+      draw(); idle = e < 0.02 ? idle + 1 : 0;
+      if (idle < 30) frame(); else last = 0;   // sleeps once everything's still
+    }
 
     // ── TAP = A HOLE, and the piece falls ──
     /* 12-11 round 8 (Eric: "the holes are a bit cheesy"): not a wobbly circle
@@ -858,7 +865,6 @@ void main(){
         }
         const burntAt = (x, y, T, pad) => { for (let i = 0; i < nIg; i++) { const o = i * 4; if (Math.hypot(x - IG[o], y - IG[o + 1]) - rOf(T - IG[o + 2]) < -(pad || 40)) return true; } return false; };
         onTapOf(burn, e => {
-          askGyro();                                              // inside the tap: the only time iOS lets us ask
           const [x, y] = localXY(pr, e), T = (performance.now() - t0) / 1000;
           if (burntAt(x, y, T)) { tapThrough(pr, e.clientX, e.clientY); return; }
           if (nIg >= 6) return;
@@ -867,7 +873,6 @@ void main(){
         });
         m.stops.push(whileOn(pr, m, (now, dt) => {
           const T = (now - t0) / 1000;
-          GYRO.x += (GYRO.tx - GYRO.x) * 0.08; GYRO.y += (GYRO.ty - GYRO.y) * 0.08;
           if (nIg && !done) {
             drawBurn(now);
             for (let i = 0; i < nIg; i++) {
@@ -875,8 +880,8 @@ void main(){
               if (r > 1200) continue;
               for (let k = 0; k < 5; k++) {
                 const a = Math.random() * 6.283, x = IG[o] + Math.cos(a) * r, y = IG[o + 1] + Math.sin(a) * r;
-                if (x < -10 || x > W + 10 || y < -10 || y > H + 10 || parts.length > 260) continue;
-                parts.push({ x, y, vx: (Math.random() - .5) * 30 + Math.cos(a) * 12, vy: -30 - Math.random() * 90, life: 1, dec: .5 + Math.random() * .9, s: 1 + Math.random() * 2.2 });
+                if (x < -10 || x > W + 10 || y < -10 || y > H + 10 || parts.length > 360) continue;
+                parts.push({ x, y, vx: (Math.random() - .5) * 30 + Math.cos(a) * 12, vy: -30 - Math.random() * 90, life: 1, dec: .28 + Math.random() * .5, s: 1 + Math.random() * 2.2 });
               }
             }
             const corners = [[0, 0], [W, 0], [0, H], [W, H], [W / 2, H / 2]];
@@ -907,7 +912,7 @@ void main(){
       g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
       for (let i = amb.length - 1; i >= 0; i--) {
         const p = amb[i]; p.y += p.vy * dt; p.w += dt * (.6 + p.z); if (p.y < -20) { amb.splice(i, 1); continue; }
-        const x = p.x + Math.sin(p.w) * 10 - GYRO.x * (8 + p.z * 34), y = p.y - GYRO.y * (6 + p.z * 26);
+        const x = p.x + Math.sin(p.w) * 10, y = p.y;
         const s = p.s * 3.2; g.globalAlpha = .35 + p.z * .5; g.drawImage(spr, x - s, y - s, s * 2, s * 2);
       }
       g.globalAlpha = 1;
@@ -988,24 +993,25 @@ void main(){
      when Eric drops it in (as he did for Aerosmith); until then the name is set
      in Anton. */
   const FF_DATES = [['05.02', 'SEATTLE'], ['05.05', 'PORTLAND'], ['05.09', 'OAKLAND'], ['05.12', 'LOS ANGELES'], ['05.16', 'PHOENIX'], ['05.19', 'DENVER'], ['05.23', 'CHICAGO'], ['05.27', 'NEW YORK']];
-  function paintFoo(g, W, H) {
+  function paintFoo(g, W, H) {   // 12-11: black stock, white ink (the paper grain kept, faint)
     return Promise.all([IMG('images/mk/aero-paper.jpg'), loadFont('400 40px "Anton"'), loadFont('700 12px "DM Sans"')]).then(([paper]) => {
       const T = 640;
-      if (paper) for (let y = 0; y < H; y += T) for (let x = 0; x < W; x += T) g.drawImage(paper, x, y, T, T);
-      g.fillStyle = 'rgba(40,24,10,.12)'; g.fillRect(0, 0, W, H);                 // a browner, flyer-ish stock
+      g.fillStyle = '#0e0d0c'; g.fillRect(0, 0, W, H);
+      if (paper) { g.globalAlpha = .07; g.globalCompositeOperation = 'screen'; for (let y = 0; y < H; y += T) for (let x = 0; x < W; x += T) g.drawImage(paper, x, y, T, T); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
       const sp = v => { try { g.letterSpacing = v; } catch (e) {} };
-      g.globalCompositeOperation = 'multiply'; g.textAlign = 'center';
-      sp('2px'); g.fillStyle = 'rgba(26,18,13,.45)'; g.font = '700 9.5px "DM Sans", sans-serif'; g.fillText('MOCKUP · FICTIONAL RELEASE', W / 2, 84);
-      sp('0px'); g.fillStyle = '#b3151a'; g.font = `400 ${Math.round(Math.min(W * .25, 104))}px "Anton", "DM Sans", sans-serif`;
-      g.fillText('FOO', W / 2, H * .3); g.fillText('FIGHTERS', W / 2, H * .3 + Math.min(W * .25, 104) * .98);
-      sp('5px'); g.fillStyle = '#1a120d'; g.font = '700 13px "DM Sans", sans-serif'; g.fillText('DOWN TO THE WIRE', W / 2, H * .3 + Math.min(W * .25, 104) * 1.42);
-      sp('3px'); g.font = '700 10px "DM Sans", sans-serif'; g.fillStyle = 'rgba(26,18,13,.65)'; g.fillText("WORLD TOUR '27", W / 2, H * .3 + Math.min(W * .25, 104) * 1.42 + 20);
-      g.globalCompositeOperation = 'source-over'; sp('0px');
+      const big = Math.min(W * .25, 104), y0 = H * .3;
+      g.textAlign = 'center';
+      sp('2px'); g.fillStyle = 'rgba(245,242,236,.42)'; g.font = '700 9.5px "DM Sans", sans-serif'; g.fillText('MOCKUP · FICTIONAL RELEASE', W / 2, 84);
+      sp('0px'); g.fillStyle = '#f5f2ec'; g.font = `400 ${Math.round(big)}px "Anton", "DM Sans", sans-serif`;
+      g.fillText('FOO', W / 2, y0); g.fillText('FIGHTERS', W / 2, y0 + big * .98);
+      sp('5px'); g.fillStyle = '#f5f2ec'; g.font = '700 13px "DM Sans", sans-serif'; g.fillText('DOWN TO THE WIRE', W / 2, y0 + big * 1.42);
+      sp('3px'); g.font = '700 10px "DM Sans", sans-serif'; g.fillStyle = 'rgba(245,242,236,.62)'; g.fillText("WORLD TOUR '27", W / 2, y0 + big * 1.42 + 20);
+      sp('0px');
       return { hintY: H * .66 };
     });
   }
   const FOO = burnPromo({
-    id: 'foo', paint: paintFoo, speed: [880, 3.8, 15],            // slower than Illenium's (τ 1.7 → 3.8)
+    id: 'foo', paint: paintFoo, speed: [880, 7, 7],               // 12-11: the fire stays longer (τ 3.8 → 7, creep 15 → 7 px/s)
     under: () => `<img class="ff-photo" alt="">
           <canvas class="ff-embers" aria-hidden="true"></canvas>
           <div class="ff-stack">
@@ -1024,7 +1030,6 @@ void main(){
       return (now, dt, lit) => {
         if (!lit) return;
         embers(dt);
-        photo.style.transform = `translate3d(${(GYRO.x * 12).toFixed(1)}px, ${(GYRO.y * 9).toFixed(1)}px, 0) scale(1.08)`;
       };
     },
   });
