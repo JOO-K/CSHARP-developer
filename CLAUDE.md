@@ -198,6 +198,7 @@
 > only); IK + lean as round 2. No free CC0 realistic hoodie model could be fetched from
 > here (Quaternius UBC is CC0 but stylized; hoodie models found were paid) — Eric to
 > drop one in. Node: 23 meshes, ~45k tris, 4 lights; hands land on the decks.
+> 12-11 later: Eric "let's just use the robot" — the fallback DJ is three.js's Xbot (grey mannequin, same Mixamo rig, no textures, 2.9 MB); hands still land on the decks (node test).
 
 > **MESSAGES / DMs (2026-11-30)** — `dms.js` + `dms.css` (self-contained, load
 > after app.js / doomscroll). The header's feedback bubble is now a paper plane

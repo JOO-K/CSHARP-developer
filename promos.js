@@ -970,7 +970,7 @@ void main(){
       ov.classList.remove('on'); setTimeout(() => ov.remove(), 400);
     };
     ov.querySelector('.ilx-x').addEventListener('click', e => { e.stopPropagation(); close(); });
-    import('./promo-room.js?v=4').then(mod => {
+    import('./promo-room.js?v=5').then(mod => {
       if (closed) return;
       // the LED wall's slideshow: his Deezer photo + album covers (a clip of his footage replaces it if one's in images/mk/illenium.mp4)
       const media = artistPic('illenium').then(a => a ? DZ('artist/' + a.id + '/albums?limit=10').then(r => [a.picture_xl || a.picture_big].concat(((r && r.data) || []).map(x => x.cover_xl || x.cover_big))) : []).then(l => l.filter(Boolean));

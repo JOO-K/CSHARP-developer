@@ -22,8 +22,8 @@
    (MOCK) and a PRE-SAVE you can TAP on the wall (a raycast onto the screen).
 
    THE DJ: images/mk/dj.glb if Eric drops one in (any rigged human; auto-scaled,
-   posed if its arm bones are found), else three.js's Michelle (Mixamo,
-   hot-linked from jsDelivr — demo only). Posed by hand each frame: lean, nod
+   posed if its arm bones are found), else three.js's Xbot robot (the grey
+   mannequin from its examples, Mixamo rig, hot-linked from jsDelivr — demo only). Posed by hand each frame: lean, nod
    and sway on the beat, TWO-BONE IK arms onto the decks / mixer, a hand up now
    and then. three.js r170 via the import map in index.html.
    ════════════════════════════════════════════════════════════════════════════ */
@@ -31,7 +31,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const DJ_LOCAL = 'images/mk/dj.glb';
-const DJ_FALLBACK = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r170/examples/models/gltf/Michelle.glb';
+const DJ_FALLBACK = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r170/examples/models/gltf/Xbot.glb';   // 12-11, Eric: "let's just use the robot" (three.js's Xbot: same Mixamo rig, untextured)
 const VIDEO_LOCAL = 'images/mk/illenium.mp4';
 const TOUR = [['04.17', 'LAS VEGAS'], ['04.24', 'DENVER'], ['05.01', 'CHICAGO'], ['05.08', 'NEW YORK'], ['05.15', 'TORONTO'], ['05.22', 'LOS ANGELES']];
 
