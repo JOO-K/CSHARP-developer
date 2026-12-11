@@ -446,6 +446,7 @@
     disc: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2"/><path d="M12 5.8a6.2 6.2 0 0 1 6.2 6.2"/></svg>',
     genre: '<svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>',
     swap: '<svg viewBox="0 0 24 24"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg>',
+    arrow: '<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',   // 12-11: the one-hand switch is just an arrow
     // the app's own Listened / Listen later glyphs (SD_LINE_ICONS ear / clock, screens.js)
     ear: '<svg viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z"/><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>',
     clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
@@ -472,7 +473,7 @@
           <!-- csharpdeveloper (Eric 11-25): Lyrics went back into the Genres
                sheet; this spot is the ONE-HAND switch, which moves the icon
                column to the other wall (sdDoomSide, kept in sd-doom-side). -->
-          <button class="ds-modebtn ds-sidebtn" aria-label="Move the icons to the other side" onclick="event.stopPropagation(); sdDoomSide()">${ICO.swap}<span>${DS.side === 'left' ? 'Left' : 'Right'}</span></button>
+          <button class="ds-modebtn ds-sidebtn" aria-label="Move the icons to the other side" onclick="event.stopPropagation(); sdDoomSide()">${ICO.arrow}<b class="ds-sidew"><i class="to-l">Left</i><i class="to-r">Right</i></b></button>
         </div>
       </div>
       <div class="ds-scroll"></div>
@@ -884,7 +885,7 @@
     try { localStorage.setItem('sd-doom-side', DS.side); } catch (e) {}
     if (!DS.root) return;
     DS.root.classList.toggle('ds-left', DS.side === 'left');
-    const lbl = DS.root.querySelector('.ds-sidebtn span'); if (lbl) lbl.textContent = DS.side === 'left' ? 'Left' : 'Right';
+    // (12-11) no Left/Right word any more: the arrow turns to the other wall (CSS, on .ds-left)
     const live = cardAt(DS.active);
     const was = live ? railSpots(live) : null;     // where the column stood, before it moves
     const wasF = live ? [...live.querySelectorAll('.ds-fr-face')].map(f => f._ang) : null;

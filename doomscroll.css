@@ -711,3 +711,42 @@ html.sd-bigphone .ds-rbtn.ds-orbit svg { width: 31.5px; height: 31.5px; }
 .ds-fsheet .v3-rev-text, .ds-fsheet .v3-rsp-text { color: rgba(242,240,234,.9) !important; }
 .ds-fsheet .v3-rsp-time, .ds-fsheet .v3-rev-time, .ds-fsheet .v3-rsp-acts .v3-up, .ds-fsheet .v3-rev-top-acts .v3-up { color: rgba(242,240,234,.5) !important; }
 .ds-fsheet .v3-up--heart.is-on { color: #ff5c8a !important; }
+
+/* TOP BUTTONS OUT OF THE WALLS (csharpdeveloper, Eric 12-11): both are tabs
+   flush to the screen edge, and where they meet the wall they FLARE OUT like a
+   drop of water joining it ("rounded when they touch the wall, not inwards but
+   out"): a concave fillet above and below on the wall side (::before / ::after,
+   a radial-gradient cut-out). The one-hand switch is an arrow + the side the
+   icons will go to (Eric: "put the side as well … hard to tell whether it's a
+   back arrow"); on the switch the arrow makes a smooth half-turn and the word
+   crossfades — no jumps. */
+.ds-top { padding-left: 0; padding-right: 0; --tab: rgba(0,0,0,.34); --fil: 12px; }
+.ds-genbtn, .ds-sidebtn {
+  position: relative; overflow: visible; height: 38px; background: var(--tab);
+  transition: background .25s ease, transform .15s ease;
+}
+.ds-genbtn::before, .ds-genbtn::after, .ds-sidebtn::before, .ds-sidebtn::after {
+  content: ''; position: absolute; width: var(--fil); height: var(--fil); pointer-events: none;
+}
+/* the left tab: fillets on the LEFT wall, above and below */
+.ds-genbtn { border-radius: 0 999px 999px 0; padding: 0 16px 0 14px; max-width: 160px; }
+.ds-genbtn::before { left: 0; bottom: 100%; background: radial-gradient(circle at 100% 0, transparent calc(var(--fil) - .5px), var(--tab) var(--fil)); }
+.ds-genbtn::after { left: 0; top: 100%; background: radial-gradient(circle at 100% 100%, transparent calc(var(--fil) - .5px), var(--tab) var(--fil)); }
+.ds-genbtn.on::before { background: radial-gradient(circle at 100% 0, transparent calc(var(--fil) - .5px), rgba(255,255,255,.92) var(--fil)); }
+.ds-genbtn.on::after { background: radial-gradient(circle at 100% 100%, transparent calc(var(--fil) - .5px), rgba(255,255,255,.92) var(--fil)); }
+/* the right tab: fillets on the RIGHT wall */
+.ds-sidebtn { display: inline-flex; align-items: center; gap: 6px; width: auto; padding: 0 14px 0 14px; border-radius: 999px 0 0 999px; }
+.ds-sidebtn::before { right: 0; bottom: 100%; background: radial-gradient(circle at 0 0, transparent calc(var(--fil) - .5px), var(--tab) var(--fil)); }
+.ds-sidebtn::after { right: 0; top: 100%; background: radial-gradient(circle at 0 100%, transparent calc(var(--fil) - .5px), var(--tab) var(--fil)); }
+.ds-sidebtn > span { display: none; }
+.ds-sidebtn svg { width: 18px; height: 18px; stroke-width: 2.3; transform: rotate(180deg); transition: transform .5s cubic-bezier(.65,0,.25,1); }
+.ds-root.ds-left .ds-sidebtn svg { transform: rotate(0deg); }   /* icons on the left → the arrow points right, where they'd go */
+/* the word: both stacked in one slot, crossfading with a little slide */
+.ds-sidew { position: relative; display: inline-block; width: 2.6em; height: 1em; font: 600 12px/1 var(--font-main); text-align: left; }
+.ds-sidew i { position: absolute; left: 0; top: 0; font-style: normal; transition: opacity .35s ease, transform .45s cubic-bezier(.65,0,.25,1); }
+.ds-sidew .to-l { opacity: 1; transform: none; }
+.ds-sidew .to-r { opacity: 0; transform: translateX(8px); }
+.ds-root.ds-left .ds-sidew .to-l { opacity: 0; transform: translateX(-8px); }
+.ds-root.ds-left .ds-sidew .to-r { opacity: 1; transform: none; }
+.ds-genbtn:active { transform: scale(.96); transform-origin: 0 50%; }
+.ds-sidebtn:active { transform: scale(.96); transform-origin: 100% 50%; }
