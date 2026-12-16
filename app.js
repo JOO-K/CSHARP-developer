@@ -7344,6 +7344,22 @@ const PROF_THEMES = [
   { id: 'creme',    name: 'Creme',      mode: 'light', bg: '#f5eddc', ink: '#1c140a', acc: '#946010', title: '#85540e' },
 ];
 window.PROF_THEMES = PROF_THEMES;
+/* REDRAW AFTER A PROFILE EDIT (12-15). ⚠ NOT renderViewer(): that only rebuilds
+   the DESKTOP viewer, so on a phone every Edit profile button (themes, album /
+   song / artist / pin picks) changed the draft and nothing on screen moved —
+   "none of the edit profile buttons work". sdRerender() redraws whichever build
+   is showing. The page keeps its scroll position across the rebuild. */
+function pfeRerender() {
+  const sc = [...document.querySelectorAll('.s-prof2 .prof2-scroll')].find(el => el.getBoundingClientRect().height > 0);
+  const top = sc ? sc.scrollTop : 0, isEdit = !!(sc && sc.closest('.s-pfedit'));
+  (typeof sdRerender === 'function' ? sdRerender : renderViewer)();
+  const put = () => {
+    const nx = [...document.querySelectorAll(isEdit ? '.s-pfedit .prof2-scroll' : '.s-prof2:not(.s-pfedit) .prof2-scroll')].find(el => el.getBoundingClientRect().height > 0);
+    if (nx) nx.scrollTop = top;
+  };
+  put(); requestAnimationFrame(put); setTimeout(put, 60);
+}
+window.pfeRerender = pfeRerender;
 const profTheme = id => PROF_THEMES.find(t => t.id === id) || null;
 /* Is this profile laid out light? The theme says so; no theme → the app's own. */
 window.profThemeLight = function (P, fallback) {
@@ -7381,7 +7397,7 @@ function profThemeCss(id) {
 window.profSkinTheme = function (id) {
   const D = pfeditDraft();
   D.skin = profTheme(id) ? { theme: id } : null;
-  renderViewer();
+  pfeRerender();
 };
 /* Older calls (presets, the readability line) are gone with their markup. */
 window.profSkinPreset = function () {};
@@ -7396,7 +7412,7 @@ window.profSkinClear = function (which) {
   delete D.skin[which + 'L'];
   if (which === 'bg') delete D.skin.ink;          // reset colours = background AND text
   if (!D.skin.card && !D.skin.bg && !D.skin.ink) D.skin = null;
-  renderViewer();               // safe here: a reset is a click, not a drag
+  pfeRerender();               // safe here: a reset is a click, not a drag
 };
 /* ⚠ `.s-prof2`, NOT `.s-pfedit`. The viewer can have the profile and the edit
    page on stage at once (multi view, and both variants of each), and a skin that
@@ -14395,7 +14411,7 @@ function profPickerRender(q) {
 function profFavTarget() { return window.PFEDIT || window.PROFILE; }
 function profAfterPick() {
   if (!window.PFEDIT && window.profMineSave) profMineSave();   // picked straight on the profile: keep it (12-15)
-  closeProfPicker(); renderViewer();
+  closeProfPicker(); pfeRerender();
 }
 
 window.profPick = function (name) {
