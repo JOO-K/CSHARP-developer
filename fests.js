@@ -135,6 +135,7 @@
     const T = target();
     T.tags = tags;
     if (T === window.PROFILE && window.sdPushProfile) sdPushProfile();   // the draft waits for Save
+    if (T === window.PROFILE && window.profMineSave) profMineSave();   // 12-15: kept across reloads
     paint(); syncProfile();
   }
   window.openFestPicker = function () {

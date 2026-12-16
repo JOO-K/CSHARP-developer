@@ -13836,7 +13836,34 @@ function personaProfile(p) {
   P.playlistNames = (typeof plLists === 'function') ? plLists().slice(0, 3).map(x => x.name) : [];
   P.playlistCovers = A.slice(5, 8).map(a => a.image);
   P.recent = A.slice(5, 9).map(a => a.album);
+  /* CLEAN SLATE (Eric 12-15: "nuke my profile stuff"): your own profile starts
+     with no favourite albums / songs / artists, no pinned reviews and no tags —
+     you fill them from Edit profile. Then whatever you SAVED there is laid back
+     on (profMineLoad), so an edit survives the app reloading itself. */
+  Object.assign(P, { favs: [], favSongs: [], favSongsOwn: true, favArtists: [], favArtistsOwn: true, pins: [], tags: [], skin: null });
+  profMineLoad(p.id);
 }
+/* YOUR PROFILE EDITS, KEPT (12-15). In memory they died on every reload — and the
+   home-screen app reloads on each update — so a saved theme or album "didn't
+   take". Saved per persona in localStorage (sddev:-namespaced by the shim). */
+const PROF_MINE_KEY = 'sd-profile-mine-v1';
+const PROF_MINE_FIELDS = ['name', 'handle', 'bio', 'location', 'tags', 'skin', 'pic', 'favs', 'favSongs', 'favSongsOwn', 'favArtists', 'favArtistsOwn', 'pins'];
+function profMineAll() { try { return JSON.parse(localStorage.getItem(PROF_MINE_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function profMineLoad(id) {
+  const m = profMineAll()[id || window.ACTIVE_PERSONA || 'you'];
+  if (m) PROF_MINE_FIELDS.forEach(k => { if (k in m) window.PROFILE[k] = m[k]; });
+}
+function profMineSave() {
+  const all = profMineAll(), P = window.PROFILE, out = {};
+  PROF_MINE_FIELDS.forEach(k => { if (P[k] !== undefined) out[k] = P[k]; });
+  all[window.ACTIVE_PERSONA || 'you'] = out;
+  try { localStorage.setItem(PROF_MINE_KEY, JSON.stringify(all)); }
+  catch (e) {   // a big uploaded photo can overflow storage: keep everything else
+    delete out.pic; all[window.ACTIVE_PERSONA || 'you'] = out;
+    try { localStorage.setItem(PROF_MINE_KEY, JSON.stringify(all)); } catch (e2) {}
+  }
+}
+window.profMineSave = profMineSave;
 
 /* The switcher. Two presentations of one list:
    - desktop toolbar: a segmented control, all options visible at once;
@@ -14366,7 +14393,10 @@ function profPickerRender(q) {
 // On the Edit Profile page everything edits the DRAFT, so an unsaved change can
 // still be thrown away by Cancel; elsewhere it edits PROFILE directly.
 function profFavTarget() { return window.PFEDIT || window.PROFILE; }
-function profAfterPick() { closeProfPicker(); renderViewer(); }
+function profAfterPick() {
+  if (!window.PFEDIT && window.profMineSave) profMineSave();   // picked straight on the profile: keep it (12-15)
+  closeProfPicker(); renderViewer();
+}
 
 window.profPick = function (name) {
   const T = profFavTarget();
@@ -14572,6 +14602,7 @@ window.pfeditSave = function () {
     playlistCovers: (D.playlistCovers || []).slice(),
   });
   window.PFEDIT = null; window.PFEDIT_BASE = null;
+  profMineSave();
   if (window.__sdToast) window.__sdToast('Profile updated');
   // NOT goBack(): the snapshot it pops holds a copy of PROFILE from before the
   // edit and goBack Object.assign()s it back, which would silently revert the

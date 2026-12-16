@@ -2343,13 +2343,13 @@ function profFavSongsArtistsHtml(P) {
   return `
             <div class="prof-sec prof-topsongs">
               <div class="prof-sec-hd prof-tabhd"><span>Favourite songs</span></div>
-              <div class="prof-songs">${songRows || '<div class="prof-pins-empty">No favourite songs yet — tap the heart on a song.</div>'}
+              <div class="prof-songs">${songRows || '<div class="prof-pins-empty">No favourite songs yet — add them from Edit profile.</div>'}
               </div>
             </div>
             <div class="prof-sec prof-favartists">
               <div class="prof-sec-hd prof-tabhd"><span>Favourite artists</span></div>
               ${bubs ? `<div class="prof-artrail">${bubs}
-              </div>` : '<div class="prof-pins-empty">No favourite artists yet.</div>'}
+              </div>` : '<div class="prof-pins-empty">No favourite artists yet — add them from Edit profile.</div>'}
             </div>`;
 }
 window.profArtBubHydrate = profArtBubHydrate;
