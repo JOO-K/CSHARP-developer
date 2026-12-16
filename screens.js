@@ -2066,14 +2066,22 @@ function profReviewCardHtml(P, e) {
 }
 function profPinsHtml(P) {
   const log = profReviewLog(P);
-  const rows = profPins(P)
-    .map(n => n && log.find(e => e.album.album === n))
-    .filter(Boolean)
-    .map(e => profReviewCardHtml(P, e)).join('');
+  const pins = profPins(P);
+  const found = pins.map(n => n && log.find(e => e.album.album === n)).filter(Boolean);
+  const rows = found.map(e => profReviewCardHtml(P, e)).join('');
+  /* 12-15: your own profile pins in place (a dashed "Pin a review" row → the
+     review picker, next free slot); someone else's with no pins shows nothing. */
+  const mine = !window.PROFILE_GUEST;
+  let slot = pins.findIndex(n => !n); if (slot < 0) slot = pins.length;
+  const add = mine && found.length < PROF_PIN_MAX && log.length ? `
+              <button class="pfe-add pfe-add--row prof-pin-add" onclick="openProfEditor('review', '${slot}')">
+                <span class="pfe-add-plus">+</span><span class="pfe-add-lbl">Pin a review</span>
+              </button>` : '';
+  if (!rows && !add) return '';
   return `
             <div class="prof-sec prof-pins">
               <div class="prof-sec-hd prof-tabhd"><span>Pinned reviews</span></div>
-              ${rows || `<div class="prof-pins-empty">Pin up to ${PROF_PIN_MAX} of your reviews from Edit profile.</div>`}
+              ${rows}${add}
             </div>`;
 }
 
@@ -2340,17 +2348,34 @@ function profFavSongsArtistsHtml(P) {
                 </button>`;
   }).join('');
   if (artists.length) setTimeout(profArtBubHydrate, 0);
-  return `
+  /* 12-15 (Eric: "add them from the profile page if it's your profile, and don't
+     show it if they didn't set it"): on YOUR profile the next free slot is a
+     dashed + row / bubble that opens the picker; on someone else's an empty
+     section is simply not there. */
+  const mine = !window.PROFILE_GUEST;
+  const plus = '<span class="pfe-add-plus">+</span>';
+  const addSong = mine && songs.length < 5 ? `
+                <button type="button" class="prof-song prof-topsong pfe-fsong pfe-fsong--empty" onclick="openProfEditor('song', ${songs.length})">
+                  <span class="prof-topsong-n">${songs.length + 1}</span>
+                  <span class="prof-song-art pfe-fsong-art">${plus}</span>
+                  <span class="prof-song-meta"><span class="prof-song-title">Add a song</span></span>
+                </button>` : '';
+  const addArt = mine && artists.length < 5 ? `
+                <button class="prof-artbub pfe-fart--empty" type="button" onclick="openProfEditor('artist', ${artists.length})">
+                  <span class="prof-artbub-img">${plus}</span>
+                  <span class="prof-artbub-name">Add</span>
+                </button>` : '';
+  return (songRows || addSong ? `
             <div class="prof-sec prof-topsongs">
               <div class="prof-sec-hd prof-tabhd"><span>Favourite songs</span></div>
-              <div class="prof-songs">${songRows || '<div class="prof-pins-empty">No favourite songs yet — add them from Edit profile.</div>'}
+              <div class="prof-songs">${songRows}${addSong}
               </div>
-            </div>
+            </div>` : '') + (bubs || addArt ? `
             <div class="prof-sec prof-favartists">
               <div class="prof-sec-hd prof-tabhd"><span>Favourite artists</span></div>
-              ${bubs ? `<div class="prof-artrail">${bubs}
-              </div>` : '<div class="prof-pins-empty">No favourite artists yet — add them from Edit profile.</div>'}
-            </div>`;
+              <div class="prof-artrail">${bubs}${addArt}
+              </div>
+            </div>` : '');
 }
 window.profArtBubHydrate = profArtBubHydrate;
 function profArtBubHydrate() {
@@ -2370,6 +2395,8 @@ function profArtBubHydrate() {
 
 function profFavsHtml(P) {
   const findAlb = name => (window.ARCHIVE || []).find(a => a.album === name);
+  // 12-15: someone else's profile with no favourite albums shows no wheel at all.
+  if (window.PROFILE_GUEST && !(P.favs || []).some(n => findAlb(n))) return '';
   const esc = s2 => String(s2).replace(/'/g, '\'');
   const favs = [0, 1, 2, 3, 4];
 

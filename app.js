@@ -14238,6 +14238,9 @@ window.openProfEditor = function (kind, slot) {
   const host = document.querySelector('.app-screen.s-pfedit')
             || document.querySelector('.app-screen.s-prof2')
             || document.querySelector('.app-screen') || document.body;
+  // 12-15: opened from the PROFILE itself, a pick writes PROFILE — never a draft
+  // left over from an Edit profile page that was walked away from.
+  if (!host.classList.contains('s-pfedit')) window.PFEDIT = null;
   const ov = ensureProfPicker();
   host.appendChild(ov);   // inherits the panel/home palette vars from .s-prof2
   profPickerBuild();

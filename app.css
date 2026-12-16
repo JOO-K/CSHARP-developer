@@ -15147,3 +15147,18 @@ svg .sd-dot-s { font-family: 'DM Sans', sans-serif; }
 .prof-quick { margin: 10px 0 0; padding-bottom: 10px; border-bottom: 1px solid var(--pf-border); }
 /* Stat numbers bold, not extra bold (Eric 12-15). */
 .prof-statb-n { font-weight: 700; }
+/* Quick row as wide as the stats above it (Eric 12-15): four equal columns
+   across the full width, bigger type and icons. */
+.prof-quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 4px 0 0; padding: 8px 0 12px; }
+.prof-quick button { justify-content: center; height: 44px; padding: 0; }
+.prof-quick-rev b { font-size: 16px; }
+.prof-quick-rev span, .prof-quick-ico span { font-size: 14px; }
+.prof-quick-ico svg { width: 23px; height: 23px; }
+.prof-quick-ico { gap: 7px; }
+/* "Pin a review" on your own profile */
+.prof-pin-add { margin-top: 8px; }
+/* Quick row spans exactly the stats' text — from the left edge of "214 /
+   FOLLOWING" to the right edge of "REVIEW SCORE" (measured: 32 / 25px in on a
+   366px bar = 8.7% / 6.8%), items spread evenly between (Eric 12-15). */
+.prof-quick { display: flex; justify-content: space-between; padding-left: 8.7%; padding-right: 6.8%; }
+.prof-quick button { flex: 0 0 auto; }
