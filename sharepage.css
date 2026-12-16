@@ -6,7 +6,7 @@
 .sd-sp {
   position: absolute; inset: 0; z-index: 400; overflow: hidden;
   display: flex; flex-direction: column;
-  padding: env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 14px);
+  padding: var(--sd-sat, 0px) 0 calc(var(--sd-sab, 0px) + 14px);
   background: #0d0d12; color: #f3eee6; font-family: 'DM Sans', var(--font-main), sans-serif;
   opacity: 0; transform: translateY(24px); pointer-events: none;
   transition: opacity .22s ease, transform .22s ease;
@@ -62,7 +62,7 @@
 
 /* round 2 (Eric 12-01): at least 50px clear at the bottom — smaller buttons,
    a slightly smaller card (more margin round it; it fits what's left). */
-.sd-sp { padding-bottom: calc(env(safe-area-inset-bottom) + 50px); }
+.sd-sp { padding-bottom: calc(var(--sd-sab, 0px) + 50px); }
 .sd-sp .sd-share-preview { margin: 6px 30px 16px; }
 .sd-sp-apps { gap: 22px; }
 .sd-sp-app { width: 64px; gap: 5px; font-size: 11px; }

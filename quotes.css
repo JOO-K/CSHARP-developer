@@ -314,3 +314,7 @@ html.sd-reduce-motion .qs-ln { transition: opacity .2s; transform: none; }
 /* 12-01: the thin progress line gives way to Swipe's wavy scrubber along the
    very bottom, under the nav (wavebar.js) — drag it to seek. */
 .qs-prog { display: none; }
+
+/* Nav raised 17px in all (12-15): the song block + CD dock ride up with it. */
+.qs-song, .qs-dock { bottom: 113px; }
+.qs-body { bottom: 267px; }

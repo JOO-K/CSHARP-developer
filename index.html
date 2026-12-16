@@ -28,7 +28,7 @@
   <script>try { if (localStorage.getItem('sd-view-mode') !== 'images') document.documentElement.classList.add('sd-wire'); } catch (e) { document.documentElement.classList.add('sd-wire'); }</script>
   <meta charset="UTF-8">
   <!-- No zoom, like the app (0.20, 2026-10-13): maximum-scale=1 also stops iOS zooming into a text box under 16px on focus. -->
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <!-- BIG PHONES READ LARGER (Eric, 2026-11-16: friends on bigger iPhones find
        the text a bit small). On a phone 420px+ wide (Plus / Pro Max: 428–440)
        the viewport is set narrower and iOS scales the whole app up to fill it —
@@ -56,7 +56,7 @@
       }
       if (!phone || w < 420 || s <= 1) return;
       var m = document.querySelector('meta[name=viewport]');
-      m.setAttribute('content', 'width=' + Math.round(w / s) + ', initial-scale=' + s + ', maximum-scale=' + s + ', user-scalable=no');
+      m.setAttribute('content', 'width=' + Math.round(w / s) + ', initial-scale=' + s + ', maximum-scale=' + s + ', user-scalable=no, viewport-fit=cover');
       document.documentElement.setAttribute('data-textscale', String(s));
     } catch (e) {}
   })();</script>
@@ -73,28 +73,28 @@
   <link rel="manifest" href="manifest.json?v=2">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Spindeck">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;0,9..40,800;1,9..40,400&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..900&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=SUSE+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=168">
-  <link rel="stylesheet" href="app.css?v=820">
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;1,9..40,400&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..900&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=SUSE+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=171">
+  <link rel="stylesheet" href="app.css?v=847">
   <link rel="stylesheet" href="roadmap.css?v=6">
-  <link rel="stylesheet" href="doomscroll.css?v=74">
+  <link rel="stylesheet" href="doomscroll.css?v=78">
   <link href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Michroma&family=Anton&family=Barlow+Condensed:wght@300;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="promos.css?v=15">
-  <link rel="stylesheet" href="dms.css?v=21">
+  <link rel="stylesheet" href="promos.css?v=16">
+  <link rel="stylesheet" href="dms.css?v=22">
   <!-- STORIES parked 12-02 (Eric: too much for users right now, maybe later).
        stories.js/.css stay on disk; DMs fall back to the plain friends row and
        the share page drops "Your story". To bring it back, re-add the stories.css
        link here (was v7) and the stories.js script after dms.js (was v7).
        Not written as tags: the AUTO-UPDATE check reads ?v= even in comments. -->
-  <link rel="stylesheet" href="sharepage.css?v=3">
-  <link rel="stylesheet" href="import.css?v=5">
+  <link rel="stylesheet" href="sharepage.css?v=4">
+  <link rel="stylesheet" href="import.css?v=6">
   <link rel="stylesheet" href="light.css?v=5">
-  <link rel="stylesheet" href="quotes.css?v=17">
-  <link rel="stylesheet" href="player.css?v=15">
+  <link rel="stylesheet" href="quotes.css?v=18">
+  <link rel="stylesheet" href="player.css?v=16">
   <link rel="stylesheet" href="assets.css?v=2">
 </head>
 <body>
@@ -178,6 +178,7 @@
           <div class="tb-menu-list">
             <a class="tb-menu-it" href="dot-lab.html" target="_blank" title="Design dot-matrix assets">◌ Dots</a>
             <a class="tb-menu-it" href="belt-lab.html" target="_blank" title="Lay out pulleys, the belt wraps them">⌾ Belt</a>
+            <a class="tb-menu-it" href="pd-assets.html" target="_blank" title="Pitch-deck visuals: gradients + 3D albums, transparent PNG">◐ PD assets</a>
             <a class="tb-menu-it" href="flowchart.html" target="_blank">Page Map ↗</a>
           </div>
         </div>
@@ -375,14 +376,14 @@
   <!-- GENERATED by tools/build_personas.py from personas/*.csv — must load after
        data.js (it swaps ARCHIVE) and before app.js (which applies the persona). -->
   <script src="personas.js?v=9"></script>
-  <script src="screens.js?v=423"></script>
+  <script src="screens.js?v=426"></script>
   <!-- 0.14b: anime.js draws the logo between onboarding and home (sdHomeIntro, end of app.js). -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"></script>
-  <script src="app.js?v=560"></script>
+  <script src="app.js?v=568"></script>
   <!-- Quick share — needs app.js first (computeAlbumColors, albumDraft, shellAlbum). -->
   <!-- Festival tags (from csharpuserlive, 2026-10-23) — wraps profTags /
        profTagsHtml / pfeTagChips / openProfEditor, so after app.js. -->
-  <script src="fests.js?v=1"></script>
+  <script src="fests.js?v=2"></script>
   <!-- ARTIST PROMOS (12-10): mock album ads in Swipe, every 4th card (Genres page switch). Before doomscroll.js. -->
   <script src="promos.js?v=18"></script>
   <script src="doomscroll.js?v=99"></script>
@@ -404,7 +405,7 @@
   <script src="roadmap.js?v=8"></script>
   <script src="guides.js?v=1"></script>
   <!-- Assets: icon / glyph / image / font inventory, dev only (?tools, desktop). -->
-  <script src="assets.js?v=8"></script>
+  <script src="assets.js?v=9"></script>
   <!-- Patch notes + Feedback — the user-testing chrome. Loads last; only the
        two toolbar buttons call into it. -->
   <!-- The shared-element transition: a tapped cover or face glides into its
@@ -466,6 +467,30 @@
       window.addEventListener('load', check);
       document.addEventListener('visibilitychange', check);
       window.addEventListener('pageshow', function (e) { if (e.persisted) check(); });
+    })();
+  </script>
+  <script>
+    /* sdPaintTopBar (2026-12-14): the band behind the iPhone's clock (the top
+       safe-area padding of #mobile-app, see style.css) takes the colour of the
+       first solid background just under it, so it matches home, Swipe, DMs… */
+    (function () {
+      var app = document.getElementById('mobile-app'), last = '';
+      if (!app) return;
+      function solid(c) { return c && c !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(c); }
+      function paint() {
+        var pad = parseFloat(getComputedStyle(app).paddingTop) || 0;
+        if (!pad || app.offsetParent === null) return;
+        var el = document.elementFromPoint(window.innerWidth / 2, pad + 2), c = '';
+        while (el && el !== app && el !== document.body) {
+          var b = getComputedStyle(el).backgroundColor;
+          if (solid(b)) { c = b; break; }
+          el = el.parentElement;
+        }
+        if (c && c !== last) { last = c; app.style.backgroundColor = c; }
+      }
+      setInterval(paint, 250);
+      window.addEventListener('pageshow', paint);
+      paint();
     })();
   </script>
 </body>

@@ -2217,6 +2217,27 @@ const PROF_LIST_BOXES = [
   ['listened', 'Listened',     'ear',   ['listened']],
   ['later',    'Listen later', 'clock', ['later']],
 ];
+/* THE QUICK ROW (Eric 12-15: "below the following count and above the fav albums
+   a Reviews button and the 3 icons fav, listen later and listened, so you can
+   see these quickly on people's profiles; pressing one opens a page with the
+   list"). Reviews = their review log as cards; the icons open the same list
+   pages the old boxes did (profListOpen). The boxes under the pins are gone. */
+function profQuickHtml(P) {
+  const L = profPicksLists(P);
+  const ico = (typeof SD_ICONS !== 'undefined') ? SD_ICONS : {};
+  const nRev = profReviewLog(P).length;
+  const cnt = keys => keys.reduce((t, x) => t + (L[x] || []).length, 0);
+  const icons = [['fav', 'Favorites', 'heart', ['songs', 'albums']], ['later', 'Listen later', 'clock', ['later']], ['listened', 'Listened', 'ear', ['listened']]];
+  return `
+            <div class="prof-quick">
+              <button class="prof-quick-rev" type="button" data-k="reviews" onclick="profListOpen(this)">
+                <b>Reviews</b><span>${nRev}</span>
+              </button>${icons.map(([k, label, icon, keys]) => `
+              <button class="prof-quick-ico" type="button" data-k="${k}" title="${label}" aria-label="${label}" onclick="profListOpen(this)">
+                ${ico[icon] || ''}<span>${cnt(keys)}</span>
+              </button>`).join('')}
+            </div>`;
+}
 function profListsHtml(P) {
   const L = profPicksLists(P);
   const ico = (typeof SD_ICONS !== 'undefined') ? SD_ICONS : {};
@@ -2240,9 +2261,11 @@ function profListsHtml(P) {
    own profile only), then P.favSongs; five, numbered. Artists: P.favArtists,
    then the artists of your favourite albums and songs; round photos
    (ARTIST_IMG, else fetched by sdArtistPic after paint) on a sideways rail. */
-function profFavSongsArtistsHtml(P) {
+/* The favourite songs / artists a profile shows. 12-15: once saved from Edit
+   profile (favSongsOwn / favArtistsOwn) the profile's own list is the whole
+   answer; before that they are derived (hearted songs, your albums' artists). */
+window.profFavSongList = function (P) {
   const A = window.ARCHIVE || [];
-  const at = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const findAlb = name => A.find(a => a.album === name);
   const own = !window.PROFILE_GUEST;
   const songs = [], seenS = {};
@@ -2253,6 +2276,7 @@ function profFavSongsArtistsHtml(P) {
     seenS[k] = 1;
     songs.push({ title, album, artist: artist || (a && a.artist) || '', image: (a && a.image) || image || '' });
   };
+  if (P.favSongsOwn) { (P.favSongs || []).forEach(x => x && addSong(x.title, x.album, x.artist)); return songs; }
   if (own && typeof logDrafts === 'function') {
     const all = logDrafts();
     Object.keys(all).filter(k => k.indexOf('song::') === 0 && all[k].fav)
@@ -2260,12 +2284,21 @@ function profFavSongsArtistsHtml(P) {
       .forEach(k => { const [, t, al] = k.split('::'); const d = all[k], sn = d.snap || {}; addSong(t, al, sn.artist || d.subtitle, sn.image || d.image); });
   }
   (P.favSongs || []).forEach(x => x && addSong(x.title, x.album, x.artist));
-
+  return songs;
+};
+window.profFavArtistList = function (P) {
   const artists = [], seenA = {};
-  const addArtist = n => { const k = String(n || '').toLowerCase(); if (!n || seenA[k] || artists.length >= 14) return; seenA[k] = 1; artists.push(n); };
+  const addArtist = n => { const k = String(n || '').toLowerCase(); if (!n || seenA[k] || artists.length >= 5) return; seenA[k] = 1; artists.push(n); };   // 12-15: five favourite artists
   (P.favArtists || []).forEach(addArtist);
+  if (P.favArtistsOwn) return artists;
   try { (profPicksLists(P).albums || []).forEach(r => addArtist(r.artist)); } catch (e) {}
-  songs.forEach(x => addArtist(x.artist));
+  profFavSongList(P).forEach(x => addArtist(x.artist));
+  return artists;
+};
+function profFavSongsArtistsHtml(P) {
+  const at = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const songs = profFavSongList(P);
+  const artists = profFavArtistList(P);
 
   const img = n => (window.ARTIST_IMG && ARTIST_IMG[n]) || '';
   /* LIKES + COMMENTS (Eric 12-11: "show likes and comments similar to another
@@ -2319,6 +2352,7 @@ function profFavSongsArtistsHtml(P) {
               </div>` : '<div class="prof-pins-empty">No favourite artists yet.</div>'}
             </div>`;
 }
+window.profArtBubHydrate = profArtBubHydrate;
 function profArtBubHydrate() {
   if (typeof sdArtistPic !== 'function') return;
   document.querySelectorAll('.prof-artbub[data-need]').forEach(b => {
@@ -2459,7 +2493,7 @@ function profileHtml(light) {
      Listened · Listen later as one segmented picker (`profPicksHtml`). */
 
   return `
-      <div class="app-screen s-home-v3 s-prof2${window.PROFILE_GUEST ? ' s-prof2--guest' : ''}${light ? ' s-home-v3--light' : ''}"
+      <div class="app-screen s-home-v3 s-prof2${window.PROFILE_GUEST ? ' s-prof2--guest' : ''}${(window.profThemeLight ? profThemeLight(P, light) : light) ? ' s-home-v3--light' : ''}"
            style="${window.profSkinCss ? profSkinCss(P) : ''}">
         ${appHeader()}
         <div class="v3-body">
@@ -2469,6 +2503,9 @@ function profileHtml(light) {
             ${profHeadHtml(P)}
 
             ${profStatsHtml(P)}
+
+            <!-- Reviews + Favorites / Listen later / Listened, each opens its list page (12-15). No backticks here: template. -->
+            ${profQuickHtml(P)}
 
             <!-- THE ALBUM WHEEL is back again (Eric, 2026-10-14; it was off for
                  0.20 on 10-13): the five favourite albums as discs on an endless
@@ -2484,7 +2521,7 @@ function profileHtml(light) {
             <!-- The lists — Favorites · Listened · Listen later as three boxes
                  UNDER the pins (11-23; the tabbed picker that sat above the pins
                  is now each box's page). No backticks here: template. -->
-            ${profListsHtml(P)}
+            <!-- (12-15) the three list boxes moved up into profQuickHtml. -->
 
             <!-- IMPORT YOUR MUSIC (12-04, import.js): RYM / Spotify / Apple
                  exports → your ratings, reviews and listens. Own profile
@@ -2505,6 +2542,86 @@ function profileHtml(light) {
         ${nowBar()}
         ${bottomNav('profile')}
       </div>`;
+}
+
+/* EDIT PROFILE · FAVOURITES (12-15, Eric: "let them add their fav album, songs
+   and artist by pressing the empty versions of their bubbles so it's a similar
+   format"). Same shapes as the profile: five album DISCS, five numbered song
+   ROWS, a rail of round artist BUBBLES. An empty slot is a dashed copy of its
+   shape with a +; a filled one swaps through the same picker (openProfEditor). */
+function pfeFavsHtml(D) {
+  const at = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const A = window.ARCHIVE || [];
+  const findAlb = name => name && A.find(a => a.album === name);
+  const plus = '<span class="pfe-add-plus">+</span>';
+
+  const discs = [0, 1, 2, 3, 4].map(i => {
+    const a = findAlb((D.favs || [])[i]);
+    return a
+      ? `<button type="button" class="pfe-fdisc" onclick="openProfEditor('album', ${i})" title="${at(a.album)}">
+                  <span class="pfe-fdisc-img" style="background-image:url('${at(a.image)}')"></span><span class="pfe-fdisc-hole"></span></button>`
+      : `<button type="button" class="pfe-fdisc pfe-fdisc--empty" onclick="openProfEditor('album', ${i})" title="Add a favourite album">${plus}</button>`;
+  }).join('');
+
+  /* 12-15 (Eric: "look like the 5 album circle ring we have, with blanks"): the
+     profile's own wheel (profFavsHtml) — empty discs are its dashed + discs — with
+     every disc routed to the picker (profFavTap's last arg = 1) and no share button. */
+  const wheel = profFavsHtml(D)
+    .replace(/(profFavTap\(this, event, \d+, )0\)/g, (m, a) => a + '1)')
+    .replace('<div class="prof-sec prof-favs">', '<div class="prof-sec prof-favs pfe-favs">')
+    .replace(/<button[^>]*sd-share-btn[\s\S]*?<\/button>/, '');
+  void discs;
+  const songs = (D.favSongs || []).filter(Boolean);
+  const songRows = [0, 1, 2, 3, 4].map(i => {
+    const x = songs[i];
+    if (!x) {
+      // Only the next free row is offered; the rest stay quiet placeholders.
+      const next = i === songs.length;
+      return `<button type="button" class="prof-song prof-topsong pfe-fsong pfe-fsong--empty${next ? '' : ' is-later'}" onclick="openProfEditor('song', ${songs.length})">
+                  <span class="prof-topsong-n">${i + 1}</span>
+                  <span class="prof-song-art pfe-fsong-art">${plus}</span>
+                  <span class="prof-song-meta"><span class="prof-song-title">${next ? 'Add a song' : ''}</span></span>
+                </button>`;
+    }
+    const a = findAlb(x.album);
+    return `<button type="button" class="prof-song prof-topsong pfe-fsong" onclick="openProfEditor('song', ${i})">
+                  <span class="prof-topsong-n">${i + 1}</span>
+                  <span class="prof-song-art" style="background-image:url('${at((a && a.image) || '')}')"></span>
+                  <span class="prof-song-meta">
+                    <span class="prof-song-title">${at(x.title)}</span>
+                    <span class="prof-song-sub">${at(x.artist)}${x.album ? ' · ' + at(x.album) : ''}</span>
+                  </span>
+                  <span class="pfe-fswap">Change</span>
+                </button>`;
+  }).join('');
+
+  const max = window.PFE_ARTIST_MAX || 10;
+  const arts = (D.favArtists || []).filter(Boolean).slice(0, max);
+  const img = n => (window.ARTIST_IMG && ARTIST_IMG[n]) || '';
+  const bubs = arts.map((n, i) => {
+    const u = img(n);
+    return `
+                <button class="prof-artbub" type="button" data-artist="${at(n)}"${u ? '' : ' data-need="1"'} onclick="openProfEditor('artist', ${i})">
+                  <span class="prof-artbub-img"${u ? ` style="background-image:url('${at(u)}')"` : ''}>${u ? '' : at(n.charAt(0).toUpperCase())}</span>
+                  <span class="prof-artbub-name">${at(n)}</span>
+                </button>`;
+  }).join('') + Array.from({ length: max - arts.length }, (_, k) => `
+                <button class="prof-artbub pfe-fart--empty${k ? ' is-later' : ''}" type="button" onclick="openProfEditor('artist', ${arts.length})">
+                  <span class="prof-artbub-img">${plus}</span>
+                  <span class="prof-artbub-name">${k ? '' : 'Add'}</span>
+                </button>`).join('');
+  if (arts.length) setTimeout(() => window.profArtBubHydrate && profArtBubHydrate(), 0);
+
+  return `
+            ${wheel}
+            <div class="prof-sec prof-topsongs pfe-favsongs">
+              <div class="prof-sec-hd prof-tabhd"><span>Favourite songs</span></div>
+              <div class="prof-songs">${songRows}</div>
+            </div>
+            <div class="prof-sec prof-favartists pfe-favarts">
+              <div class="prof-sec-hd prof-tabhd"><span>Favourite artists</span></div>
+              <div class="prof-artrail pfe-artrail">${bubs}</div>
+            </div>`;
 }
 
 // Edit Profile — a FORM, not the profile.
@@ -2590,14 +2707,16 @@ function profileEditHtml(light) {
      own reviews); picking the one already in the slot clears it. */
   const pinNames = (typeof profPins === 'function') ? profPins(D) : [];
   const pinLog = profReviewLog(D);
+  /* 12-15 (Eric: "for pinned reviews let's show the review"): the profile's own
+     review card (profReviewCardHtml), inert here, with a Change pill; an empty
+     slot is a dashed row. Tap either → the review picker. */
   const pinsHtml = [0, 1, 2].map(i => {
     const e = pinNames[i] && pinLog.find(x => x.album.album === pinNames[i]);
-    if (!e) return addTile('review', i, 'Pin a review', 'tile');
-    return `<button class="prof-pl pfe-slot" onclick="openProfEditor('review', '${i}')" title="Replace">
-      <span class="prof-pl-cover" style="background-image:url('${e.album.image}')"></span>
-      <span class="prof-pl-nm">${e.album.album}</span>
-      <span class="prof-pl-meta pfe-pin-q">${Number(e.rating).toFixed(1)} · ${e.text}</span>
-    </button>`;
+    if (!e) return addTile('review', i, 'Pin a review', 'row');
+    return `<div class="pfe-pin" role="button" tabindex="0" onclick="openProfEditor('review', '${i}')" title="Change">
+      ${profReviewCardHtml(D, e)}
+      <span class="pfe-fswap pfe-pin-chg">Change</span>
+    </div>`;
   }).join('');
 
   /* csharpuser (2026-09-22): favourite albums, playlists and favourite songs
@@ -2605,7 +2724,7 @@ function profileEditHtml(light) {
      reviews stay — they are reviews. */
 
   return `
-      <div class="app-screen s-home-v3 s-prof2 s-pfedit${light ? ' s-home-v3--light' : ''}"
+      <div class="app-screen s-home-v3 s-prof2 s-pfedit${(window.profThemeLight ? profThemeLight(D, light) : light) ? ' s-home-v3--light' : ''}${window.pfeditIsDirty && pfeditIsDirty() ? ' pfe-dirty' : ''}"
            style="${window.profSkinCss ? profSkinCss(D) : ''}">
         ${appHeader()}
         <div class="v3-body">
@@ -2616,7 +2735,7 @@ function profileEditHtml(light) {
                 <span class="v3-ring plp-ring"><span class="v3-ring-spin">${dots}</span></span>
               </button>
               <span class="pfe-editing">Editing profile</span>
-              <button class="pfe-save" data-pfe="save" onclick="pfeditSave()">Save changes</button>
+              <span></span>
             </div>
 
             <!-- The picture, on its own above the form — the one field you
@@ -2645,52 +2764,24 @@ function profileEditHtml(light) {
 
               ${field('location', 'Location', D.location, 'Country or city', 30)}
 
-              <!-- Colour. Two pickers, and each is TWO controls: the RGB value
-                   and a lightness. Separate on purpose -- "what colour" and
-                   "how dark" are different decisions, and one combined picker
-                   throws the depth away every time you move the hue.
-                   ⚠ The BACKGROUND you are picking is the page you are standing
-                   on: profSkinApply writes --sd-bg onto this very screen, so it
-                   changes under your thumb as you drag. The card is not on this
-                   page (this is a form), which is what the swatch is for. -->
-              <!-- ⚠ THE PREVIEW IS DRIVEN BY NOTHING. It paints itself from
-                   var(--sd-bg) and var(--pf-base), which profSkinCss has
-                   already written inline on this very screen, so it follows the
-                   sliders with no JS behind it and cannot disagree with the
-                   card it previews. It shows the DERIVED tokens too (the inner
-                   pane is --pf-face, the text ticks are --pf-ink), so a colour
-                   that makes your own bio unreadable says so here rather than
-                   on your profile. -->
-              <div class="pfe-row">
-                <span class="pfe-lbl">Preview</span>
-                <div class="pfe-field">
-                  <div class="pfe-prev"><span class="pfe-prev-card"><span class="pfe-prev-pane"></span></span></div>
-                </div>
-              </div>
-
-              <!-- COLOURS, MADE EASY (12-11): presets (background + text pairs that read),
-                   then Background and Text pickers, and a readability line with Fix.
-                   The card colour stays below for whoever wants it. No backticks here: template. -->
+              <!-- THEME (12-15): pick one of PROF_THEMES; no preview, no colour
+                   pickers -- this page wears the theme as you pick it, and the
+                   text colour follows the theme so it always reads. -->
               <div class="pfe-row pfe-row--tall">
-                <span class="pfe-lbl">Colours</span>
-                <div class="pfe-field pfe-colours">
-                  <div class="pfe-presets">${(window.PROF_PRESETS || []).map(([nm, b, t], i) => `
-                    <button type="button" class="pfe-preset" data-i="${i}" title="${nm}" onclick="profSkinPreset(${i})" style="background:${b};color:${t}"><b>Aa</b><span>${nm}</span></button>`).join('')}
+                <span class="pfe-lbl">Theme</span>
+                <div class="pfe-field">
+                  <div class="pfe-themes">${(window.PROF_THEMES || []).map(t => `
+                    <button type="button" class="pfe-theme${D.skin && D.skin.theme === t.id ? ' on' : ''}" onclick="profSkinTheme('${t.id}')" style="--th-bg:${t.bg};--th-ink:${t.ink};--th-acc:${t.acc}">
+                      <span class="pfe-theme-sw"><i></i></span><span class="pfe-theme-nm">${t.name}</span>
+                    </button>`).join('')}
                   </div>
-                  <div class="pfe-pick2">
-                    <label class="pfe-pick"><input class="pfe-color" type="color" value="${at((D.skin && D.skin.bg) || '#111116')}" oninput="profSkinSet('bg', this.value)"><span>Background</span></label>
-                    <label class="pfe-pick"><input class="pfe-color" type="color" value="${at((D.skin && D.skin.ink) || '#ece8df')}" oninput="profSkinSet('ink', this.value)"><span>Text</span></label>
-                    <button type="button" class="pfe-skin-x pfe-skin-reset" title="Back to the theme colours" onclick="profSkinClear('bg')">Reset</button>
-                  </div>
-                  <div class="pfe-contrast" data-lvl="ok"><span class="pfe-contrast-sw">Aa</span><span class="pfe-contrast-t">Easy to read</span><button type="button" class="pfe-contrast-fix" onclick="profSkinFix()" hidden>Fix</button></div>
                 </div>
               </div>
-              ${skinRow('card', 'Card colour', '#3a3b45')}
 
               <!-- Tags, where Occupation used to be. Not typed: you wear what
                    you own, so the row is a button onto the tag sheet. -->
               <div class="pfe-row">
-                <span class="pfe-lbl">Tags</span>
+                <span class="pfe-lbl">Festivals</span>
                 <div class="pfe-field">
                   <button class="pfe-tags" onclick="openProfEditor('tag')" title="Choose your tags">${pfeTagChips(D)}</button>
                 </div>
@@ -2698,14 +2789,24 @@ function profileEditHtml(light) {
             </div>
 
             <!-- Everything below is chosen, not typed: each slot opens the same
-                 category-aware popup (openProfEditor in app.js). -->
+                 category-aware popup (openProfEditor in app.js).
+                 12-15: favourite albums, songs and artists in the profile's own
+                 shapes (discs, numbered rows, round bubbles); an empty one is a
+                 dashed + of the same shape. Tap a filled one to swap it; picking
+                 the same thing again takes it off. No backticks here: template. -->
+            ${pfeFavsHtml(D)}
+
             <div class="prof-sec">
               <div class="prof-sec-hd prof-tabhd"><span>Pinned reviews</span></div>
-              <div class="prof-pls">${pinsHtml}</div>
+              <div class="pfe-pins">${pinsHtml}</div>
             </div>
 
           </div>
         </div>
+        <!-- SAVE CHANGES (12-15): only while something changed (.pfe-dirty,
+             pfeditDirtyPaint), floating just above the nav like the review
+             sheet's Post review. -->
+        <div class="pfe-savebar"><button type="button" class="sd-log-savebtn pfe-savebtn" onclick="pfeditSave()">Save changes</button></div>
         ${nowBar()}
         ${bottomNav('profile')}
       </div>`;

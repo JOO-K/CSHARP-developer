@@ -129,6 +129,7 @@
   function syncProfile() {
     document.querySelectorAll('.prof-head .prof-tags').forEach(el => { el.outerHTML = profTagsHtml(window.PROFILE); });
     document.querySelectorAll('.s-pfedit .pfe-tags').forEach(el => { el.innerHTML = pfeTagChips(target()); });
+    if (window.pfeditDirtyPaint) pfeditDirtyPaint();   // 12-15: Save changes appears
   }
   function save(tags) {
     const T = target();

@@ -26,7 +26,7 @@ html.sd-dm-has .v3-bubble--dm::after { display: block; }
 
 .sd-dm-view {
   position: absolute; inset: 0; display: flex; flex-direction: column;
-  background: #0f0f11; padding-top: env(safe-area-inset-top, 0px);   /* was max(…, 44px): a forced 44px gap no other screen has (Eric 12-01) */
+  background: #0f0f11; padding-top: var(--sd-sat, 0px);   /* was max(…, 44px): a forced 44px gap no other screen has (Eric 12-01) */
 }
 .sd-dm-new, .sd-dm-thread {
   transform: translateX(100%); transition: transform .3s cubic-bezier(.22, 1, .36, 1);
@@ -126,7 +126,7 @@ html.sd-dm-has .v3-bubble--dm::after { display: block; }
 
 .sd-dm-compose {
   flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
-  margin: 0 10px max(env(safe-area-inset-bottom), 14px); padding: 5px 5px 5px 16px;
+  margin: 0 10px max(var(--sd-sab, 0px), 14px); padding: 5px 5px 5px 16px;
   border-radius: 24px; background: #1d1d21; border: 1px solid #2a2a30;
 }
 .sd-dm-input { flex: 1; min-width: 0; border: 0; outline: none; background: none; color: #fff; font: inherit; font-size: 16px; height: 34px; }
@@ -329,7 +329,7 @@ html.sd-pn-new .v3-bubble--notes::after { display: block; }
 /* the patch notes page, inside the phone screen */
 .sd-pn {
   position: absolute; inset: 0; z-index: 9100; display: flex; flex-direction: column;
-  padding-top: env(safe-area-inset-top);
+  padding-top: var(--sd-sat, 0px);
   background: #0f0f11; color: #ececec; font-family: 'DM Sans', var(--font-main), sans-serif;
   transform: translateX(-100%); transition: transform .26s cubic-bezier(.2,.7,.2,1);
 }

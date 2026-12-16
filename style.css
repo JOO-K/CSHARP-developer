@@ -46,6 +46,19 @@ body {
   #viewer     { display: none; }
   #mobile-app { display: flex; flex-direction: column; height: 100dvh; }
 }
+/* NO BLACK STATUS BAR (Eric, 2026-12-14: on a regular iPhone the black bar ran
+   down past the island). The home-screen app now uses status-bar-style
+   black-translucent + viewport-fit=cover, so the page draws behind the clock.
+   The app keeps its old layout: #mobile-app is padded by the top inset and its
+   background is painted the colour of whatever is showing just below it
+   (sdPaintTopBar, end of index.html), so the band under the clock is the
+   screen's own colour, not black. Inner layers that used to pad by the inset
+   read var(--sd-sat, 0px) instead (0 here, the shell already did it);
+   bottom ones read var(--sd-sab, 0px), so the bottom stays as it was (env()
+   was 0 there before viewport-fit=cover). */
+@media (max-width: 767px) {
+  #mobile-app { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); }
+}
 
 /* ============================================================
    MOBILE APP SHELL
@@ -1149,3 +1162,19 @@ body:not(.sd-tools) #phone-container.multi-variant { align-items: center; paddin
 /* 0.20 (2026-10-13): no double-tap zoom on the phone — the app can't zoom
    (sdNoZoom, end of app.js; the viewport meta in index.html). */
 html { touch-action: manipulation; }
+
+/* NO STATUS-BAR BAND IN THE MOCKUP (Eric, 2026-12-14: "get rid of the black bar
+   at the top"). The drawn time · island · battery float OVER the screen, which
+   runs to the phone's top edge like a real iPhone. Each screen is padded 54px
+   (a regular iPhone's status bar) so its header clears the clock, and layers
+   that pad by var(--sd-sat) (DMs, share, import, Swipe's genre page) get the
+   same 54px; Swipe's own top tabs drop by it (doomscroll.css is untouched). */
+.phone-screen { --sd-sat: 54px; }
+.phone-screen > .status-bar {
+  position: absolute; top: 0; left: 0; right: 0;
+  background: transparent !important; pointer-events: none; z-index: 100000;
+}
+.phone-screen .screen-content > .app-screen { padding-top: 54px; box-sizing: border-box; }
+.phone-screen .ds-top, .phone-screen .qs-top, .phone-screen .cp-top { top: var(--sd-sat, 0px); }
+/* Search / Write a review overlay: its top bar clears the clock too. */
+.phone-screen .sds-top { padding-top: calc(14px + var(--sd-sat, 0px)); }

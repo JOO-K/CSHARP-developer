@@ -20,7 +20,7 @@
 
 .sd-imp {
   position: absolute; inset: 0; z-index: 9050; display: flex; flex-direction: column;
-  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: var(--sd-sat, 0px);
   background: #0f0f11; color: #ececec; font-family: 'DM Sans', var(--font-main), sans-serif;
   opacity: 0; transform: translateX(24px);
   transition: opacity .22s ease, transform .26s cubic-bezier(.22, 1, .36, 1);

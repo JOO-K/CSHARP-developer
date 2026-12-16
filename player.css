@@ -286,3 +286,6 @@ html.sd-reduce-motion .cp-disc, html.sd-reduce-motion .cp-motor, html.sd-reduce-
 .cp-prog { display: none; }
 .cp-head { margin-bottom: 12px; }
 .cp-wiki-t { -webkit-line-clamp: 2; }
+
+/* Nav raised 17px in all (12-15): the panel rides up with it. */
+.cp-panel { bottom: 117px; }

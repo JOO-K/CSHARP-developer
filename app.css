@@ -3276,7 +3276,7 @@ html.sd-reduce-motion .s-auth .auth-appname { animation: none; opacity: 1; }
 .v3-bottom-nav {
   position: absolute;
   left: 50%; transform: translateX(-50%);   /* centred */
-  bottom: 27px;                              /* floating off the bottom — 14 → 19 (Eric, 0.12, 2026-10-02: "raise the nav bar by like 5px") → 27 (0.20, 2026-10-13: "push the bottom nav up by like 8 px") */
+  bottom: 44px;                              /* 27 → 37 → 44 (Eric 12-15: "raise the nav bar by 10px", then "7 more px") · floating off the bottom — 14 → 19 (Eric, 0.12, 2026-10-02: "raise the nav bar by like 5px") → 27 (0.20, 2026-10-13: "push the bottom nav up by like 8 px") */
   width: 72%;                                /* the only scale lever — keeps proportions */
   /* Keeps the fillet curves undistorted — height follows the width. Don't swap
      this for a fixed height: the SVG is preserveAspectRatio="none" and WILL
@@ -9553,7 +9553,7 @@ body.sd-return .s-home-v3--review .v3-body { animation: rvpIn .34s ease-out back
 /* Footer */
 .s-onboarding .ob-footer {
   display: flex; align-items: center; gap: 12px;
-  padding: 10px 22px calc(20px + env(safe-area-inset-bottom));
+  padding: 10px 22px calc(20px + var(--sd-sab, 0px));
   flex-shrink: 0;
   /* ⚠ No rule above it. It had a hairline border-top, and with step 3's picks
      docked directly above, the line cut the picks off from the button they
@@ -10339,7 +10339,7 @@ body.sd-return .s-home-v3--review .v3-body { animation: rvpIn .34s ease-out back
   width: 100%; max-height: 84%; display: flex; flex-direction: column;
   background: var(--pf-surface); border-radius: 22px 22px 0 0;
   border: 1px solid var(--pf-border); border-bottom: none;
-  padding: 8px 14px calc(14px + env(safe-area-inset-bottom));
+  padding: 8px 14px calc(14px + var(--sd-sab, 0px));
   transform: translateY(100%); transition: transform .26s cubic-bezier(.4,0,.2,1);
   box-shadow: 0 -12px 40px rgba(0,0,0,.35); color: var(--pf-fg);
 }
@@ -14217,7 +14217,7 @@ html.sd-reduce-motion .v3-nav-item.sd-post-pop::after { animation: none; }
 .v3-alb-more { margin: 26px -10px 0; padding-bottom: 10px; }
 /* The page's last content clears the floating nav (bottom 27px + its height)
    instead of ending under it (Eric 11-13). */
-.s-home-v3--review .v3-review-panel { padding-bottom: calc(130px + env(safe-area-inset-bottom, 0px)); }
+.s-home-v3--review .v3-review-panel { padding-bottom: calc(130px + var(--sd-sab, 0px)); }
 .v3-alb-more[hidden], .s-home-v3--artist .v3-alb-more { display: none; }
 .v3-alb-more .wb-hd { color: var(--sd-ink, #e8e2d6); }
 .v3-alb-more .wb-album { color: var(--sd-ink, #e8e2d6); }
@@ -14231,7 +14231,7 @@ html.sd-reduce-motion .v3-nav-item.sd-post-pop::after { animation: none; }
 .v3-allrev.open { transform: translateX(0); }
 .v3-allrev-hd {
   display: flex; align-items: center; gap: 6px; flex-shrink: 0;
-  padding: calc(env(safe-area-inset-top, 0px) + 14px) 12px 10px 6px;
+  padding: calc(var(--sd-sat, 0px) + 14px) 12px 10px 6px;
   border-bottom: 1px solid var(--sd-line, rgba(232,226,214,0.09));
 }
 .v3-allrev-back {
@@ -14963,3 +14963,187 @@ svg .sd-dot-s { font-family: 'DM Sans', sans-serif; }
 .pfe-contrast[data-lvl="bad"] .pfe-contrast-t::before { color: #ff5c5c; }
 .pfe-contrast-fix { margin-left: auto; height: 28px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--pf-fg); color: var(--sd-bg, #111); font: 700 12px/1 var(--font-main); cursor: pointer; }
 .pfe-contrast-fix[hidden] { display: none; }
+
+/* ── EDIT PROFILE, 12-15 (Eric: Save changes only when changed, above the nav;
+   no preview; themes not colour pickers; festivals; favourites as tap-to-fill
+   slots in the profile's own shapes) ─────────────────────────────────────── */
+/* Save changes: hidden until .pfe-dirty (pfeditDirtyPaint), then floats just
+   above the nav (nav = bottom 27px + ~47px tall at 1.1×). Same button as the
+   review sheet's Post review. */
+.s-pfedit .pfe-savebar {
+  position: absolute; left: 0; right: 0; bottom: calc(44px + 47px + 10px + var(--sd-sab, 0px)); z-index: 6;
+  display: flex; justify-content: center; padding: 0 22px; pointer-events: none;
+  opacity: 0; transform: translateY(10px); transition: opacity .2s, transform .22s cubic-bezier(.22, 1, .36, 1);
+}
+.s-pfedit.pfe-dirty .pfe-savebar { opacity: 1; transform: none; }
+.s-pfedit.pfe-dirty .pfe-savebar .pfe-savebtn { pointer-events: auto; }
+.pfe-savebtn { flex: 0 1 320px; background: var(--star, #e8a83c) !important; color: var(--sd-bg, #111116) !important; }
+.s-pfedit.pfe-dirty .pfe-scroll { padding-bottom: 160px; }
+.pfe-top > span:last-child { justify-self: end; }
+
+/* Theme tiles: the page colour with its ink and accent, the name under it. */
+.pfe-themes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; width: 100%; }
+.pfe-theme { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: none; cursor: pointer; font-family: var(--font-main); color: var(--pf-fg); }
+.pfe-theme-sw { width: 100%; aspect-ratio: 1; max-width: 52px; border-radius: 50%; background: var(--th-bg); position: relative;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--pf-fg) 22%, transparent); transition: transform .15s, box-shadow .2s; }
+.pfe-theme-sw::before { content: 'Aa'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 700 15px/1 var(--font-main); color: var(--th-ink); }
+.pfe-theme-sw i { position: absolute; right: 6px; bottom: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--th-acc); }
+.pfe-theme-nm { font: 600 10.5px/1.1 var(--font-main); text-align: center; color: var(--pf-fg2); white-space: nowrap; }
+.pfe-theme.on .pfe-theme-sw { box-shadow: 0 0 0 2px var(--sd-bg, #111116), 0 0 0 4px var(--pf-fg); }
+.pfe-theme.on .pfe-theme-nm { color: var(--pf-fg); }
+.pfe-theme:active .pfe-theme-sw { transform: scale(.93); }
+
+/* Favourite albums: five discs, like the profile's wheel. */
+.pfe-fdiscs { display: flex; gap: 8px; padding: 2px 4px 4px; }
+.pfe-fdisc { flex: 1 1 0; min-width: 0; aspect-ratio: 1; border-radius: 50%; padding: 0; border: 0; position: relative; cursor: pointer; background: none; }
+.pfe-fdisc-img { position: absolute; inset: 0; border-radius: 50%; background: center / cover no-repeat; box-shadow: 0 3px 10px rgba(0,0,0,.3); }
+.pfe-fdisc-hole { position: absolute; left: 50%; top: 50%; width: 22%; height: 22%; transform: translate(-50%, -50%); border-radius: 50%; background: var(--sd-bg, #111116); box-shadow: 0 0 0 2px color-mix(in srgb, var(--pf-fg) 25%, transparent); }
+.pfe-fdisc:active { transform: scale(.95); }
+/* The empty versions: a dashed outline of the same shape and a + (shared by all three). */
+.pfe-fdisc--empty, .pfe-fsong--empty .pfe-fsong-art, .pfe-fart--empty .prof-artbub-img {
+  border: 1.5px dashed color-mix(in srgb, var(--pf-fg) 38%, transparent) !important; background: transparent !important;
+  box-shadow: none !important; color: var(--pf-fg2); display: flex; align-items: center; justify-content: center;
+}
+.pfe-fdisc--empty .pfe-add-plus, .pfe-fsong-art .pfe-add-plus, .pfe-fart--empty .pfe-add-plus { font-size: 24px; font-weight: 300; line-height: 1; }
+.pfe-fdisc--empty:hover, .pfe-fsong--empty:hover .pfe-fsong-art, .pfe-fart--empty:hover .prof-artbub-img { border-color: var(--star) !important; color: var(--star); }
+.pfe-fsong { width: 100%; text-align: left; }
+.pfe-fsong--empty .prof-song-title { color: var(--pf-fg2); font-weight: 600; }
+.pfe-fsong--empty.is-later { opacity: .45; }
+.pfe-fswap { margin-left: auto; flex-shrink: 0; font: 600 11px/1 var(--font-main); color: var(--pf-fg2); padding: 6px 10px; border-radius: 999px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--pf-fg) 18%, transparent); }
+.pfe-fart--empty .prof-artbub-name { color: var(--pf-fg2); }
+.pfe-favs, .pfe-favsongs, .pfe-favarts { margin-bottom: 26px; }
+/* The artist picker shows round faces. */
+.pp-grid--artist .pp-img { border-radius: 50%; }
+/* Themed profile (12-15): the light layout's fixed 40%-black greys are too faint
+   on Orange / Light blue — the nav and header icons take the theme's ink. */
+.s-prof2[style*="--pf-fg:"] .v3-nav-item { color: var(--sd-ink2); }
+.s-prof2[style*="--pf-fg:"] .v3-nav-item.active { color: var(--sd-ink); }
+.s-prof2.s-home-v3--light[style*="--pf-fg:"] .v3-icon-btn { color: var(--sd-ink); }
+/* Profile picture bigger and closer to the header (Eric 12-15: "larger so it's
+   closer to the logo at the top, we have some space"): 112 → 140px, and the
+   head's top padding (10px) + 12px of the scroll's 14px are taken back. */
+.prof-head { padding-top: 0; margin-top: -16px; }
+.prof-head .prof-pic { width: 164px; height: 164px; }   /* 12-15 later: "a bit more" */
+/* Edit profile, round 2 (12-15): five artist slots in one row; pinned reviews
+   are the profile's real review cards, inert, with a Change pill. */
+.pfe-artrail { display: grid !important; grid-template-columns: repeat(5, 1fr); gap: 6px; overflow: visible !important; }
+.pfe-artrail .prof-artbub { width: auto; min-width: 0; }
+.pfe-artrail .prof-artbub-img { width: 100%; height: auto; aspect-ratio: 1; max-width: 64px; }
+.pfe-fart--empty.is-later { opacity: .45; }
+.pfe-pins { display: flex; flex-direction: column; gap: 12px; }
+.pfe-pin { position: relative; cursor: pointer; border-radius: 14px; }
+.pfe-pin > .v3-rev-card { pointer-events: none; }
+.pfe-pin-chg { position: absolute; right: 104px; bottom: 16px; background: var(--sd-bg, #111116); }
+.pfe-pin:active { transform: scale(.985); }
+/* Profile section headers, 12-15 (Eric: "instead of touching the walls … center
+   them, and instead of a bubble, smaller monospace text in grey"): the wall tabs
+   and their drop fillets are off; a centred, small, grey SUSE Mono label. The
+   Favourite albums share button stays at the right edge. */
+.prof-sec-hd.prof-tabhd { position: relative; justify-content: center; margin: 0 0 14px; text-align: center; }
+.prof-tabhd > span:first-child {
+  height: auto; padding: 0; border-radius: 0; background: none;
+  font: 500 10.5px/1.4 'SUSE Mono', ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--pf-fg2);
+}
+.prof-tabhd > span:first-child::before, .prof-tabhd > span:first-child::after { content: none; }
+.prof-sec-hd.prof-tabhd > :not(span:first-child) { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); }
+/* Titles: bigger (12-15), and in a coloured theme its own deep/bright shade (--pf-title). */
+.prof-tabhd > span:first-child { font-size: 13px; font-weight: 500; color: var(--pf-title, var(--pf-fg2)); }
+/* Favourite artists on the profile: 4.5 bubbles in view, the rail running off the
+   right edge and fading out there, so it reads as "more this way" (12-15). */
+.prof-artrail:not(.pfe-artrail) {
+  gap: 12px; margin-right: -12px; padding-right: 12px;
+  -webkit-mask-image: linear-gradient(90deg, #000 76%, transparent 100%);
+          mask-image: linear-gradient(90deg, #000 76%, transparent 100%);
+}
+.prof-artrail:not(.pfe-artrail) .prof-artbub { flex: 0 0 calc((100% - 4 * 12px) / 4.5); width: auto; min-width: 0; }
+.prof-artrail:not(.pfe-artrail) .prof-artbub-img { width: 100%; height: auto; aspect-ratio: 1; }
+/* Titles in a VERY tight pill (Eric 12-15: "a very tight bg bubble around the
+   titles"): just the text's own box plus a few px, tinted with the ink. */
+.prof-tabhd > span:first-child {
+  padding: 2px 7px; border-radius: 0; line-height: 1.25;   /* square corners (Eric 12-15) */
+  background: color-mix(in srgb, var(--pf-title, var(--pf-fg)) 12%, transparent);
+}
+/* Titles, round 3 (Eric 12-15: "3px radius, DM Sans again, semi bold, make the
+   text dark so it stands out"). The text is DARK on every theme: on a dark page
+   the chip is filled with the light title colour and the text is the page colour;
+   on a light page the chip is a light tint and the text the deep title colour. */
+.prof-tabhd > span:first-child {
+  border-radius: 3px; padding: 2px 7px;
+  font: 600 12.5px/1.3 var(--font-main); letter-spacing: .04em;
+  background: var(--pf-title, var(--pf-fg)); color: var(--sd-bg, #111116);
+}
+.s-home-v3--light .prof-tabhd > span:first-child {
+  background: color-mix(in srgb, var(--pf-title, var(--pf-fg)) 16%, transparent);
+  color: var(--pf-title, var(--pf-fg));
+}
+/* Titles, round 4 (Eric 12-15: "bg greyer, back to the previous colour, just
+   change the title"): the faint tinted chip again; the text stays DM Sans 600 at
+   full strength (title colour / ink, not the faded grey) so it stands out. */
+.prof-tabhd > span:first-child,
+.s-home-v3--light .prof-tabhd > span:first-child {
+  background: color-mix(in srgb, var(--pf-title, var(--pf-fg)) 12%, transparent);
+  color: var(--pf-title, var(--pf-fg));
+}
+/* Title chip a touch roomier (Eric 12-15): 2/7 → 4/10px. */
+.prof-tabhd > span:first-child { padding: 4px 10px; }
+/* THE HAT (Eric 12-15: "a small bottom stroke with rounded corners attached to
+   the bottom of the titles … like a really wide hat"): the chip is the crown
+   (rounded top, square bottom) and a thin rounded brim runs out under it on both
+   sides, in the same tint, so the title reads as sitting on what it labels. */
+.prof-tabhd > span:first-child { position: relative; border-radius: 3px 3px 0 0; }
+.prof-tabhd > span:first-child::after {
+  content: ''; position: absolute; top: 100%; bottom: auto; left: -34px; right: -34px;
+  width: auto; height: 3px; border-radius: 3px;
+  background: color-mix(in srgb, var(--pf-title, var(--pf-fg)) 12%, transparent);
+}
+.prof-tabhd > span:first-child::before { content: none; }
+/* The hat, rounded where crown meets brim (Eric 12-15): two concave fillets
+   just outside the crown's bottom corners, sitting on the brim. */
+.prof-tabhd > span:first-child { --hat: color-mix(in srgb, var(--pf-title, var(--pf-fg)) 12%, transparent); --hr: 6px; }
+.prof-tabhd > span:first-child::before {
+  content: ''; position: absolute; top: auto; bottom: 0; left: calc(-1 * var(--hr)); right: calc(-1 * var(--hr));
+  width: auto; height: var(--hr); pointer-events: none;
+  background:
+    radial-gradient(circle at 0 0, transparent calc(var(--hr) - .5px), var(--hat) var(--hr)) left bottom / var(--hr) var(--hr) no-repeat,
+    radial-gradient(circle at 100% 0, transparent calc(var(--hr) - .5px), var(--hat) var(--hr)) right bottom / var(--hr) var(--hr) no-repeat;
+}
+/* Hat crown: more room above the text, rounder top (Eric 12-15). */
+.prof-tabhd > span:first-child { padding-top: 7px; border-radius: 10px 10px 0 0; }
+/* Shorter brim (Eric 12-15): 34 → 18px past the crown each side. */
+.prof-tabhd > span:first-child::after { left: -18px; right: -18px; }
+/* Titles, round 5 (Eric 12-15: the hat "doesn't look great"): the brim and its
+   fillets are off; the title is a plain bubble again with the hat's rounding
+   (10px all round). Each section ENDS in a 1px line instead. */
+.prof-tabhd > span:first-child { padding: 5px 10px; border-radius: 10px; }
+.prof-tabhd > span:first-child::before, .prof-tabhd > span:first-child::after { content: none; }
+.prof2-scroll .prof-favs, .prof2-scroll .prof-topsongs, .prof2-scroll .prof-favartists, .prof2-scroll .prof-pins {
+  padding-bottom: 22px; border-bottom: 1px solid var(--pf-border);
+}
+/* Pinned reviews: no divider lines between the cards (Eric 12-15) — the profile and the edit form. */
+.prof-pins .v3-rev-card, .pfe-pins .v3-rev-card { border-bottom: none; }
+/* …the line is the feed card's ::after hairline, not a border. */
+.prof-pins .v3-rev-card::after, .pfe-pins .v3-rev-card::after { content: none !important; }
+/* THE QUICK ROW under the stats (12-15): a Reviews pill (with the count) and
+   round Favorites / Listen later / Listened icons with their counts. Each opens
+   its list page (profListOpen). */
+.prof-quick { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 18px 0 4px; }
+.prof-quick button { border: 0; cursor: pointer; font-family: var(--font-main); color: var(--pf-fg);
+  background: color-mix(in srgb, var(--pf-fg) 9%, transparent); transition: transform .12s, background .15s; }
+.prof-quick button:active { transform: scale(.95); }
+.prof-quick-rev { height: 42px; padding: 0 18px; border-radius: 21px; display: inline-flex; align-items: center; gap: 8px; }
+.prof-quick-rev b { font-size: 14px; font-weight: 600; }
+.prof-quick-rev span { font-size: 12.5px; font-weight: 500; color: var(--pf-fg2); }
+.prof-quick-ico { height: 42px; min-width: 42px; padding: 0 12px; border-radius: 21px; display: inline-flex; align-items: center; gap: 6px; }
+.prof-quick-ico svg { width: 19px; height: 19px; }
+.prof-quick-ico span { font-size: 12px; font-weight: 500; color: var(--pf-fg2); }
+.prof-revlist .v3-rev-card::after { content: none !important; }
+.prof-revlist .v3-rev-card { border-bottom: none; }
+/* Quick row without bubbles (Eric 12-15): bare word / icons + counts. */
+.prof-quick { gap: 20px; }
+.prof-quick button { background: none; }
+.prof-quick-rev, .prof-quick-ico { padding: 0 2px; height: 36px; min-width: 0; }
+/* A 1px line under the quick row, like the stats row's (Eric 12-15). */
+.prof-quick { margin: 10px 0 0; padding-bottom: 10px; border-bottom: 1px solid var(--pf-border); }
+/* Stat numbers bold, not extra bold (Eric 12-15). */
+.prof-statb-n { font-weight: 700; }

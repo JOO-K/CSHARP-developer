@@ -290,9 +290,23 @@ function plVideoWatch(screenEl) {
    screen root (`.app-screen` / `.s-home-v3` / …). */
 function paintPhoneChrome() {
   document.querySelectorAll('.phone-screen').forEach(ps => {
-    const first = ps.querySelector('.screen-content > *');
-    const bg = first && getComputedStyle(first).backgroundColor;
-    const solid = bg && bg !== 'transparent' && !/^rgba\(.*,\s*0\)$/.test(bg);
+    /* 2026-12-14 (Eric: the black bar behind the time / battery): read the
+       colour SHOWING just under the status bar — the first solid background up
+       from the element there (an overlay like Swipe or DMs included) — not the
+       screen's first child, which is often transparent and fell back to black. */
+    const isSolid = c => c && c !== 'transparent' && !/^rgba\(.*,\s*0\)$/.test(c);
+    let bg = '';
+    const sb = ps.querySelector('.status-bar'), r = sb && sb.getBoundingClientRect();
+    if (r && r.width) {
+      let el = document.elementFromPoint(r.left + r.width / 2, r.bottom + 3);
+      while (el && el !== ps && ps.contains(el)) {
+        const c = getComputedStyle(el).backgroundColor;
+        if (isSolid(c)) { bg = c; break; }
+        el = el.parentElement;
+      }
+    }
+    if (!bg) { const first = ps.querySelector('.screen-content > *'); bg = first && getComputedStyle(first).backgroundColor; }
+    const solid = isSolid(bg);
     if (solid) ps.style.setProperty('--pscreen-bg', bg);
     else ps.style.removeProperty('--pscreen-bg');
     /* ⚠ The icons follow the COLOUR, not `statusTheme`. That flag is per screen,
@@ -307,6 +321,9 @@ function paintPhoneChrome() {
     }
   });
 }
+
+// Overlays (Swipe, DMs, sheets) open without a render, so the bar re-reads its colour.
+setInterval(() => { if (document.querySelector('.phone-screen')) paintPhoneChrome(); }, 300);
 
 function paintAfterRender() {
   paintPhoneChrome();
@@ -7259,6 +7276,7 @@ const sdInk = c => sdLum(c) > 0.56 ? { r: 22, g: 19, b: 13 } : { r: 255, g: 255,
 window.profSkinCss = function (P) {
   const S = P && P.skin;
   if (!S) return '';
+  if (S.theme) return profThemeCss(S.theme);      // 12-15: themes only (see PROF_THEMES)
   const out = [];
   const card = S.card && sdRgb(S.card);
   if (card) {
@@ -7304,53 +7322,71 @@ window.profSkinSet = function (key, value) {
   D.skin[key] = (key === 'cardL' || key === 'bgL') ? Number(value) : value;
   profSkinApply();
 };
-/* PROFILE COLOURS, MADE EASY (Eric 12-11: "allow people to change profile
-   colour again in edit profile but make it real easy — bg colour, text colour
-   and presets so you can read it"). A preset is a background + text pair
-   picked to read well; the two pickers fine-tune; a contrast check under them
-   says when the text is getting hard to read and Fix puts it back to black or
-   white, whichever reads on that background. */
-const PROF_PRESETS = [
-  ['Midnight', '#111116', '#ece8df'], ['Paper', '#f4efe6', '#1a1208'], ['Forest', '#14261d', '#e3f0d8'],
-  ['Wine', '#2a0e14', '#f6dde2'], ['Ocean', '#0e2233', '#ddeeff'], ['Sunset', '#f6c9a8', '#3a1606'],
-  ['Lilac', '#e6ddf7', '#2b1846'], ['Mono', '#000000', '#ffffff'], ['Mustard', '#e8b931', '#1e1600'], ['Mint', '#d6f2e4', '#0f3324'],
-];
-window.PROF_PRESETS = PROF_PRESETS;
 function sdRelLum(c) { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); }
 function sdContrast(a, b) { const x = sdRelLum(a), y = sdRelLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
 const sdHex = c => '#' + [c.r, c.g, c.b].map(v => v.toString(16).padStart(2, '0')).join('');
-window.profSkinPreset = function (i) {
-  const p = PROF_PRESETS[i]; if (!p) return;
-  const D = pfeditDraft();
-  const card = D.skin && D.skin.card, cardL = D.skin && D.skin.cardL;
-  D.skin = { bg: p[1], ink: p[2] };
-  if (card) { D.skin.card = card; if (cardL) D.skin.cardL = cardL; }
-  renderViewer();
+/* PROFILE THEMES (Eric 12-15: "no preview … midnight, forest, orange, a light blue
+   that's more light than blue, and creme … readable text for all areas, so colour
+   changes automatically for text — don't let people set their text colour").
+   A theme is picked, never mixed: it decides the page colour, the ink, the accent
+   AND whether the profile is laid out as the dark or the light variant
+   (`profThemeLight` → the `s-home-v3--light` class), so every rule the app
+   already has for reading on dark / on light applies. ONLY the profile and the
+   Edit profile form wear it; the rest of the app keeps the Appearance setting.
+   Ink values were checked for WCAG contrast (main ink ≥ 7.5:1, sub ink ≥ 4.5:1,
+   accent ≥ 5:1) on each background. 12-15 later (Eric): Forest greener (the first
+   one read as black), Orange a real orange not a peach, Light blue bluer. */
+const PROF_THEMES = [
+  { id: 'midnight', name: 'Midnight',   mode: 'dark',  bg: '#111116', ink: '#ece8df', acc: '#e8a83c' },
+  { id: 'forest',   name: 'Forest',     mode: 'dark',  bg: '#1d4630', ink: '#eaf3e2', acc: '#f0bd55', title: '#8fdcaa' },
+  { id: 'orange',   name: 'Orange',     mode: 'light', bg: '#f28a2e', ink: '#1a0b01', acc: '#5a1d00', title: '#6a2200' },
+  { id: 'sky',      name: 'Light blue', mode: 'light', bg: '#b5d6f6', ink: '#081626', acc: '#0b4f9e', title: '#0f4c94' },
+  { id: 'creme',    name: 'Creme',      mode: 'light', bg: '#f5eddc', ink: '#1c140a', acc: '#946010', title: '#85540e' },
+];
+window.PROF_THEMES = PROF_THEMES;
+const profTheme = id => PROF_THEMES.find(t => t.id === id) || null;
+/* Is this profile laid out light? The theme says so; no theme → the app's own. */
+window.profThemeLight = function (P, fallback) {
+  const t = P && P.skin && profTheme(P.skin.theme);
+  return t ? t.mode === 'light' : !!fallback;
 };
-window.profSkinFix = function () {
-  const D = pfeditDraft(); if (!D.skin) return;
-  const bg = sdRgb(D.skin.bg) || { r: 17, g: 17, b: 22 };
-  D.skin.ink = sdHex(sdInk(sdMix(bg, D.skin.bgL)));
-  renderViewer();
-};
-/* The readability line under the pickers (painted by profSkinApply on every drag). */
-function profSkinReadout() {
-  const D = pfeditDraft(), S = D.skin || {};
-  const bg = sdMix(sdRgb(S.bg) || { r: 17, g: 17, b: 22 }, S.bgL);
-  const ink = sdRgb(S.ink) || sdInk(bg);
-  const r = sdContrast(bg, ink);
-  const ok = r >= 4.5, meh = r >= 3;
-  document.querySelectorAll('.pfe-contrast').forEach(el => {
-    el.dataset.lvl = ok ? 'ok' : meh ? 'meh' : 'bad';
-    el.querySelector('.pfe-contrast-t').textContent = ok ? 'Easy to read' : meh ? 'A bit hard to read' : 'Hard to read';
-    el.querySelector('.pfe-contrast-fix').hidden = ok;
-    const sw = el.querySelector('.pfe-contrast-sw'); if (sw) { sw.style.background = sdCss(bg); sw.style.color = sdCss(ink); }
-  });
-  document.querySelectorAll('.pfe-preset').forEach(b => {
-    const p = PROF_PRESETS[+b.dataset.i];
-    b.classList.toggle('on', !!p && String(S.bg || '').toLowerCase() === p[1] && String(S.ink || '').toLowerCase() === p[2] && !S.bgL);
-  });
+function profThemeCss(id) {
+  const T = profTheme(id); if (!T) return '';
+  const bg = sdRgb(T.bg), ink = sdRgb(T.ink), acc = T.acc, lt = T.mode === 'light';
+  const a2 = lt ? 0.76 : 0.68, a3 = lt ? 0.6 : 0.46;   // sub / faint ink: light pages need more
+  const base = sdMix(bg, lt ? -9 : 9);
+  return [
+    // ⚠ background written INLINE too: the persona skin paints
+    // `.app-screen.persona-<id>` with its own bg, which outranks --sd-bg (that is
+    // why the 12-11 presets never showed on a persona). Inline beats it.
+    '--sd-bg:' + T.bg, 'background:' + T.bg, 'color:' + T.ink,
+    '--pf-fg:' + T.ink, '--pf-fg2:' + sdCssA(ink, a2), '--pf-border:' + sdCssA(ink, 0.14),
+    '--pf-slot:' + T.bg, '--pf-slot-ink:' + T.ink, '--pf-slot-ink2:' + sdCssA(ink, a2),
+    '--pf-base:' + sdCss(base), '--pf-face:' + sdCss(sdMix(bg, lt ? -15 : 5)),
+    '--pf-ink:' + T.ink, '--pf-ink2:' + sdCssA(ink, a2),
+    '--pf-surface:' + sdCss(sdMix(bg, lt ? 55 : 5)), '--pf-edge:' + sdCssA(ink, 0.2),
+    '--sd-ink:' + T.ink, '--sd-ink2:' + sdCssA(ink, a2), '--sd-ink3:' + sdCssA(ink, a3),
+    // Section titles in a deep (light theme) or bright (dark theme) shade of the
+    // theme's own colour, so they stand out (Eric 12-15; each ≥ 4.5:1). Midnight keeps grey.
+    ...(T.title ? ['--pf-title:' + T.title] : []),
+    '--sd-line:' + sdCssA(ink, 0.1), '--sd-card:' + sdCssA(ink, 0.05), '--sd-pill:' + sdCssA(ink, 0.08),
+    // ⚠ light.css pins the accent with !important on every light screen; an
+    // inline !important is the only thing that outranks it.
+    '--star:' + acc, '--vinyl-gold:' + acc, '--v3-accent:' + acc, '--accent:' + acc,
+    '--persona-accent:' + acc + ' !important',
+  ].join(';');
 }
+/* Pick a theme. The page you are on IS the preview (it wears the draft), so this
+   re-renders: a theme can flip the page between the dark and light layouts. */
+window.profSkinTheme = function (id) {
+  const D = pfeditDraft();
+  D.skin = profTheme(id) ? { theme: id } : null;
+  renderViewer();
+};
+/* Older calls (presets, the readability line) are gone with their markup. */
+window.profSkinPreset = function () {};
+window.profSkinFix = function () {};
+function profSkinReadout() {}
 window.profSkinReadout = profSkinReadout;
 /* Clear one half of the skin back to the theme's own colours. */
 window.profSkinClear = function (which) {
@@ -14148,6 +14184,7 @@ const PFE_KIND = {
   photo:    { title: 'Choose a photo',    ph: '' },
   tag:      { title: 'Your tags',        ph: '' },
   review:   { title: 'Pin a review',      ph: 'Search your reviews' },
+  artist:   { title: 'Choose an artist',  ph: 'Search artists' },
 };
 let _profSlot = 0;
 let _profKind = 'album';
@@ -14232,6 +14269,18 @@ function profPickerItems(q) {
                    on: !!cur && cur.title === x.title && cur.album === x.album,
                    pick: `profPickSong('${obOc(x.key)}')` }));
   }
+  if (_profKind === 'artist') {
+    const cur = (T.favArtists || [])[_profSlot];
+    const seen = {}, out = [];
+    (window.ARCHIVE || []).slice().sort((a, b) => (b.reviewCount || 0) - (a.reviewCount || 0)).forEach(a => {
+      const n = a.artist, k = String(n || '').toLowerCase();
+      if (!n || seen[k]) return; seen[k] = 1;
+      if (q && !k.includes(q)) return;
+      out.push({ img: (window.ARTIST_IMG && ARTIST_IMG[n]) || a.image, t: n, s: '', on: n === cur,
+                 round: true, pick: `profPickArtist('${obOc(n)}')` });
+    });
+    return out.slice(0, 60);
+  }
   if (_profKind === 'review') {
     // Your own review log, one per album — the pin is the album's name.
     const cur = (window.profPins ? profPins(T) : [])[_profSlot];
@@ -14297,6 +14346,7 @@ function profTagSync() {
   if (!window.pfeTagChips) return;
   const T = profFavTarget();
   document.querySelectorAll('.s-pfedit .pfe-tags').forEach(el => { el.innerHTML = pfeTagChips(T); });
+  if (window.pfeditDirtyPaint) pfeditDirtyPaint();
 }
 
 function profPickerRender(q) {
@@ -14304,7 +14354,7 @@ function profPickerRender(q) {
   const grid = ov.querySelector('.pp-grid'); if (!grid) return;
   if (_profKind === 'tag') { profTagGrid(grid); return; }
   const items = profPickerItems(q);
-  grid.className = 'pp-grid' + (_profKind === 'photo' ? ' pp-grid--photo' : '');
+  grid.className = 'pp-grid' + (_profKind === 'photo' ? ' pp-grid--photo' : '') + (_profKind === 'artist' ? ' pp-grid--artist' : '');
   grid.innerHTML = items.map(it => `
     <button class="pp-item${it.on ? ' pp-item--on' : ''}" onclick="${it.pick}">
       <span class="pp-img" style="background-image:url('${it.img}')"></span>
@@ -14321,7 +14371,9 @@ function profAfterPick() { closeProfPicker(); renderViewer(); }
 window.profPick = function (name) {
   const T = profFavTarget();
   if (!T.favs) T.favs = [];
-  T.favs[_profSlot] = name;
+  // Picking the album already in the slot empties it; one already in another slot moves.
+  if (T.favs[_profSlot] === name) T.favs[_profSlot] = '';
+  else { const j = T.favs.indexOf(name); if (j >= 0) T.favs[j] = ''; T.favs[_profSlot] = name; }
   profAfterPick();
 };
 /* Pin = set this slot to the album; picking the one already there clears it,
@@ -14343,7 +14395,26 @@ window.profPickSong = function (key) {
   const t = plnewPool().find(x => x.key === key); if (!t) return;
   const T = profFavTarget();
   if (!T.favSongs) T.favSongs = [];
-  T.favSongs[_profSlot] = { title: t.title, album: t.album, artist: t.artist };
+  const cur = T.favSongs[_profSlot];
+  if (cur && cur.title === t.title && cur.album === t.album) T.favSongs.splice(_profSlot, 1);
+  else {
+    const j = T.favSongs.findIndex(x => x && x.title === t.title && x.album === t.album);
+    if (j >= 0) T.favSongs.splice(j, 1);
+    T.favSongs[Math.min(_profSlot, T.favSongs.length)] = { title: t.title, album: t.album, artist: t.artist };
+  }
+  T.favSongs = T.favSongs.filter(Boolean);
+  profAfterPick();
+};
+/* Favourite artists: same rules as songs — same pick again removes it, the list closes up. */
+window.profPickArtist = function (name) {
+  const T = profFavTarget();
+  const L = (T.favArtists || []).filter(Boolean);
+  if (L[_profSlot] === name) L.splice(_profSlot, 1);
+  else {
+    const j = L.indexOf(name); if (j >= 0) L.splice(j, 1);
+    if (_profSlot < L.length) L[_profSlot] = name; else L.push(name);
+  }
+  T.favArtists = L.slice(0, PFE_ARTIST_MAX);
   profAfterPick();
 };
 window.profPickPlaylist = function (name) {
@@ -14399,9 +14470,35 @@ window.pfeditDraft = function () {
       // Seeded through profPins like tags: a persona with none authored still
       // shows two, so the form must open on what the profile shows.
       pins: (window.profPins ? profPins(P) : (P.pins || [])).slice(),
-      skin: P.skin ? { ...P.skin } : null };
+      /* 12-15: favourite songs + artists are edited as slots here, so the form
+         opens on what the profile SHOWS (hearted songs, your albums' artists…),
+         and saving makes that list the profile's own (favSongsOwn / favArtistsOwn). */
+      favSongs: (window.profFavSongList ? profFavSongList(P) : (P.favSongs || [])).map(x => ({ title: x.title, album: x.album, artist: x.artist })),
+      favArtists: (window.profFavArtistList ? profFavArtistList(P) : (P.favArtists || [])).slice(0, PFE_ARTIST_MAX),
+      skin: P.skin && P.skin.theme ? { theme: P.skin.theme } : null };
+    window.PFEDIT_BASE = pfeditSig(window.PFEDIT);
+    window.PFEDIT_SEED = { songs: JSON.stringify(window.PFEDIT.favSongs), arts: JSON.stringify(window.PFEDIT.favArtists) };
   }
   return window.PFEDIT;
+};
+const PFE_ARTIST_MAX = 5;   // 12-15: five favourite artists
+window.PFE_ARTIST_MAX = PFE_ARTIST_MAX;
+/* SAVE CHANGES shows only when something really changed (12-15, Eric: "save
+   changes appears at the bottom above the nav bar if u make changes, similar to
+   the review page"). The draft's editable fields, serialised; compared with the
+   copy taken when the form opened. */
+function pfeditSig(D) {
+  const pk = a => (a || []).map(x => x || '');
+  return JSON.stringify([D.name || '', D.handle || '', D.bio || '', D.location || '', pk(D.tags),
+    D.skin && D.skin.theme || '', D.pic || '', pk(D.favs).concat(['', '', '', '', '']).slice(0, 5),
+    (D.favSongs || []).filter(Boolean).map(x => x.title + '::' + x.album), pk(D.favArtists).filter(Boolean), pk(D.pins)]);
+}
+window.pfeditIsDirty = function () {
+  return !!window.PFEDIT && pfeditSig(window.PFEDIT) !== window.PFEDIT_BASE;
+};
+window.pfeditDirtyPaint = function () {
+  const d = pfeditIsDirty();
+  document.querySelectorAll('.s-pfedit').forEach(el => el.classList.toggle('pfe-dirty', d));
 };
 
 /* A keystroke in the form. Writes the draft and stops there — see the ⚠ above.
@@ -14424,6 +14521,7 @@ window.pfeditField = function (key, el) {
     document.querySelectorAll('.s-pfedit .pfe-count')
       .forEach(c => { c.textContent = el.value.length + '/240'; });
   }
+  pfeditDirtyPaint();
 };
 
 window.openProfileEdit = function () {
@@ -14434,12 +14532,14 @@ window.openProfileEdit = function () {
 };
 
 window.pfeditCancel = function () {
-  window.PFEDIT = null;          // draft dies here — PROFILE was never touched
+  window.PFEDIT = null; window.PFEDIT_BASE = null;   // draft dies here — PROFILE was never touched
   goBack('profile');
 };
 
 window.pfeditSave = function () {
   const D = pfeditDraft();
+  const seed = window.PFEDIT_SEED || {};
+  const touched = (k, v) => JSON.stringify(v) !== seed[k];
   // Commit only the fields this page owns; the stats and generated persona bits
   // on PROFILE are left alone.
   Object.assign(window.PROFILE, {
@@ -14462,12 +14562,16 @@ window.pfeditSave = function () {
     // The slots below the card. These MUST be listed here — the page edits them
     // on the draft, so anything missing from this whitelist is silently dropped
     // on save even though the edit page showed it working.
-    favSongs: (D.favSongs || []).slice(),
+    /* 12-15: a list you edited here becomes the profile's own (favSongsOwn /
+       favArtistsOwn); untouched, it stays derived, so songs you heart later
+       still show up. */
+    ...(touched('songs', D.favSongs) ? { favSongs: (D.favSongs || []).filter(Boolean).slice(0, 5), favSongsOwn: true } : {}),
+    ...(touched('arts', D.favArtists) ? { favArtists: (D.favArtists || []).filter(Boolean), favArtistsOwn: true } : {}),
     pins: (D.pins || []).slice(),
     playlistNames: (D.playlistNames || []).slice(),
     playlistCovers: (D.playlistCovers || []).slice(),
   });
-  window.PFEDIT = null;
+  window.PFEDIT = null; window.PFEDIT_BASE = null;
   if (window.__sdToast) window.__sdToast('Profile updated');
   // NOT goBack(): the snapshot it pops holds a copy of PROFILE from before the
   // edit and goBack Object.assign()s it back, which would silently revert the
@@ -14928,7 +15032,10 @@ window.profPicksTab = function (btn) {
    for a friend's. Favorites carries home-style Fav songs / Fav albums tabs. */
 window.profListOpen = function (box) {
   const scr = box && box.closest('.app-screen');
-  const def = typeof PROF_LIST_BOXES !== 'undefined' && PROF_LIST_BOXES.find(b => b[0] === box.dataset.k);
+  // 12-15: 'reviews' (the quick row's Reviews button) is a list page too — their review cards.
+  const defs = (typeof PROF_LIST_BOXES !== 'undefined' ? PROF_LIST_BOXES : []).concat([['reviews', 'Reviews', 'pen', null]]);
+  const def = defs.find(b => b[0] === box.dataset.k);
+  const P = window.PROFILE || {};
   if (!scr || !def) return;
   sdHaptic(6);
   scr.querySelectorAll('.prof-list-page').forEach(pg => pg.remove());
@@ -14946,9 +15053,10 @@ window.profListOpen = function (box) {
       </button>
       <div class="prof-list-page-title">${def[1]}</div>
     </div>
-    ${profPicksHtml(window.PROFILE || {}, def[3])}`;
+    ${def[3] ? profPicksHtml(P, def[3]) : `<div class="prof-sec prof-revlist">${profReviewLog(P).map(e => profReviewCardHtml(P, e)).join('') || '<div class="prof-pins-empty">No reviews yet.</div>'}</div>`}`;
   const nav = scr.querySelector('.v3-bottom-nav');
   if (nav && nav.parentElement) nav.parentElement.insertBefore(pg, nav); else scr.appendChild(pg);
+  if (!def[3]) { try { tintFeedRecords(pg); markLongReviews(pg); setTimeout(() => markLongReviews(pg), 80); } catch (e) {} }
   requestAnimationFrame(() => pg.classList.add('open'));
 };
 window.profListClose = function (scr) {

@@ -799,6 +799,12 @@
     sz.title = 'The app on small and big iPhones side by side (dev only)';
     sz.style.textDecoration = 'none'; sz.style.display = 'inline-flex'; sz.style.alignItems = 'center';
     host.appendChild(sz);
+    // PD assets: pitch-deck visual maker (pd-assets.html), same dev-only gate.
+    const pd = sz.cloneNode(false);
+    pd.id = 'btn-pdassets'; pd.textContent = 'PD assets';
+    pd.href = 'pd-assets.html'; pd.target = '_blank';
+    pd.title = 'Pitch-deck visuals: gradients + 3D albums, transparent PNG (dev only)';
+    host.appendChild(pd);
     load(); watch();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

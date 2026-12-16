@@ -21,7 +21,7 @@
 /* ── the picker ── */
 .sd-st-pick {
   position: absolute; inset: 0; z-index: 40; background: #0f0f11; display: flex; flex-direction: column;
-  padding-top: env(safe-area-inset-top);
+  padding-top: var(--sd-sat, 0px);
   transform: translateY(100%); transition: transform .26s cubic-bezier(.2,.7,.2,1);
 }
 .sd-st-pick.open { transform: none; }
@@ -71,14 +71,14 @@
   filter: blur(46px) saturate(1.4); opacity: .34; pointer-events: none;
 }
 .sd-st-bars {
-  position: absolute; z-index: 3; left: 10px; right: 10px; top: calc(env(safe-area-inset-top) + 8px);
+  position: absolute; z-index: 3; left: 10px; right: 10px; top: calc(var(--sd-sat, 0px) + 8px);
   display: flex; gap: 3px;
 }
 .sd-st-bars i { flex: 1; height: 2.5px; border-radius: 2px; background: rgba(255,255,255,.3); overflow: hidden; }
 .sd-st-bars b { display: block; height: 100%; width: 0; background: #fff; }
 .sd-st-bars i.done b { width: 100% !important; }
 .sd-st-hd {
-  position: absolute; z-index: 3; left: 12px; right: 6px; top: calc(env(safe-area-inset-top) + 18px);
+  position: absolute; z-index: 3; left: 12px; right: 6px; top: calc(var(--sd-sat, 0px) + 18px);
   display: flex; align-items: center; gap: 9px;
 }
 .sd-st-av { width: 32px; height: 32px; border-radius: 50%; background: #2a2a2e center / cover no-repeat; flex: 0 0 auto; }
@@ -88,7 +88,7 @@
 .sd-st-hd .sd-st-x { color: #fff; }
 
 .sd-st-stage {
-  position: absolute; z-index: 2; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 58px); bottom: 70px;
+  position: absolute; z-index: 2; left: 0; right: 0; top: calc(var(--sd-sat, 0px) + 58px); bottom: 70px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
   padding: 0 22px; box-sizing: border-box; overflow: hidden;
 }
@@ -178,7 +178,7 @@ html.sd-reduce-motion .sd-st-disc { animation: none; }
 
 /* the bottom bar */
 .sd-st-ft {
-  position: absolute; z-index: 3; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 14px);
+  position: absolute; z-index: 3; left: 12px; right: 12px; bottom: calc(var(--sd-sab, 0px) + 14px);
   display: flex; align-items: center; gap: 8px; height: 44px;
 }
 .sd-st-reply { flex: 1; min-width: 0; margin: 0; }
@@ -244,7 +244,7 @@ html.sd-reduce-motion .sd-st-disc { animation: none; }
 .sd-st-full.open { opacity: 1; }
 .sd-st-fullbox {
   width: 100%; max-height: 72%; display: flex; flex-direction: column; box-sizing: border-box;
-  padding: 6px 18px calc(env(safe-area-inset-bottom) + 22px); border-radius: 18px 18px 0 0; background: #1a1a1f;
+  padding: 6px 18px calc(var(--sd-sab, 0px) + 22px); border-radius: 18px 18px 0 0; background: #1a1a1f;
   transform: translateY(30px); transition: transform .22s cubic-bezier(.2,.7,.2,1);
 }
 .sd-st-full.open .sd-st-fullbox { transform: none; }
@@ -282,10 +282,10 @@ html.sd-reduce-motion .sd-st-disc { animation: none; }
 /* THE DOUBLE CHECK (12-01): the story as it will look, then Cancel / Post.
    Over whatever opened it — the picker, the share page, a friend's story. */
 .sd-st.sd-st--confirm { z-index: 9800; }
-.sd-st--confirm .sd-st-hd { top: calc(env(safe-area-inset-top) + 14px); }
-.sd-st--confirm .sd-st-stage { top: calc(env(safe-area-inset-top) + 60px); bottom: calc(env(safe-area-inset-bottom) + 92px); }
+.sd-st--confirm .sd-st-hd { top: calc(var(--sd-sat, 0px) + 14px); }
+.sd-st--confirm .sd-st-stage { top: calc(var(--sd-sat, 0px) + 60px); bottom: calc(var(--sd-sab, 0px) + 92px); }
 .sd-stc-ft {
-  position: absolute; z-index: 3; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 50px);
+  position: absolute; z-index: 3; left: 16px; right: 16px; bottom: calc(var(--sd-sab, 0px) + 50px);
   display: flex; gap: 10px;
 }
 .sd-st .sd-stc-btn {
