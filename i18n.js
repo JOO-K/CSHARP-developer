@@ -31,7 +31,7 @@
     'Settings': '설정', 'Patch notes': '업데이트 노트', 'Back': '뒤로', 'back 2 top': '맨 위로',
     'Write a review': '리뷰 쓰기', 'Coming soon': '준비 중', 'Close': '닫기', 'Cancel': '취소',
     // home feed
-    'Friends': '친구', 'Popular': '인기', 'Your reviews': '내 리뷰', 'Live': '라이브',
+    'Friends': '친구', 'Popular': '인기', 'Your reviews': '내 리뷰', 'Live': '라이브', 'Import': '가져오기',
     "Friends' recent reviews": '친구들의 최근 리뷰',
     // album / artist page
     'Play / pause preview': '미리듣기 재생/일시정지', 'Autoplay music previews': '미리듣기 자동 재생',

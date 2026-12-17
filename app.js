@@ -4763,6 +4763,10 @@ window.pickFeedTab = function (btn) {
    ONCE at load, so a template-side active class would freeze at startup. */
 function paintFeedTabs(screenEl) {
   const tab = window.FEED_TAB || 'friends';
+  /* IMPORT (12-17): its glow covers the whole home screen, header and tabs
+     included — the shell wears s-home-v3--imx while that tab is up (import.css). */
+  const shell = screenEl.closest('.s-home-v3') || screenEl.querySelector('.s-home-v3');
+  if (shell) shell.classList.toggle('s-home-v3--imx', tab === 'import');
   screenEl.querySelectorAll('.v3-feed-tab').forEach(b => {
     b.classList.toggle('active', b.dataset.tab === tab);
     b.setAttribute('aria-pressed', String(b.dataset.tab === tab));
@@ -4989,6 +4993,7 @@ function renderFriendFeed(screenEl) {
      of its own draft row, and on Popular it is not popular. */
   const tab = window.FEED_TAB || 'friends';
   if (tab === 'live') { container.innerHTML = liveFeedHtml(); return; }
+  if (tab === 'import') { container.innerHTML = typeof sdImportFeedHtml === 'function' ? sdImportFeedHtml() : ''; return; }
   if (tab === 'popular' || tab === 'you') {
     container.innerHTML = tab === 'popular' ? popularFeedHtml() : myReviewsFeedHtml();
     markLongReviews(container);

@@ -15162,3 +15162,17 @@ svg .sd-dot-s { font-family: 'DM Sans', sans-serif; }
    366px bar = 8.7% / 6.8%), items spread evenly between (Eric 12-15). */
 .prof-quick { display: flex; justify-content: space-between; padding-left: 8.7%; padding-right: 6.8%; }
 .prof-quick button { flex: 0 0 auto; }
+
+/* PROFILE (Eric 12-17) — the section label pills ("FAVOURITE ALBUMS" …) read
+   high: equal padding, but the line box keeps a descender's room under capitals
+   that have none. Trim the box to cap-height → baseline so the padding centres
+   the letters themselves (fallback: a 1px nudge down). */
+@supports (text-box: trim-both cap alphabetic) {
+  .prof-tabhd > span:first-child { display: block; text-box: trim-both cap alphabetic; padding: 9px 11px; }   /* a flex box can't be trimmed */
+}
+@supports not (text-box: trim-both cap alphabetic) {
+  .prof-tabhd > span:first-child { padding: 6px 10px 4px; }
+}
+/* Edit profile + Import music side by side, Import in the same outline pill */
+.prof-head .prof-acts { display: flex; justify-content: center; gap: 8px; margin-top: 16px; }
+.prof-head .prof-acts .prof-act { margin-top: 0; padding: 0 16px; }

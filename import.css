@@ -142,3 +142,166 @@ html.sd-light .sd-imp .sd-imp-btn { background: #1e90ff; color: #fff; }
 a.sd-imp-btn { color: inherit; }
 .sd-imp-when { display: block; margin-top: 8px; font-size: 11.5px; color: #75757c; text-align: center; }
 html.sd-light .sd-imp-when { color: rgba(26,18,8,.45); }
+
+/* ══ THE IMPORT TAB (csharpdeveloper, Eric 12-17) — Home's 4th feed tab,
+   sdImportFeedHtml (import.js). Round 2: a centred hero (title, two lines,
+   Find your app, the CSV → records picture, Upload CSV, 1-2-3), then one
+   stack of app bars whose carets drop each guide open. Dark by default,
+   .s-home-v3--light below. ══ */
+.imx { --imx-card: #17171b; --imx-line: rgba(255,255,255,.08); --imx-dim: rgba(236,236,236,.58); --imx-acc: #e8a83c; --imx-acc-ink: #121214; --imx-text: #f1f1f1;
+  padding: 4px 0 130px;
+  font-family: 'DM Sans', var(--font-main), sans-serif; color: inherit; }
+.imx button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+/* hero */
+.imx-hero { position: relative; padding: 18px 6px 8px; text-align: center; }
+.imx-hero h2 { margin: 0 0 8px; font-family: 'DM Sans', var(--font-main), sans-serif; font-size: 23px; line-height: 1.15; font-weight: 500; letter-spacing: -.015em; text-wrap: balance; }
+.imx-hero p { margin: 0 auto; max-width: 300px; text-wrap: balance; font-size: 13.5px; line-height: 1.45; color: var(--imx-dim); }
+.imx .imx-jump { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 8px 14px; border-radius: 999px;
+  border: 1px solid var(--imx-line); background: rgba(255,255,255,.06); font-size: 13px; font-weight: 700; }
+.imx-jump svg { width: 15px; height: 15px; }
+.imx .imx-jump:active { transform: scale(.96); }
+
+/* CSV sheet → records */
+.imx-art { display: flex; align-items: center; gap: 8px; margin: 18px 0 24px; text-align: left; }
+.imx-sheet { flex: 1 1 auto; min-width: 0; border-radius: 12px; background: rgba(0,0,0,.35); border: 1px solid var(--imx-line); padding: 7px 8px 6px;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 9.5px; }
+.imx-sheet-name { display: flex; align-items: center; gap: 4px; margin-bottom: 5px; font-family: 'DM Sans', sans-serif; font-size: 10.5px; font-weight: 700; color: var(--imx-dim); }
+.imx-sheet-name svg { width: 12px; height: 12px; }
+.imx-row { display: grid; grid-template-columns: 1fr 1.15fr 34px; gap: 6px; padding: 3px 2px; border-top: 1px solid var(--imx-line); white-space: nowrap; }
+.imx-row span { overflow: hidden; text-overflow: ellipsis; }
+.imx-row span:last-child { color: var(--imx-acc); text-align: right; }
+.imx-row--hd { border-top: 0; color: var(--imx-dim); text-transform: uppercase; letter-spacing: .06em; font-size: 8.5px; }
+.imx-row:not(.imx-row--hd) { animation: imx-row 3.6s ease-in-out infinite; }
+.imx-row:nth-child(4) { animation-delay: .25s; } .imx-row:nth-child(5) { animation-delay: .5s; }
+@keyframes imx-row { 0%, 60%, 100% { background: transparent; } 20% { background: rgba(232,168,60,.12); } }
+.imx-art-go { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--imx-acc); color: var(--imx-acc-ink); }
+.imx-art-go svg { width: 14px; height: 14px; }
+.imx-recs { flex: 0 0 auto; display: flex; }
+.imx-rec { position: relative; width: 46px; transform: rotate(calc((var(--i) - 1) * 6deg)); }
+.imx-rec + .imx-rec { margin-left: -14px; }
+.imx-rec-cv { display: block; width: 46px; height: 46px; border-radius: 7px; background: #333 center / cover; box-shadow: 0 6px 14px rgba(0,0,0,.45); }
+.imx-rec b { position: absolute; right: -3px; bottom: -6px; padding: 2px 5px; border-radius: 999px; font-size: 9.5px; font-weight: 800; background: var(--imx-acc); color: var(--imx-acc-ink); }
+
+/* buttons */
+.imx-btn { position: relative; display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 10px; border-radius: 13px;
+  background: var(--imx-acc); color: var(--imx-acc-ink) !important; font-size: 13.5px; font-weight: 800; text-decoration: none; cursor: pointer; text-align: center; line-height: 1.15; }
+.imx-btn svg { width: 18px; height: 18px; flex: 0 0 auto; }
+.imx-btn input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.imx-btn:active { transform: scale(.97); }
+.imx-btn--ghost { background: rgba(255,255,255,.08); color: inherit !important; }
+.imx-up { min-height: 48px; font-size: 15px; border-radius: 14px; }
+
+/* 1 · 2 · 3 */
+.imx-how { list-style: none; counter-reset: imx; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 20px 0 0; padding: 0; position: relative; }
+.imx-how::before { content: ''; position: absolute; left: 16.6%; right: 16.6%; top: 13px; height: 2px; background: linear-gradient(90deg, var(--imx-acc), rgba(232,168,60,.3)); }
+.imx-how li { position: relative; counter-increment: imx; display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 36px; }
+.imx-how li::before { content: counter(imx); position: absolute; left: 50%; top: 0; margin-left: -14px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 12.5px; font-weight: 800; background: #111116; border: 2px solid var(--imx-acc); color: var(--imx-acc); box-sizing: border-box; }
+.imx-how li:last-child::before { background: var(--imx-acc); color: var(--imx-acc-ink); }
+.imx-how b { font-size: 12.5px; font-weight: 700; }
+.imx-how i { font-style: normal; font-size: 11px; line-height: 1.3; color: var(--imx-dim); }
+
+/* the app list: bars with a caret, each drops its guide */
+.imx-list { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; scroll-margin-top: 10px; }
+.imx-item { border-radius: 16px; background: var(--imx-card); border: 1px solid var(--imx-line); overflow: hidden; transition: border-color .2s; }
+.imx-item.on { border-color: color-mix(in srgb, var(--bg) 55%, transparent); }
+.imx .imx-bar { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px 10px 10px; text-align: left; }
+.imx .imx-bar:active { background: rgba(255,255,255,.04); }
+.imx-bar b { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; }
+.imx-caret { flex: 0 0 auto; width: 22px; height: 22px; opacity: .6; transition: transform .25s cubic-bezier(.22, 1, .36, 1), opacity .2s; }
+.imx-caret svg { width: 100%; height: 100%; }
+.imx-item.on .imx-caret { transform: rotate(180deg); opacity: 1; }
+.imx-mark { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; flex: 0 0 auto;
+  background: var(--bg); color: var(--ink); font-size: 13.5px; font-weight: 900; letter-spacing: -.04em; line-height: 1;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+.imx-mark[data-l="3"] { font-size: 11px; letter-spacing: -.02em; }
+.imx-mark[data-l="4"] { font-size: 9.5px; letter-spacing: -.02em; }
+.imx-drop { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .28s cubic-bezier(.22, 1, .36, 1); }
+.imx-item.on .imx-drop { grid-template-rows: 1fr; }
+.imx-drop-in { min-height: 0; overflow: hidden; }
+.imx-guide { padding: 4px 14px 14px; }
+
+.imx-steps { list-style: none; counter-reset: st; margin: 8px 0 0; padding: 0; }
+.imx-steps li { position: relative; counter-increment: st; padding: 0 0 12px 34px; font-size: 13px; line-height: 1.5; color: var(--imx-dim); }
+.imx-steps li b { color: var(--imx-text); font-weight: 700; }
+.imx-steps li::before { content: counter(st); position: absolute; left: 0; top: -1px; width: 23px; height: 23px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 11.5px; font-weight: 800; background: var(--bg); color: #fff; }
+.imx-steps li:not(:last-child)::after { content: ''; position: absolute; left: 10.5px; top: 26px; bottom: 3px; width: 2px; border-radius: 1px; background: var(--imx-line); }
+.imx-look { display: flex; align-items: center; gap: 14px; margin-top: 6px; padding: 16px 16px; border-radius: 14px;
+  border: 1.5px dashed color-mix(in srgb, var(--bg) 60%, transparent); background: color-mix(in srgb, var(--bg) 9%, transparent); }
+.imx-look > svg { width: 30px; height: 30px; flex: 0 0 auto; color: var(--bg); }
+.imx-look span { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.imx-look em { font-style: normal; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--imx-dim); }
+.imx-look b { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 14px; line-height: 1.45; font-weight: 600; word-break: break-word; color: var(--imx-text); }
+.imx-g-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.imx-src { display: block; margin-top: 12px; font-size: 11.5px; color: var(--imx-dim); text-decoration: none; text-align: center; }
+.imx-src:hover { text-decoration: underline; }
+
+/* status */
+.imx-status { display: flex; flex-direction: column; gap: 7px; margin-top: 12px; padding: 12px; border-radius: 14px; background: rgba(255,255,255,.05); font-size: 13px; line-height: 1.4; text-align: left; }
+.imx-status[hidden] { display: none; }
+.imx-status b { font-size: 13.5px; }
+.imx-status b.ok, .imx-sum { color: #4fd18b; }
+.imx-sum { font-weight: 700; }
+.imx-status em { font-style: normal; font-size: 12px; color: var(--imx-dim); }
+.imx-err { color: #ff9b9b; }
+.imx-prog { display: block; height: 6px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; }
+.imx-prog i { display: block; height: 100%; background: var(--imx-acc); transition: width .2s; }
+
+@media (prefers-reduced-motion: reduce) { .imx-row { animation: none !important; } .imx-drop, .imx-caret { transition: none; } }
+
+/* light */
+.s-home-v3--light .imx { --imx-card: #ddd5c6; --imx-line: rgba(26,18,8,.1); --imx-dim: rgba(26,18,8,.6); --imx-acc: #1e90ff; --imx-acc-ink: #fff; --imx-text: #1a1208; }
+/* the glow: on the whole home screen (header + tabs too) while Import is up —
+   app.js paintFeedTabs. ROUND 2 (Eric 12-17: "the bg needs to move and change
+   as well"): three soft lights that drift and shift colour. The positions and
+   colours are registered custom properties (@property), so the screen's own
+   background animates — no extra layer over the content. */
+@property --imx-x1 { syntax: '<percentage>'; inherits: false; initial-value: 100%; }
+@property --imx-y1 { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+@property --imx-x2 { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+@property --imx-y2 { syntax: '<percentage>'; inherits: false; initial-value: 60%; }
+@property --imx-x3 { syntax: '<percentage>'; inherits: false; initial-value: 80%; }
+@property --imx-y3 { syntax: '<percentage>'; inherits: false; initial-value: 100%; }
+@property --imx-c1 { syntax: '<color>'; inherits: false; initial-value: rgba(232,168,60,.30); }
+@property --imx-c2 { syntax: '<color>'; inherits: false; initial-value: rgba(120,90,255,.23); }
+@property --imx-c3 { syntax: '<color>'; inherits: false; initial-value: rgba(255,80,120,.14); }
+.app-screen.s-home-v3.s-home-v3--imx:not(.s-home-v3--review):not(.s-rvp) {   /* beats the persona rule .app-screen.persona-X:not(..):not(..) */
+  background-image:
+    radial-gradient(120% 55% at var(--imx-x1) var(--imx-y1), var(--imx-c1), transparent 70%),
+    radial-gradient(110% 50% at var(--imx-x2) var(--imx-y2), var(--imx-c2), transparent 70%),
+    radial-gradient(100% 45% at var(--imx-x3) var(--imx-y3), var(--imx-c3), transparent 70%);
+  animation: imx-drift 14s ease-in-out infinite alternate, imx-hue 20s linear infinite;
+}
+@keyframes imx-drift {
+  0%   { --imx-x1: 100%; --imx-y1: 0%;  --imx-x2: 0%;   --imx-y2: 60%; --imx-x3: 80%; --imx-y3: 100%; }
+  33%  { --imx-x1: 60%;  --imx-y1: 15%; --imx-x2: 25%;  --imx-y2: 40%; --imx-x3: 30%; --imx-y3: 85%; }
+  66%  { --imx-x1: 15%;  --imx-y1: 5%;  --imx-x2: 85%;  --imx-y2: 55%; --imx-x3: 60%; --imx-y3: 75%; }
+  100% { --imx-x1: 85%;  --imx-y1: 25%; --imx-x2: 10%;  --imx-y2: 80%; --imx-x3: 20%; --imx-y3: 100%; }
+}
+@keyframes imx-hue {
+  0%, 100% { --imx-c1: rgba(232,168,60,.30); --imx-c2: rgba(120,90,255,.23); --imx-c3: rgba(255,80,120,.14); }
+  33%      { --imx-c1: rgba(255,90,130,.24); --imx-c2: rgba(40,170,200,.20); --imx-c3: rgba(232,168,60,.16); }
+  66%      { --imx-c1: rgba(130,100,255,.27); --imx-c2: rgba(232,140,60,.22); --imx-c3: rgba(60,200,150,.14); }
+}
+.app-screen.s-home-v3--light.s-home-v3--imx:not(.s-home-v3--review):not(.s-rvp) { animation-name: imx-drift, imx-hue-l; }
+@keyframes imx-hue-l {
+  0%, 100% { --imx-c1: rgba(30,144,255,.16); --imx-c2: rgba(255,120,60,.13); --imx-c3: rgba(200,90,255,.09); }
+  33%      { --imx-c1: rgba(255,110,140,.14); --imx-c2: rgba(30,180,200,.13); --imx-c3: rgba(30,144,255,.10); }
+  66%      { --imx-c1: rgba(150,110,255,.14); --imx-c2: rgba(255,170,60,.14); --imx-c3: rgba(60,200,150,.09); }
+}
+@media (prefers-reduced-motion: reduce) { .app-screen.s-home-v3.s-home-v3--imx { animation: none !important; } }
+.s-home-v3--light .imx-sheet { background: rgba(255,255,255,.55); }
+.s-home-v3--light .imx-row:not(.imx-row--hd) { animation-name: imx-row-l; }
+@keyframes imx-row-l { 0%, 60%, 100% { background: transparent; } 20% { background: rgba(30,144,255,.12); } }
+.s-home-v3--light .imx-how::before { background: linear-gradient(90deg, #1e90ff, rgba(30,144,255,.3)); }
+.s-home-v3--light .imx .imx-jump, .s-home-v3--light .imx-btn--ghost { background: rgba(26,18,8,.07); }
+.s-home-v3--light .imx .imx-bar:active { background: rgba(26,18,8,.05); }
+.s-home-v3--light .imx-status { background: rgba(26,18,8,.05); }
+.s-home-v3--light .imx-status b.ok, .s-home-v3--light .imx-sum { color: #138a4d; }
+.s-home-v3--light .imx-err { color: #c0392b; }
+.s-home-v3--light .imx-prog { background: rgba(26,18,8,.1); }
+.imx-look i { font-style: normal; font-size: 11.5px; font-weight: 600; color: var(--imx-dim); margin: -2px 0; }
+.imx-g-btns .imx-btn, .imx .imx-up { font-weight: 600; }
+.s-home-v3--light .imx-how li:not(:last-child)::before { background: #e4ddd0; }

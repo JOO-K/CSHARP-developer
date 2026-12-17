@@ -571,9 +571,11 @@ function homeShellHtml(light, coversUp, cls) {
             <button class="wall2-cat v3-feed-tab" data-tab="friends" onclick="event.stopPropagation(); pickFeedTab(this)">Friends</button>
             <button class="wall2-cat v3-feed-tab" data-tab="popular" onclick="event.stopPropagation(); pickFeedTab(this)">Popular</button>
             <button class="wall2-cat v3-feed-tab" data-tab="you" onclick="event.stopPropagation(); pickFeedTab(this)">Your reviews</button>
-            <!-- LIVE (csharpdeveloper, Eric 12-01): no longer a placeholder — the
-                 latest HÖR BERLIN set (liveFeedHtml, app.js). -->
-            <button class="wall2-cat v3-feed-tab" data-tab="live" onclick="event.stopPropagation(); pickFeedTab(this)">Live</button>
+            <!-- IMPORT (csharpdeveloper, Eric 12-17: "change live to import for
+                 now"): how to bring your data over from other apps, platform by
+                 platform (sdImportFeedHtml, import.js). LIVE's HÖR BERLIN feed
+                 (liveFeedHtml, app.js) is kept, just not on a tab. -->
+            <button class="wall2-cat v3-feed-tab" data-tab="import" onclick="event.stopPropagation(); pickFeedTab(this)">Import</button>
           </div>
 
           <!-- SCROLL: activity feed — notification-style rows, filled by
@@ -1697,11 +1699,18 @@ function profEarsHtml() {
    Gone with the card: the name banner and its pill (sizeProfName finds no
    canvas and returns), and the Furry skin's ears on the profile. */
 function profHeadHtml(P) {
+  const impIco = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>';
   const editIco = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
   const pinIco  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
   const act = window.PROFILE_GUEST
     ? '<button class="prof-act prof-act--follow" onclick="toggleProfFollow(this)" aria-pressed="false" title="Follow"><span class="prof-act-lbl">Follow</span></button>'
-    : '<button class="prof-act prof-act--edit" title="Edit profile" onclick="event.stopPropagation(); openProfileEdit()"><span class="prof-act-ico">' + editIco + '</span><span class="prof-act-lbl">Edit profile</span></button>';
+    : '<div class="prof-acts">'
+      + '<button class="prof-act prof-act--edit" title="Edit profile" onclick="event.stopPropagation(); openProfileEdit()"><span class="prof-act-ico">' + editIco + '</span><span class="prof-act-lbl">Edit profile</span></button>'
+      /* IMPORT MUSIC (Eric 12-17): moved up from the big row at the bottom of
+         the profile to sit beside Edit profile, in its clothes. Opens Home's
+         Import tab (sdImportGo, import.js), the platform-by-platform guide. */
+      + '<button class="prof-act prof-act--imp" title="Import music" onclick="event.stopPropagation(); sdImportGo()"><span class="prof-act-ico">' + impIco + '</span><span class="prof-act-lbl">Import music</span></button>'
+      + '</div>';
   return `
             <div class="prof-head">
               <div class="prof-pic" style="background-image:url('${P.pic || ''}')"></div>
@@ -2073,10 +2082,11 @@ function profPinsHtml(P) {
      review picker, next free slot); someone else's with no pins shows nothing. */
   const mine = !window.PROFILE_GUEST;
   let slot = pins.findIndex(n => !n); if (slot < 0) slot = pins.length;
-  const add = mine && found.length < PROF_PIN_MAX && log.length ? `
+  // 12-17: one + row per free pin (all three when none are pinned), each → the next free slot
+  const add = mine && log.length ? Array.from({ length: Math.max(0, PROF_PIN_MAX - found.length) }, () => `
               <button class="pfe-add pfe-add--row prof-pin-add" onclick="openProfEditor('review', '${slot}')">
                 <span class="pfe-add-plus">+</span><span class="pfe-add-lbl">Pin a review</span>
-              </button>` : '';
+              </button>`).join('') : '';
   if (!rows && !add) return '';
   return `
             <div class="prof-sec prof-pins">
@@ -2354,17 +2364,22 @@ function profFavSongsArtistsHtml(P) {
      section is simply not there. */
   const mine = !window.PROFILE_GUEST;
   const plus = '<span class="pfe-add-plus">+</span>';
-  const addSong = mine && songs.length < 5 ? `
+  /* 12-17 (Eric: "i still only see one fav artist bubble"): EVERY free slot
+     shows its +, not just the next one — five songs, five artists. Each opens
+     the picker on the NEXT free slot (songs.length / artists.length), so a pick
+     never leaves a gap in the list. */
+  const free = n => Array.from({ length: mine ? Math.max(0, 5 - n) : 0 }, (_, k) => n + k);
+  const addSong = free(songs.length).map(i => `
                 <button type="button" class="prof-song prof-topsong pfe-fsong pfe-fsong--empty" onclick="openProfEditor('song', ${songs.length})">
-                  <span class="prof-topsong-n">${songs.length + 1}</span>
+                  <span class="prof-topsong-n">${i + 1}</span>
                   <span class="prof-song-art pfe-fsong-art">${plus}</span>
                   <span class="prof-song-meta"><span class="prof-song-title">Add a song</span></span>
-                </button>` : '';
-  const addArt = mine && artists.length < 5 ? `
+                </button>`).join('');
+  const addArt = free(artists.length).map(() => `
                 <button class="prof-artbub pfe-fart--empty" type="button" onclick="openProfEditor('artist', ${artists.length})">
                   <span class="prof-artbub-img">${plus}</span>
                   <span class="prof-artbub-name">Add</span>
-                </button>` : '';
+                </button>`).join('');
   return (songRows || addSong ? `
             <div class="prof-sec prof-topsongs">
               <div class="prof-sec-hd prof-tabhd"><span>Favourite songs</span></div>
@@ -2550,14 +2565,9 @@ function profileHtml(light) {
                  is now each box's page). No backticks here: template. -->
             <!-- (12-15) the three list boxes moved up into profQuickHtml. -->
 
-            <!-- IMPORT YOUR MUSIC (12-04, import.js): RYM / Spotify / Apple
-                 exports → your ratings, reviews and listens. Own profile
-                 only (hidden on a guest profile in import.css). -->
-            <button class="sd-imp-row" type="button" onclick="event.stopPropagation(); sdImportOpen(this)">
-              <span class="sd-imp-row-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>
-              <span class="sd-imp-row-tx"><b>Import your music</b><i>Rate Your Music, Spotify, Apple Music</i></span>
-              <span class="sd-imp-row-go">›</span>
-            </button>
+            <!-- IMPORT YOUR MUSIC: the big row that sat here (12-04) is now the
+                 small "Import music" button beside Edit profile (12-17,
+                 profHeadHtml → sdImportGo). -->
 
             <!-- Review history is OFF the profile (Eric 11-23: "below the three
                  icons can we not have review history"). logHtml is still built

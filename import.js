@@ -115,6 +115,17 @@
 
     const rows = parseCsv(text);
     if (rows.length < 2) return out;
+    /* LAST.FM (12-17): Last.fm has no export of its own; the community
+       lastfm-to-csv tool writes rows with NO header — artist, album, track,
+       date. Every scrobble with an album counts as a listen of that album. */
+    if (rows[0].length === 4 && /\d{1,2} \w{3} \d{4}|\d{4}-\d{2}-\d{2}/.test(rows[0][3]) &&
+        !/^(artist|album|track|title)$/i.test(rows[0][0])) {
+      out.source = 'Last.fm';
+      const plays = new Map();
+      rows.forEach(r => { const ar = (r[0] || '').trim(), al = (r[1] || '').trim(); if (ar && al) { const k = ar + '\u0001' + al; plays.set(k, (plays.get(k) || 0) + 1); } });
+      [...plays].filter(([, n]) => n >= 2).sort((x, y) => y[1] - x[1]).forEach(([k]) => { const [artist, album] = k.split('\u0001'); out.albums.push({ artist, album, listened: true }); });
+      return out;
+    }
     const H = rows[0].map(hk), col = (...names) => names.map(n => H.indexOf(n)).find(i => i >= 0);
     const body = rows.slice(1);
     // Rate Your Music export
@@ -132,8 +143,9 @@
     }
     // Any CSV with an artist and an album (Apple Play Activity / Library, other sites)
     const cAlb = col('album', 'albumname', 'albumtitle', 'release', 'releasetitle');
-    const cArt = col('albumartist', 'artist', 'artistname', 'artists');
-    const cSong = col('song', 'songname', 'track', 'trackname', 'title', 'contentname');
+    // (12-17) + YouTube Music's Takeout "Artist Names" / "Artist Name 1", Deezer's "Song Title"
+    const cArt = col('albumartist', 'artist', 'artistname', 'artists', 'artistnames', 'artistname1');
+    const cSong = col('song', 'songname', 'songtitle', 'track', 'trackname', 'tracktitle', 'title', 'contentname');
     const cScore = col('rating', 'score', 'myrating', 'yourrating');
     const cText = col('review', 'reviewtext', 'notes', 'comment');
     if (cArt != null && (cAlb != null || cSong != null)) {
@@ -199,10 +211,16 @@
   let IMP = { busy: false, source: '', dirty: false };
   async function run(file, ui) {
     if (IMP.busy) return;
+    if (/\.(xlsx?|zip)$/i.test(file.name)) {
+      ui.error(/zip$/i.test(file.name)
+        ? 'That is the whole zip. Open it and upload the .csv or .json file inside (the guide for your app says which one).'
+        : 'That is a spreadsheet (.xlsx). Open it in Excel, Numbers or Google Sheets, then save or download it as .csv and upload that.');
+      return;
+    }
     const text = await file.text();
     const got = readFile(file.name, text);
     if (!got.source || !(got.albums.length || got.tracks.length || got.artists.length)) {
-      ui.error("That file doesn't look like an export we can read. Try the RYM ratings CSV, Spotify's YourLibrary.json or streaming history, or Apple's Library Tracks file.");
+      ui.error("That file doesn't look like an export we can read. It needs an artist column and an album (or song) column; the guide for your app says which file to pick.");
       return;
     }
     return runGot(got, file.name, ui);
@@ -352,7 +370,7 @@
   function resumeSpotify(tries) {
     if (!SP_BACK) return;
     const vis = e => e && e.offsetParent !== null;
-    const row = [...document.querySelectorAll('.sd-imp-row')].find(vis);
+    const row = [...document.querySelectorAll('.prof-act--imp, .sd-imp-row')].find(vis);
     if (!row) {
       if (tries === 0) { try { if (typeof navigate === 'function') navigate('profile'); } catch (e) {} }
       if (tries < 60) setTimeout(() => resumeSpotify(tries + 1), 250);
@@ -609,6 +627,267 @@
       ov.remove();
       if (IMP.dirty && !IMP.busy) { IMP.dirty = false; try { if (typeof sdRerender === 'function') sdRerender(); } catch (e) {} }
     }, 260);
+  };
+
+  /* ══ THE IMPORT TAB (csharpdeveloper, Eric 2026-12-17) ═════════════════════
+     "change live to import for now and make that the import tab … explain how
+     we import through csv's and then it will tell you exactly how to get there
+     by looking at the company docs … a 4x2 grid of platforms … streaming above
+     and then review platforms like musicboard and rym and album of the year".
+
+     Home's 4th feed tab (screens.js, data-tab="import") → renderFriendFeed →
+     sdImportFeedHtml(). An explainer (what an export is, a CSV turning into
+     records, the three steps), the 8 streaming services in a 4×2 grid of app
+     tiles, the 3 review sites below; a tile opens its guide under its grid.
+     Upload runs the same run() as the profile's import page; "See what came
+     in" opens that page straight on its results.
+
+     THE GUIDES are written from each company's own help pages (DOC on every
+     one, linked at the bottom of the guide), researched 12-17. `kind` on each says how
+     sure the route is: 'official' = a download button the company documents;
+     'request' = no button, the company says to ask support (Tidal, SoundCloud);
+     'community' = the company has no export, a third-party tool reads your
+     public profile (Last.fm, Musicboard). ⚠ Menus move — re-check a guide
+     when someone says it's wrong. Least sure: Amazon's category name, Deezer's
+     menu path, RYM's export link placement. */
+  const IMX = [
+    { id: 'spotify', g: 'stream', name: 'Spotify', mark: 'S', bg: '#1db954', ink: '#0b0b0b', kind: 'official', wait: '~5 days',
+      gets: ['Listened albums', 'Liked songs', 'Followed artists'],
+      steps: ['Open your <b>Privacy settings</b> on spotify.com (Account → Privacy settings).',
+              'Under <b>Download your data</b>, tick <b>Account data</b> and press <b>Request data</b>. Want every play you ever made? Tick <b>Extended streaming history</b> too (that one takes up to 30 days).',
+              'Confirm with the link Spotify emails you right away.',
+              'When the “your data is ready” email lands, download the zip and open it.'],
+      file: 'YourLibrary.json  ·  or  Streaming_History_Audio_….json',
+      open: { label: 'Open Spotify privacy', url: 'https://www.spotify.com/account/privacy/' },
+      doc: { label: 'Spotify Support · Understanding my data', url: 'https://support.spotify.com/article/understanding-my-data/' } },
+    { id: 'apple', g: 'stream', name: 'Apple Music', mark: '♪', bg: '#fa2d48', ink: '#fff', kind: 'official', wait: 'up to 7 days',
+      gets: ['Your library', 'What you played', 'Loved songs'],
+      steps: ['Sign in at <b>privacy.apple.com</b> with your Apple Account.',
+              'Choose <b>Request a copy of your data</b>.',
+              'Tick <b>Apple Media Services information</b>, continue, pick a file size and press <b>Complete request</b>.',
+              'Apple emails you when it’s ready. Download it, unzip <b>Apple Media Services</b> and open the Apple Music Activity folder.'],
+      file: 'Apple Music - Library Tracks.json  ·  or  Play History Daily Tracks.csv',
+      open: { label: 'Open privacy.apple.com', url: 'https://privacy.apple.com/' },
+      doc: { label: 'Apple Support · Get a copy of your data', url: 'https://support.apple.com/en-us/102208' } },
+    { id: 'ytm', g: 'stream', name: 'YouTube Music', mark: '▶', bg: '#ff0033', ink: '#fff', kind: 'official', wait: 'hours to days',
+      gets: ['Library songs', 'Albums they’re on'],
+      steps: ['Go to <b>Google Takeout</b> (takeout.google.com) and press <b>Deselect all</b>.',
+              'Scroll to <b>YouTube and YouTube Music</b>, tick it, then <b>All YouTube data included</b> → keep only <b>music-library-songs</b>.',
+              'Press <b>Next step</b>, choose <b>Export once</b> as a .zip, then <b>Create export</b>.',
+              'Google emails a download link. In the zip: Takeout → YouTube and YouTube Music → music (library and uploads).'],
+      file: 'music-library-songs.csv',
+      open: { label: 'Open Google Takeout', url: 'https://takeout.google.com/' },
+      doc: { label: 'Google Account Help · Download your data', url: 'https://support.google.com/accounts/answer/3024190' } },
+    { id: 'tidal', g: 'stream', name: 'TIDAL', mark: 'T', bg: '#000', ink: '#fff', kind: 'request', wait: 'ask support',
+      gets: ['Your collection', 'What you played'],
+      steps: ['TIDAL has no download button. Its Privacy Notice says to email <b>support@tidal.com</b>.',
+              'Ask for “a copy of my personal data, including my music library and listening history”, from the email on your account.',
+              'TIDAL replies with the files. Upload the one that lists your tracks or albums.'],
+      file: 'the library / listening .csv they send',
+      open: { label: 'Email TIDAL support', url: 'mailto:support@tidal.com?subject=Copy%20of%20my%20personal%20data&body=Hi%2C%20please%20send%20me%20a%20copy%20of%20my%20personal%20data%2C%20including%20my%20music%20library%20and%20listening%20history.' },
+      doc: { label: 'TIDAL Privacy Notice', url: 'https://tidal.com/privacy' } },
+    { id: 'amazon', g: 'stream', name: 'Amazon Music', mark: 'a', bg: '#25d1da', ink: '#0b0b0b', kind: 'official', wait: 'up to a month',
+      gets: ['Your library', 'What you played'],
+      steps: ['On amazon.com, open <b>Request Your Personal Information</b> (Help → Privacy).',
+              'Pick <b>Request My Data</b>, choose the music category (or <b>Request All Your Data</b> at the bottom of the list) and press <b>Submit Request</b>.',
+              'Click the confirmation link Amazon emails you, or the request never starts.',
+              'A secure download link arrives by email. Unzip it and find the music folder.'],
+      file: 'the music library / listening .csv',
+      open: { label: 'Open Request My Data', url: 'https://www.amazon.com/hz/privacy-central/data-requests/preview.html' },
+      doc: { label: 'Amazon Help · Request your personal information', url: 'https://www.amazon.com/gp/help/customer/display.html?nodeId=TP1zlemejtTn6pwYKS' } },
+    { id: 'deezer', g: 'stream', name: 'Deezer', mark: 'D', bg: '#a238ff', ink: '#fff', kind: 'official', wait: 'up to 7 days',
+      gets: ['Listening history', 'Favourites'],
+      steps: ['On a computer, log in at <b>deezer.com</b> (the request isn’t in the app).',
+              'Open <b>Account settings → Private information</b> and press <b>My personal data</b>.',
+              'Enter the code Deezer emails you. A second email brings the download link (it expires after 30 days).',
+              'The file is a spreadsheet (.xlsx): open it and save the listening history sheet <b>as .csv</b>.'],
+      file: 'deezer-data_….xlsx  →  saved as .csv',
+      open: { label: 'Open Deezer settings', url: 'https://www.deezer.com/account' },
+      doc: { label: 'Deezer Support · Manage your privacy information', url: 'https://support.deezer.com/hc/en-gb/articles/360016118958' } },
+    { id: 'soundcloud', g: 'stream', name: 'SoundCloud', mark: 'SC', bg: '#ff5500', ink: '#fff', kind: 'request', wait: 'ask support',
+      gets: ['Listening history', 'Likes'],
+      steps: ['SoundCloud has no download button: open the <b>Help Center</b> and start the <b>chatbot</b>.',
+              'Ask for a <b>copy of your personal data</b> (a Subject Access Request). It includes your listening history.',
+              'Download what they send. Some tracks can be missing if they aren’t available in your region.'],
+      file: 'the listening history .csv',
+      open: { label: 'Open SoundCloud Help', url: 'https://help.soundcloud.com/hc/en-us' },
+      doc: { label: 'SoundCloud Help · Your listening history in a SAR', url: 'https://help.soundcloud.com/hc/en-us/articles/54853915859611' } },
+    { id: 'lastfm', g: 'stream', name: 'Last.fm', mark: 'fm', bg: '#d51007', ink: '#fff', kind: 'community', wait: 'minutes',
+      gets: ['Every scrobble', 'Albums you return to'],
+      steps: ['Last.fm itself has no export, but your scrobbles are public, so a free community tool can read them.',
+              'Open <b>lastfm-to-csv</b>, type your Last.fm username and let it run.',
+              'Download the CSV. Albums you scrobbled at least twice come in as Listened.'],
+      file: 'yourname.csv',
+      open: { label: 'Open lastfm-to-csv', url: 'https://benjaminbenben.com/lastfm-to-csv/' },
+      doc: { label: 'Last.fm · your library (needs to be public)', url: 'https://www.last.fm/settings/privacy' } },
+
+    { id: 'rym', g: 'review', name: 'Rate Your Music', short: 'RYM', mark: 'RYM', bg: '#2c7be5', ink: '#fff', kind: 'official', wait: 'right away',
+      gets: ['Ratings', 'Written reviews'],
+      steps: ['Log in at <b>rateyourmusic.com</b> and open your profile.',
+              'Scroll to the very bottom and click <b>export your data</b>, then <b>Begin export</b>.',
+              'When it finishes, download the CSV. Ratings come over on Spindeck’s 5-star scale, reviews word for word.'],
+      file: 'user_albums_export.csv',
+      open: { label: 'Open Rate Your Music', url: 'https://rateyourmusic.com/' },
+      doc: { label: 'Rate Your Music · your profile', url: 'https://rateyourmusic.com/' } },
+    { id: 'aoty', g: 'review', name: 'Album of the Year', short: 'AOTY', mark: 'AOTY', bg: '#1f6f4a', ink: '#fff', kind: 'official', wait: 'right away',
+      gets: ['Ratings', 'Reviews'],
+      steps: ['Log in at <b>albumoftheyear.org</b> and open <b>Settings</b>.',
+              'Use <b>Export ratings</b> (added April 2026) to download a .csv.',
+              'Upload it here. Scores out of 100 become stars out of 5.'],
+      file: 'your ratings .csv',
+      open: { label: 'Open AOTY settings', url: 'https://www.albumoftheyear.org/settings/' },
+      doc: { label: 'AOTY Changelog · rating export', url: 'https://www.albumoftheyear.org/changelog/' } },
+    { id: 'musicboard', g: 'review', name: 'Musicboard', short: 'Musicboard', mark: 'MB', bg: '#ff3d5a', ink: '#fff', kind: 'community', wait: 'minutes',
+      gets: ['Ratings', 'Reviews'],
+      steps: ['Musicboard never shipped an export of its own. Your ratings are public, so a community tool can collect them.',
+              'Open <b>Musicboard Exporter</b>, type your username and download the <b>album ratings CSV</b>.',
+              'If it can’t reach Musicboard, try again later: it depends on Musicboard’s servers being up.'],
+      file: 'album ratings .csv',
+      open: { label: 'Open Musicboard Exporter', url: 'https://musicboardexport.bytecreator.dev/' },
+      doc: { label: 'Musicboard Exporter · how it works', url: 'https://bytecreator.dev/blog/mb-export' } },
+  ];
+  const IX = {
+    file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+    x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg>',
+  };
+  let SEL = null, STATUS = '';
+
+  function heroArt() {
+    // three real records from the archive, shown first as CSV rows, then as what they become
+    const A = (window.ARCHIVE || []).filter(a => a && a.image && a.album && a.artist).slice(0, 3);
+    while (A.length < 3) A.push({ album: 'Album', artist: 'Artist', image: '' });
+    const R = [4.5, 4, 5];
+    return `
+      <div class="imx-art" aria-hidden="true">
+        <div class="imx-sheet">
+          <div class="imx-sheet-name">${IX.file}<span>export.csv</span></div>
+          <div class="imx-row imx-row--hd"><span>artist</span><span>album</span><span>rating</span></div>
+          ${A.map((a, i) => `<div class="imx-row"><span>${esc(a.artist)}</span><span>${esc(a.album)}</span><span>${R[i] * 2}/10</span></div>`).join('')}
+        </div>
+        <span class="imx-art-go">${IX.arrow}</span>
+        <div class="imx-recs">
+          ${A.map((a, i) => `<span class="imx-rec" style="--i:${i}"><span class="imx-rec-cv" style="background-image:url('${esc(a.image)}')"></span><b>${R[i].toFixed(1)}</b></span>`).join('')}
+        </div>
+      </div>`;
+  }
+  /* ROUND 2 (Eric 12-17: "too much text"): the title lighter and centred, a
+     two-line intro with a "Find your app" button that scrolls to the list,
+     the CSV picture, Upload CSV, then 1-2-3. The apps are ONE vertical stack
+     of bars (mark · name · caret, no section headings); a bar's caret drops
+     its guide open in place (.imx-item.on, grid-rows 0fr → 1fr). */
+  function barHtml(p) {
+    return `<div class="imx-item${SEL === p.id ? ' on' : ''}" data-id="${p.id}" style="--bg:${p.bg}">
+        <button class="imx-bar" data-imx="${p.id}" aria-expanded="false">
+          <span class="imx-mark" data-l="${p.mark.length}" style="--bg:${p.bg};--ink:${p.ink}">${p.mark}</span>
+          <b>${esc(p.name)}</b>
+          <span class="imx-caret"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+        </button>
+        <div class="imx-drop"><div class="imx-drop-in">${guideHtml(p)}</div></div>
+      </div>`;
+  }
+  function guideHtml(p) {
+    return `<div class="imx-guide">
+        <ol class="imx-steps">${p.steps.map(s => `<li>${s}</li>`).join('')}</ol>
+        <div class="imx-look">${IX.file}<span><em>Upload this file</em>${p.file.split(/\s+·\s+or\s+/).map(f => `<b>${esc(f)}</b>`).join('<i>or</i>')}</span></div>
+        <div class="imx-g-btns">
+          <a class="imx-btn imx-btn--ghost" href="${p.open.url}" target="_blank" rel="noopener">${I.out}<span>${esc(p.open.label)}</span></a>
+          <label class="imx-btn">${I.up}<span>Upload file</span><input type="file" accept=".csv,.json,.txt,.xlsx,.zip,text/csv,application/json"></label>
+        </div>
+        <div class="imx-status"${STATUS ? '' : ' hidden'}>${STATUS}</div>
+        <a class="imx-src" href="${p.doc.url}" target="_blank" rel="noopener">From ${esc(p.doc.label)} ↗</a>
+      </div>`;
+  }
+  window.sdImportFeedHtml = function () {
+    return `<section class="imx" onclick="event.stopPropagation(); sdImx(event)" onchange="sdImxFile(event)">
+      <div class="imx-hero">
+        <h2>Bring your music history with you.</h2>
+        <p>Every app can give you a copy of your listening and ratings as a CSV file. Upload it and it becomes your Spindeck profile.</p>
+        <button class="imx-jump" data-imx-act="jump">Find your app<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+        ${heroArt()}
+        <label class="imx-btn imx-up">${I.up}<span>Upload CSV</span><input type="file" accept=".csv,.json,.txt,.xlsx,.zip,text/csv,application/json"></label>
+        <div class="imx-status"${STATUS ? '' : ' hidden'}>${STATUS}</div>
+        <ol class="imx-how">
+          <li><b>Ask the app</b><i>Request your data</i></li>
+          <li><b>Get the email</b><i>Minutes to days</i></li>
+          <li><b>Upload it here</b><i>We fill your profile</i></li>
+        </ol>
+      </div>
+      <div class="imx-list">${IMX.map(barHtml).join('')}</div>
+    </section>`;
+  };
+  // the feed scrolls in .v3-body (not .v3-scroll-area): whichever ancestor actually scrolls
+  function scroller(el) {
+    for (let e = el && el.parentElement; e; e = e.parentElement) {
+      if (/(auto|scroll)/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight) return e;
+    }
+    return null;
+  }
+  function scrollTo(el, pad) {
+    const sc = scroller(el); if (!sc) return;
+    const d = el.getBoundingClientRect().top - sc.getBoundingClientRect().top - (pad || 12);
+    sc.scrollTo({ top: sc.scrollTop + d, behavior: 'smooth' });
+  }
+  function reveal(item) {
+    // after the drop opens: if its bottom is off screen, scroll so the bar sits near the top
+    setTimeout(() => {
+      const sc = scroller(item); if (!sc) return;
+      if (item.getBoundingClientRect().bottom > sc.getBoundingClientRect().bottom - 90) scrollTo(item, 70);
+    }, 280);
+  }
+  function setStatus(html) {
+    STATUS = html;
+    document.querySelectorAll('.imx-status').forEach(s => { s.innerHTML = html; s.hidden = !html; });
+  }
+  const feedUi = {
+    progress(i, n, what) {
+      setStatus(`<b>${esc(what)}…</b><span class="imx-prog"><i style="width:${n ? Math.round(i / n * 100) : 0}%"></i></span><em>${i} of ${n}</em>`);
+    },
+    done(src, c, capped) {
+      setStatus(`<b class="ok">Imported from ${esc(src)}</b>
+        <span class="imx-sum">${c.review} reviews · ${c.rating} ratings · ${c.listened} listened${c.artist ? ` · ${c.artist} artists` : ''}</span>
+        ${c.missed.length ? `<em>${c.missed.length} couldn’t be matched.</em>` : ''}
+        ${capped ? `<em>Big file: the first ${MAX_ALBUMS} albums came in. Upload it again for more.</em>` : ''}
+        <button class="imx-btn" data-imx-act="results">See what came in</button>`);
+      buzz();
+    },
+    error(msg) { setStatus(`<span class="imx-err">${esc(msg)}</span>`); },
+  };
+  window.sdImx = function (e) {
+    const act = e.target.closest('[data-imx-act]');
+    if (act && act.dataset.imxAct === 'jump') { const l = act.closest('.imx').querySelector('.imx-list'); if (l) scrollTo(l, 10); return; }
+    if (act && act.dataset.imxAct === 'results') {
+      window.sdImportOpen(act);
+      if (OV) { OV.classList.add('open'); showResults(); }
+      return;
+    }
+    const t = e.target.closest('[data-imx]');
+    if (!t) return;
+    // in place (no repaint) so the drop animates; every shell follows (dark + light phones)
+    SEL = SEL === t.dataset.imx ? null : t.dataset.imx;
+    document.querySelectorAll('.imx-item').forEach(it => {
+      const on = it.dataset.id === SEL;
+      it.classList.toggle('on', on);
+      const b = it.querySelector('.imx-bar'); if (b) b.setAttribute('aria-expanded', String(on));
+    });
+    buzz();
+    if (SEL) reveal(t.closest('.imx-item'));
+  };
+  window.sdImxFile = function (e) {
+    const inp = e.target.closest('input[type=file]');
+    if (!inp || !inp.files || !inp.files[0]) return;
+    const f = inp.files[0]; inp.value = '';
+    if (IMP.busy) { feedUi.error('An import is already running.'); return; }
+    feedUi.progress(0, 0, 'Reading ' + f.name);
+    run(f, feedUi);
+  };
+
+  // Profile's "Import music" (12-17) → Home, on the Import tab
+  window.sdImportGo = function () {
+    window.FEED_TAB = 'import';
+    try { if (typeof navigate === 'function') navigate('home'); } catch (e) {}
+    setTimeout(() => { try { homeShells().forEach(s => renderFriendFeed(s)); } catch (e) {} }, 60);
   };
   window.sdImportRead = readFile;   // exposed for testing parsers
 })();
